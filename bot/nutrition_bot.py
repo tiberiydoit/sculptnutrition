@@ -957,6 +957,10 @@ def _card_text(c: dict) -> str:
         lines.append(f"Страв у плані: {nvar} · Кроки: {c.get('steps', 10000)}")
     else:
         lines.append("План: ⚪ ще не завантажено")
+    if c.get("meals") and c.get("telegram_id"):
+        prog = _progress_lines(c)
+        if prog:
+            lines.append(prog)
     issues = _plan_issues(c)
     if issues:
         lines.append("\n⚠️ <b>Перевір план:</b>\n" + "\n".join(f"• {html.escape(i)}" for i in issues))
@@ -2185,6 +2189,360 @@ def _verify_init_data(init_data: str) -> int | None:
     except (KeyError, ValueError, TypeError):
         return None
 
+# ══════════════════════════════════════════════════════════════════════════════
+# ── ЩОДЕННІ ДАНІ КЛІЄНТІВ (вага, «мій день», нагадування) ────────────────────
+# ══════════════════════════════════════════════════════════════════════════════
+# Зберігаються в Supabase (SUPABASE_URL + SUPABASE_KEY). Без них — локальні
+# JSON-файли (для тестів). Таблиці: weights, day_log, reminders.
+
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
+TRACK_DIR    = Path(os.getenv("TRACK_DIR", "tracking_local"))
+try:
+    from zoneinfo import ZoneInfo
+    TZ = ZoneInfo(os.getenv("TZ_NAME", "Europe/Kyiv"))
+except Exception:                       # без tzdata — UTC+2
+    from datetime import timezone as _tz
+    TZ = _tz(timedelta(hours=2))
+
+def _now_local() -> datetime:
+    return datetime.now(TZ)
+
+def _today_local() -> date:
+    return _now_local().date()
+
+import threading as _threading
+_STORE_LOCK = _threading.Lock()
+
+class _Store:
+    """Тонкий шар над Supabase REST (або локальними файлами)."""
+
+    def __init__(self):
+        self.remote = bool(SUPABASE_URL and SUPABASE_KEY)
+
+    # ── низький рівень ──────────────────────────────────────────────────────
+    def _req(self, method: str, table: str, params: dict | None = None, body=None, prefer: str | None = None):
+        headers = {"apikey": SUPABASE_KEY, "Authorization": f"Bearer {SUPABASE_KEY}", "Content-Type": "application/json"}
+        if prefer:
+            headers["Prefer"] = prefer
+        r = _requests.request(method, f"{SUPABASE_URL}/rest/v1/{table}", params=params, json=body, headers=headers, timeout=12)
+        if r.status_code >= 300:
+            raise RuntimeError(f"supabase {method} {table}: {r.status_code} {r.text[:200]}")
+        return r.json() if r.text.strip() else None
+
+    def _local(self, table: str) -> list:
+        f = TRACK_DIR / f"{table}.json"
+        return json.loads(f.read_text(encoding="utf-8")) if f.exists() else []
+
+    def _local_save(self, table: str, rows: list):
+        TRACK_DIR.mkdir(parents=True, exist_ok=True)
+        (TRACK_DIR / f"{table}.json").write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+
+    def _select(self, table: str, filters: dict, cols: str, order: str | None = None) -> list:
+        if self.remote:
+            params = {"select": cols, **filters}
+            if order:
+                params["order"] = order
+            return self._req("GET", table, params) or []
+        rows = self._local(table)
+        def ok(r):
+            for k, v in filters.items():
+                op, val = v.split(".", 1)
+                if op == "eq" and str(r.get(k)) != val: return False
+                if op == "gte" and str(r.get(k)) < val: return False
+            return True
+        out = [{c: r.get(c) for c in cols.split(",")} for r in rows if ok(r)]
+        if order:
+            out.sort(key=lambda r: r.get(order.split(".")[0]) or "")
+        return out
+
+    def _upsert(self, table: str, row: dict, keys: tuple):
+        if self.remote:
+            self._req("POST", table, {"on_conflict": ",".join(keys)}, [row], "resolution=merge-duplicates,return=minimal")
+            return
+        with _STORE_LOCK:
+            rows = [r for r in self._local(table) if any(r.get(k) != row.get(k) for k in keys)]
+            rows.append(row)
+            self._local_save(table, rows)
+
+    def _delete(self, table: str, match: dict):
+        if self.remote:
+            self._req("DELETE", table, {k: f"eq.{v}" for k, v in match.items()})
+            return
+        with _STORE_LOCK:
+            self._local_save(table, [r for r in self._local(table) if any(str(r.get(k)) != str(v) for k, v in match.items())])
+
+    # ── вага ────────────────────────────────────────────────────────────────
+    def weights(self, slug: str, since: date) -> list[dict]:
+        rows = self._select("weights", {"client_slug": f"eq.{slug}", "day": f"gte.{since.isoformat()}"}, "day,kg", "day.asc")
+        return [{"day": str(r["day"]), "kg": float(r["kg"])} for r in rows]
+
+    def set_weight(self, slug: str, day: str, kg: float | None):
+        if kg is None:
+            self._delete("weights", {"client_slug": slug, "day": day})
+        else:
+            self._upsert("weights", {"client_slug": slug, "day": day, "kg": round(kg, 1)}, ("client_slug", "day"))
+
+    # ── «мій день» ──────────────────────────────────────────────────────────
+    def day_logs(self, slug: str, since: date) -> dict:
+        rows = self._select("day_log", {"client_slug": f"eq.{slug}", "day": f"gte.{since.isoformat()}"}, "day,picks,done", "day.asc")
+        return {str(r["day"]): {"picks": r.get("picks") or {}, "done": r.get("done") or []} for r in rows}
+
+    def set_day(self, slug: str, day: str, picks: dict, done: list):
+        self._upsert("day_log", {"client_slug": slug, "day": day, "picks": picks, "done": done}, ("client_slug", "day"))
+
+    # ── нагадування ─────────────────────────────────────────────────────────
+    def reminders(self, slug: str) -> dict:
+        rows = self._select("reminders", {"client_slug": f"eq.{slug}"}, "meals,weigh,shop")
+        r = rows[0] if rows else {}
+        return {k: bool(r.get(k)) for k in ("meals", "weigh", "shop")}
+
+    def set_reminders(self, slug: str, rem: dict):
+        self._upsert("reminders", {"client_slug": slug, **{k: bool(rem.get(k)) for k in ("meals", "weigh", "shop")}}, ("client_slug",))
+
+    def all_reminders(self) -> dict:
+        return {r["client_slug"]: r for r in self._select("reminders", {}, "client_slug,meals,weigh,shop")}
+
+    # ── для тренера (усі клієнти) ───────────────────────────────────────────
+    def all_weights(self, since: date) -> list[dict]:
+        return self._select("weights", {"day": f"gte.{since.isoformat()}"}, "client_slug,day,kg", "day.asc")
+
+    def all_day_logs(self, since: date) -> list[dict]:
+        return self._select("day_log", {"day": f"gte.{since.isoformat()}"}, "client_slug,day,done", "day.asc")
+
+STORE = _Store()
+
+def _track_writable() -> bool:
+    # Без Supabase дані писалися б у тимчасові файли Render і зникали б при перезапуску —
+    # тому записи вмикаються тільки з базою (або явно для локальних тестів).
+    return STORE.remote or os.getenv("TRACK_ALLOW_LOCAL") == "1"
+
+def _track_for(client: dict, readonly: bool = False) -> dict:
+    readonly = readonly or not _track_writable()
+    today = _today_local()
+    slug = client["slug"]
+    try:
+        return {
+            "weights": STORE.weights(slug, today - timedelta(days=180)),
+            "days": STORE.day_logs(slug, today - timedelta(days=14)),
+            "reminders": STORE.reminders(slug),
+            "today": today.isoformat(),
+            "readonly": readonly,
+            "ok": True,
+        }
+    except Exception as e:
+        logger.error("track read %s: %s", slug, e)
+        return {"weights": [], "days": {}, "reminders": {}, "today": today.isoformat(), "readonly": True, "ok": False}
+
+def _valid_day(s: str) -> str | None:
+    try:
+        d = date.fromisoformat(str(s))
+    except ValueError:
+        return None
+    return d.isoformat() if abs((d - _today_local()).days) <= 2 else None
+
+def _track_write(init_data: str, body: dict) -> tuple[int, dict]:
+    tg_id = _verify_init_data(init_data)
+    if tg_id is None:
+        return 401, {"error": "unauthorized"}
+    client = _get_client_by_tg_id(tg_id)
+    if not client or not _access_status(client)[0]:
+        return 403, {"error": "forbidden"}
+    slug, op = client["slug"], body.get("op")
+    if not _track_writable():
+        return 503, {"error": "storage_off"}
+    try:
+        if op == "weight":
+            day = _valid_day(body.get("day"))
+            kg = body.get("kg")
+            if not day or (kg is not None and not (25 <= float(kg) <= 350)):
+                return 400, {"error": "bad_weight"}
+            STORE.set_weight(slug, day, None if kg is None else float(kg))
+        elif op == "day":
+            day = _valid_day(body.get("day"))
+            picks = {str(int(k)): int(v) for k, v in (body.get("picks") or {}).items()}
+            done = sorted({int(x) for x in (body.get("done") or []) if 0 <= int(x) < 10})
+            if not day:
+                return 400, {"error": "bad_day"}
+            STORE.set_day(slug, day, picks, done)
+        elif op == "reminders":
+            STORE.set_reminders(slug, body.get("reminders") or {})
+        else:
+            return 400, {"error": "bad_op"}
+    except (TypeError, ValueError):
+        return 400, {"error": "bad_value"}
+    except Exception as e:
+        logger.error("track write %s %s: %s", slug, op, e)
+        return 500, {"error": "server"}
+    return 200, {"ok": True, "track": _track_for(client)}
+
+# ── Статистика тижня (для тренера) ───────────────────────────────────────────
+
+def _avg(xs):
+    return round(sum(xs) / len(xs), 1) if xs else None
+
+def _client_stats(client: dict, weights: list[dict], logs: list[dict], today: date | None = None) -> dict:
+    """weights/logs — рядки цього клієнта. Повертає середні по тижнях і виконання плану."""
+    today = today or _today_local()
+    def week(n):  # n=0 — останні 7 днів
+        lo, hi = today - timedelta(days=7 * n + 6), today - timedelta(days=7 * n)
+        return [w["kg"] for w in weights if lo <= date.fromisoformat(str(w["day"])[:10]) <= hi]
+    w0, w1, w2 = _avg(week(0)), _avg(week(1)), _avg(week(2))
+    n_meals = len(client.get("meals") or []) or 1
+    recent = [l for l in logs if date.fromisoformat(str(l["day"])[:10]) > today - timedelta(days=7)]
+    full_days = sum(1 for l in recent if len(l.get("done") or []) >= n_meals)
+    last_w = weights[-1] if weights else None
+    stall = (w0 is not None and w1 is not None and w2 is not None and abs(w0 - w1) < 0.2 and abs(w1 - w2) < 0.2)
+    return {"avg": w0, "prev": w1, "delta": round(w0 - w1, 1) if w0 is not None and w1 is not None else None,
+            "checkins": len(week(0)), "full_days": full_days, "logged_days": len(recent),
+            "last": last_w, "stall": stall}
+
+def _progress_lines(client: dict) -> str:
+    """Рядки «Прогрес» для картки клієнта."""
+    today = _today_local()
+    try:
+        ws = STORE.weights(client["slug"], today - timedelta(days=28))
+        logs = [{"day": d, **v} for d, v in STORE.day_logs(client["slug"], today - timedelta(days=7)).items()]
+    except Exception as e:
+        logger.warning("progress %s: %s", client["slug"], e)
+        return ""
+    if not ws and not logs:
+        return "\n📈 Прогрес: клієнт ще нічого не відмічав"
+    st = _client_stats(client, ws, logs, today)
+    out = []
+    if st["last"]:
+        line = f"📈 Вага: {st['last']['kg']} кг ({date.fromisoformat(st['last']['day']).strftime('%d.%m')})"
+        if st["avg"] is not None:
+            line += f" · тиждень {st['avg']}"
+            if st["delta"] is not None:
+                line += f" ({'+' if st['delta'] > 0 else ''}{st['delta']})"
+        if st["stall"]:
+            line += " · ⚠️ стоїть 2 тижні"
+        out.append(line)
+    out.append(f"✅ План виконано: {st['full_days']} з 7 днів · відмічався {st['logged_days']} дн.")
+    return "\n" + "\n".join(out)
+
+async def _weekly_summary(ctx: ContextTypes.DEFAULT_TYPE):
+    """Щопонеділка тренеру: хто як іде за тиждень."""
+    today = _today_local()
+    try:
+        ws_all = STORE.all_weights(today - timedelta(days=21))
+        logs_all = STORE.all_day_logs(today - timedelta(days=7))
+    except Exception as e:
+        logger.error("weekly summary: %s", e)
+        return
+    down, up, stall, quiet = [], [], [], []
+    for c in sorted(_all_clients(), key=_sort_key):
+        if not c.get("telegram_id") or not c.get("meals") or not _access_status(c)[0]:
+            continue
+        ws = [w for w in ws_all if w["client_slug"] == c["slug"]]
+        logs = [l for l in logs_all if l["client_slug"] == c["slug"]]
+        st = _client_stats(c, ws, logs, today)
+        name = html.escape(_display(c))
+        tail = f" · план {st['full_days']}/7"
+        if not st["checkins"] and not st["logged_days"]:
+            quiet.append(name)
+        elif st["stall"]:
+            stall.append(f"{name}: {st['avg']} кг{tail}")
+        elif st["delta"] is not None and st["delta"] < 0:
+            down.append(f"{name}: {st['delta']} кг → {st['avg']}{tail}")
+        elif st["delta"] is not None:
+            up.append(f"{name}: +{st['delta']} кг → {st['avg']}{tail}")
+        else:
+            up.append(f"{name}: {st['avg'] or '—'} кг (мало даних){tail}")
+    parts = ["📊 <b>Підсумок тижня</b>"]
+    for title, lst in (("📉 Вага знижується", down), ("📈 Вага росте / мало даних", up),
+                       ("⏸ Стоїть 2 тижні", stall), ("😶 Не відмічались цього тижня", quiet)):
+        if lst:
+            parts.append(f"\n<b>{title}</b> ({len(lst)})\n" + "\n".join(f"• {x}" for x in lst[:40]))
+    if len(parts) == 1:
+        parts.append("\nПоки немає даних — клієнти ще не відмічали вагу.")
+    await ctx.bot.send_message(OWNER_ID, "\n".join(parts), parse_mode="HTML")
+
+# ── Нагадування клієнтам ─────────────────────────────────────────────────────
+
+REMIND_TEXTS = {
+    "uk": {"meal": "🍽 Час: <b>{meal}</b>{dish}", "dish": "\nСьогодні в плані: {name}",
+           "weigh": "⚖️ Доброго ранку! Зважся натщесерце і запиши вагу в плані.",
+           "shop": "🛒 Неділя — час закупитися на тиждень. Список покупок уже готовий у плані.",
+           "btn": "🍽 Відкрити план"},
+    "ru": {"meal": "🍽 Время: <b>{meal}</b>{dish}", "dish": "\nСегодня в плане: {name}",
+           "weigh": "⚖️ Доброе утро! Взвесься натощак и запиши вес в плане.",
+           "shop": "🛒 Воскресенье — время закупиться на неделю. Список покупок уже готов в плане.",
+           "btn": "🍽 Открыть план"},
+}
+_REMIND_SENT: set = set()
+_REMIND_CACHE: dict = {"at": 0.0, "rem": {}}
+WEIGH_TIME, SHOP_TIME = os.getenv("WEIGH_TIME", "08:00"), os.getenv("SHOP_TIME", "10:00")
+
+async def _send_reminders(ctx: ContextTypes.DEFAULT_TYPE):
+    now = _now_local()
+    hm, today = now.strftime("%H:%M"), now.date().isoformat()
+    if _time.time() - _REMIND_CACHE["at"] > 300:
+        try:
+            _REMIND_CACHE.update(at=_time.time(), rem=STORE.all_reminders())
+        except Exception as e:
+            logger.warning("reminders load: %s", e)
+    rem_all = _REMIND_CACHE["rem"]
+    if not rem_all:
+        return
+    for c in _all_clients():
+        rem = rem_all.get(c["slug"])
+        if not rem or not c.get("telegram_id") or not c.get("meals") or not _access_status(c)[0]:
+            continue
+        lang = "ru" if c.get("lang") == "ru" else "uk"
+        T_ = REMIND_TEXTS[lang]
+        msgs = []
+        if rem.get("meals"):
+            for i, m in enumerate(c["meals"]):
+                start = re.match(r"\s*(\d{1,2})[:.](\d{2})", m.get("time") or "")
+                if start and f"{int(start.group(1)):02d}:{start.group(2)}" == hm:
+                    try:
+                        day = STORE.day_logs(c["slug"], now.date()).get(today, {})
+                    except Exception:
+                        day = {}
+                    if i in (day.get("done") or []):
+                        continue
+                    vs = (c.get("variants") or {}).get(_variant_key(c, i), [])
+                    pick = int((day.get("picks") or {}).get(str(i), -1))
+                    dish = T_["dish"].format(name=html.escape(vs[pick]["name"])) if 0 <= pick < len(vs) else ""
+                    meal = _translate_meal_name(m["name"], lang)
+                    msgs.append((f"meal{i}", T_["meal"].format(meal=html.escape(meal), dish=dish)))
+        if rem.get("weigh") and hm == WEIGH_TIME:
+            try:
+                has = any(w["day"] == today for w in STORE.weights(c["slug"], now.date()))
+            except Exception:
+                has = False
+            if not has:
+                msgs.append(("weigh", T_["weigh"]))
+        if rem.get("shop") and hm == SHOP_TIME and now.weekday() == 6:
+            msgs.append(("shop", T_["shop"]))
+        for kind, text in msgs:
+            key = (c["slug"], kind, today, hm)
+            if key in _REMIND_SENT:
+                continue
+            _REMIND_SENT.add(key)
+            try:
+                await ctx.bot.send_message(c["telegram_id"], text, parse_mode="HTML",
+                    reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(T_["btn"], web_app=WebAppInfo(url=_build_url(c)))]]))
+            except Exception as e:
+                logger.warning("remind %s: %s", c["slug"], e)
+    if len(_REMIND_SENT) > 5000:
+        _REMIND_SENT.clear()
+
+async def _backup_tracking(ctx: ContextTypes.DEFAULT_TYPE):
+    """Раз на тиждень — копія щоденних даних у приватний GitHub (у Supabase Free немає бекапів)."""
+    if not STORE.remote:
+        return
+    since = date(2000, 1, 1)
+    try:
+        dump = {"weights": STORE.all_weights(since),
+                "day_log": STORE._select("day_log", {"day": f"gte.{since}"}, "client_slug,day,picks,done"),
+                "reminders": list(STORE.all_reminders().values())}
+        _gh_write(f"backups/tracking-{_today_local().isoformat()}.json", dump, "weekly tracking backup")
+    except Exception as e:
+        logger.error("tracking backup: %s", e)
+
 def _plan_response(init_data: str, preview: str = "") -> tuple[int, dict]:
     tg_id = _verify_init_data(init_data)
     if tg_id is None:
@@ -2196,7 +2554,7 @@ def _plan_response(init_data: str, preview: str = "") -> tuple[int, dict]:
             return 404, {"error": "no_client"}
         if not client.get("meals"):
             return 404, {"error": "not_ready", "lang": client.get("lang", "uk")}
-        return 200, _public_plan(client)
+        return 200, {**_public_plan(client), "track": _track_for(client, readonly=True)}
     client = _get_client_by_tg_id(tg_id)
     if not client:
         return 404, {"error": "no_client"}
@@ -2205,7 +2563,7 @@ def _plan_response(init_data: str, preview: str = "") -> tuple[int, dict]:
         return 403, {"error": "expired", "lang": client.get("lang", "uk")}
     if not client.get("meals"):
         return 404, {"error": "not_ready", "lang": client.get("lang", "uk")}
-    return 200, _public_plan(client)
+    return 200, {**_public_plan(client), "track": _track_for(client)}
 
 def _start_dummy_server():
     import threading
@@ -2213,8 +2571,8 @@ def _start_dummy_server():
     class Handler(BaseHTTPRequestHandler):
         def _cors(self):
             self.send_header("Access-Control-Allow-Origin", ALLOWED_ORIGIN)
-            self.send_header("Access-Control-Allow-Headers", "X-Telegram-Init-Data, X-Preview-Client")
-            self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "X-Telegram-Init-Data, X-Preview-Client, Content-Type")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
             self.send_header("Vary", "Origin")
         def do_OPTIONS(self):
             self.send_response(204)
@@ -2239,6 +2597,29 @@ def _start_dummy_server():
             self.send_response(200)
             self.end_headers()
             self.wfile.write(b"OK")
+        def _json(self, status, payload):
+            body = json.dumps(payload, ensure_ascii=False).encode()
+            self.send_response(status)
+            self._cors()
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+        def do_POST(self):
+            if urlparse(self.path).path != "/api/track":
+                return self._json(404, {"error": "not_found"})
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                if n > 20_000:
+                    return self._json(413, {"error": "too_large"})
+                body = json.loads(self.rfile.read(n) or b"{}")
+                status, payload = _track_write(self.headers.get("X-Telegram-Init-Data", ""), body if isinstance(body, dict) else {})
+            except json.JSONDecodeError:
+                status, payload = 400, {"error": "bad_json"}
+            except Exception as e:
+                logger.error("api/track: %s", e)
+                status, payload = 500, {"error": "server"}
+            self._json(status, payload)
         def do_HEAD(self):
             self.send_response(200)
             self.end_headers()
@@ -2253,6 +2634,7 @@ def main():
     if not PUBLIC_URL:
         logger.warning("PUBLIC_URL не задано — міні-застосунок не зможе отримати план")
     _check_data_repo()
+    logger.info("Щоденні дані: %s", "Supabase" if STORE.remote else f"локально ({TRACK_DIR})")
 
     _start_dummy_server()
 
@@ -2302,6 +2684,11 @@ def main():
     )
     # Через хвилину після старту: кнопка «Мій план» і меню команд мовою кожного клієнта
     app.job_queue.run_once(_refresh_menu_buttons, when=60, name="refresh_menu_buttons")
+    # Нагадування клієнтам (перевірка щохвилини), підсумок тижня тренеру (пн 09:00), бекап (нд 03:00)
+    from datetime import time as _dtime
+    app.job_queue.run_repeating(_send_reminders, interval=60, first=30, name="reminders")
+    app.job_queue.run_daily(_weekly_summary, time=_dtime(9, 0, tzinfo=TZ), days=(1,), name="weekly_summary")
+    app.job_queue.run_daily(_backup_tracking, time=_dtime(3, 0, tzinfo=TZ), days=(0,), name="tracking_backup")
 
     logger.info("Бот запущено. Owner ID: %s", OWNER_ID)
     app.run_polling(drop_pending_updates=True)
