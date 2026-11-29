@@ -352,7 +352,7 @@ def _push_client_data(client: dict) -> bool:
 def _public_plan(client: dict) -> dict:
     """Що бачить клієнт: без Telegram ID, slug і службових полів."""
     lang = client.get("lang", "uk")
-    out = {k: client.get(k) for k in ("display_name", "daily", "meals", "variants", "steps", "lang")}
+    out = {k: client.get(k) for k in ("display_name", "daily", "meals", "variants", "steps", "lang", "goal")}
     if lang == "ru" and out.get("meals"):
         out["meals"] = [{**m, "name": _translate_meal_name(m["name"], lang)} for m in out["meals"]]
     return out
@@ -879,7 +879,7 @@ def _plan_issues(c: dict) -> list[str]:
         key = base if seen[base] == 1 else f"{base}_{seen[base]}"
         if not variants.get(key):
             no_vars.append(m["name"])
-    if no_vars:
+    if no_vars and c.get("variants"):
         issues.append("без варіантів страв: " + ", ".join(no_vars))
     bad_vars = sum(
         1 for vs in variants.values() for v in vs
@@ -971,6 +971,8 @@ def _card_text(c: dict) -> str:
         lines[0] += f"  <i>{html.escape(c['name'])}</i>"
     lines.append("Telegram: " + ("✅ підключений" if c.get("telegram_id") else "❌ ще не відкрив бота"))
     lines.append(f"Доступ: {status}")
+    if c.get("goal") in SYSTEMS:
+        lines.append(f"Система: {SYSTEMS[c['goal']]['title']}")
     d = c.get("daily") or {}
     if c.get("meals"):
         lines.append(f"КБЖВ: <b>{d.get('kcal', 0)}</b> ккал · Б{d.get('protein', 0)} Ж{d.get('fat', 0)} В{d.get('carbs', 0)}")
@@ -995,7 +997,8 @@ def _card_kb(c: dict) -> InlineKeyboardMarkup:
     s = c["slug"]
     has_access, _ = _access_status(c)
     rows = [[InlineKeyboardButton("📋 Завантажити раціон" if not c.get("meals") else "📋 Оновити раціон",
-                                  callback_data=f"c:ration:{s}")]]
+                                  callback_data=f"c:ration:{s}"),
+             InlineKeyboardButton("🧩 За системою", callback_data=f"c:sys:{s}")]]
     if c.get("meals"):
         rows.append([
             InlineKeyboardButton("📊 КБЖВ",   callback_data=f"c:kbzhv:{s}"),
@@ -1381,6 +1384,45 @@ async def admin_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE, data: s
     elif action == "ration":
         _set_await(ctx, "ration", slug, buf="")
         await _reply(update, f"📋 <b>Раціон для {name}</b>\n\n" + RATION_HELP, _ration_kb(slug))
+    elif action == "sys":
+        _clear_await(ctx)
+        await _reply(update, f"🧩 <b>План за системою для {name}</b>\n\nОбери ціль — я розподілю КБЖВ по прийомах за твоїми правилами, "
+                             "а клієнт обиратиме рецепти з бібліотеки з грамами під кожен прийом.\n\n"
+                             "• <b>Сушка</b> — 3 прийоми, вечеря майже без вуглеводів\n• <b>Набір</b> — 4 прийоми, останній — білковий\n"
+                             "• <b>Підтримка</b> — 3 прийоми, рівномірніше",
+                     InlineKeyboardMarkup([[InlineKeyboardButton("🔥 Сушка", callback_data=f"c:sysgcut:{slug}"),
+                                            InlineKeyboardButton("💪 Набір", callback_data=f"c:sysgmass:{slug}"),
+                                            InlineKeyboardButton("⚖️ Підтримка", callback_data=f"c:sysgkeep:{slug}")],
+                                           [InlineKeyboardButton("← Картка", callback_data=f"c:card:{slug}")]]))
+    elif action.startswith("sysg") and action[4:] in SYSTEMS:
+        goal = action[4:]
+        _set_await(ctx, "sysk", slug, goal=goal)
+        d = client.get("daily") or {}
+        rows = []
+        if d.get("kcal"):
+            rows.append([InlineKeyboardButton(f"Поточна норма: {d['kcal']} · Б{d['protein']} Ж{d['fat']} В{d['carbs']}", callback_data=f"c:sysu{goal}:{slug}")])
+        rows.append([InlineKeyboardButton("← Назад", callback_data=f"c:sys:{slug}")])
+        await _reply(update, f"🧩 {SYSTEMS[goal]['title']}\n\nНадішли денну норму: <code>ккал білок жир вуглеводи</code>, наприклад <code>2100 160 60 230</code>",
+                     InlineKeyboardMarkup(rows))
+    elif action.startswith("sysu") and action[4:] in SYSTEMS:
+        goal = action[4:]
+        d = client.get("daily") or {}
+        _set_await(ctx, "sysok", slug, goal=goal, daily=d)
+        await _reply(update, _system_preview(client, goal, d),
+                     InlineKeyboardMarkup([[InlineKeyboardButton("✅ Застосувати", callback_data=f"c:sysok:{slug}")],
+                                           [InlineKeyboardButton("← Назад", callback_data=f"c:sys:{slug}")]]))
+    elif action == "sysok":
+        aw = ctx.user_data.get("await") or {}
+        if aw.get("kind") != "sysok" or aw.get("slug") != slug:
+            await _reply(update, "Сесія закінчилась — почни ще раз."); return True
+        goal, d = aw["goal"], aw["daily"]
+        client["goal"] = goal
+        client["daily"] = {"kcal": d["kcal"], "protein": d["protein"], "fat": d["fat"], "carbs": d["carbs"]}
+        client["meals"] = _system_meals(goal, d)
+        client["variants"] = {}
+        _save_client(client)
+        _clear_await(ctx)
+        await _show_card(update, client, f"✅ План зібрано: {SYSTEMS[goal]['title']}. Клієнт бачить рецепти бібліотеки з грамами під кожен прийом.")
     elif action == "copyfrom":
         _set_await(ctx, "copy", slug)
         await _reply(update, f"📑 <b>Звідки скопіювати раціон для {name}?</b>\n\nОбери клієнта або напиши частину імені.",
@@ -1736,6 +1778,49 @@ def _lib_draft_kb(draft: dict) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(list(rows) + [[InlineKeyboardButton("💾 Зберегти", callback_data="lb:save"),
                                                InlineKeyboardButton("← Скасувати", callback_data="lb:menu")]])
 
+# ── 🧩 План за системою (сушка 3 прийоми / набір 4 / підтримка 3) ─────────────
+# Частки дня по прийомах: (назва, час, частка ккал не задається — рахується з Б/Ж/В)
+#   p/f/c — яка частина денних білка/жирів/вуглеводів іде в цей прийом.
+# Сушка: одна вечеря майже без вуглеводів. Набір: останній прийом — білок (+ трохи простих вуглеводів).
+SYSTEMS = {
+    "cut": {"title": "Сушка · 3 прийоми", "meals": [
+        ("Сніданок", "09:00-10:00", 0.30, 0.35, 0.45),
+        ("Обід",     "13:00-15:00", 0.35, 0.25, 0.50),
+        ("Вечеря",   "19:00-21:00", 0.35, 0.40, 0.05)]},
+    "keep": {"title": "Підтримка · 3 прийоми", "meals": [
+        ("Сніданок", "09:00-10:00", 0.30, 0.35, 0.40),
+        ("Обід",     "13:00-15:00", 0.35, 0.30, 0.45),
+        ("Вечеря",   "19:00-21:00", 0.35, 0.35, 0.15)]},
+    "mass": {"title": "Набір · 4 прийоми", "meals": [
+        ("Сніданок", "09:00-10:00", 0.25, 0.30, 0.33),
+        ("Обід №1",  "13:00-14:00", 0.25, 0.20, 0.32),
+        ("Обід №2",  "16:00-17:00", 0.25, 0.20, 0.30),
+        ("Вечеря",   "19:00-21:00", 0.25, 0.30, 0.05)]},
+}
+
+def _system_meals(goal: str, daily: dict) -> list[dict]:
+    sysd = SYSTEMS[goal]
+    meals = []
+    for name, time, sp, sf, sc in sysd["meals"]:
+        p, f, c = round(daily["protein"] * sp), round(daily["fat"] * sf), round(daily["carbs"] * sc)
+        meals.append({"name": name, "time": time, "kcal": p * 4 + f * 9 + c * 4, "p": p, "f": f, "c": c})
+    return meals
+
+def _system_preview(client: dict, goal: str, daily: dict) -> str:
+    meals = _system_meals(goal, daily)
+    lines = [f"🧩 <b>{html.escape(_display(client))} — {SYSTEMS[goal]['title']}</b>",
+             f"Норма дня: <b>{daily['kcal']}</b> ккал · Б{daily['protein']} Ж{daily['fat']} В{daily['carbs']}\n"]
+    lines += [f"• <b>{m['name']}</b> {m['time']} — {m['kcal']} ккал · Б{m['p']} Ж{m['f']} В{m['c']}" for m in meals]
+    _, recs = _load_library()
+    counts = []
+    for m in meals:
+        base = _norm_meal_key(m["name"])
+        counts.append(sum(1 for r in recs if r.get("visible", True) and (not r.get("meals") or base in r["meals"])))
+    lines.append("\nРецептів у бібліотеці для цих прийомів: " + " / ".join(str(n) for n in counts))
+    if client.get("variants"):
+        lines.append("\n⚠️ Поточні страви клієнта буде прибрано — він обиратиме з бібліотеки рецептів (грами підганяються автоматично).")
+    return "\n".join(lines)
+
 def _parse_date(text: str) -> date | None:
     for fmt in ("%d.%m.%Y", "%Y-%m-%d", "%d.%m.%y", "%d/%m/%Y"):
         try:
@@ -1758,6 +1843,20 @@ async def admin_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> bool:
         _set_await(ctx, "ration", None, buf="", name=text[:60])
         await update.message.reply_text(f"📋 <b>Раціон для {html.escape(text[:60])}</b>\n\n" + RATION_HELP, parse_mode="HTML",
                                         reply_markup=_ration_kb(None))
+        return True
+    if kind == "sysk":
+        try:
+            kcal, p_, f_, c_ = map(int, text.replace(",", " ").split())
+        except ValueError:
+            await update.message.reply_text("Формат: <code>2100 160 60 230</code>", parse_mode="HTML"); return True
+        client = _get_client_by_slug(aw.get("slug") or "")
+        if not client:
+            _clear_await(ctx); return True
+        d = {"kcal": kcal, "protein": p_, "fat": f_, "carbs": c_}
+        _set_await(ctx, "sysok", client["slug"], goal=aw["goal"], daily=d)
+        await update.message.reply_text(_system_preview(client, aw["goal"], d), parse_mode="HTML",
+            reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("✅ Застосувати", callback_data=f"c:sysok:{client['slug']}")],
+                                               [InlineKeyboardButton("← Назад", callback_data=f"c:sys:{client['slug']}")]]))
         return True
     if kind == "libadd":
         draft = _parse_library_recipe(text, _load_library()[0])
