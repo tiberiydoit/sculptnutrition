@@ -4,228 +4,203 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>План харчування</title>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
+  /* Стиль як у Sculpt Diary: системний шрифт, сірі картки без рамок, один синій акцент */
   :root {
-    --bg: #0d0f14;
-    --card: #161b24;
-    --card2: #1c2330;
-    --accent: #e8ff47;
-    --accent-dim: rgba(232,255,71,0.12);
-    --orange: #ff8a3d;
-    --text: #f0f4ff;
-    --text2: rgba(240,244,255,0.82);
-    --muted: #7a8499;
-    --border: rgba(255,255,255,0.07);
-    --p: #ff6b6b;   /* білок */
-    --f: #ffd93d;   /* жири */
-    --c: #6bcBff;   /* вуглеводи */
-    --ok: #4ade80;
-    --nav-h: 64px;
+    --bg: #171719;
+    --card: #212126;
+    --card2: #2e2d34;
+    --line: #2e2e33;
+    --accent: #70a2dd;
+    --accent-dim: rgba(112,162,221,0.16);
+    --text: #f3f3f3;
+    --text2: rgba(243,243,243,0.86);
+    --muted: #77777a;
+    --nav-h: 76px;
+    --top-inset: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
+    --bottom-inset: max(env(safe-area-inset-bottom), var(--tg-safe-area-inset-bottom, 0px));
   }
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { background: var(--bg); }
   body {
     color: var(--text);
-    font-family: 'Manrope', system-ui, sans-serif;
-    font-size: 15px;
-    line-height: 1.5;
-    min-height: 100vh;
-    overflow-x: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px; line-height: 1.45; min-height: 100vh; overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
   }
-  body::before {
-    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
-    background:
-      radial-gradient(ellipse 80% 50% at 15% 0%, rgba(232,255,71,0.05) 0%, transparent 60%),
-      radial-gradient(ellipse 60% 50% at 90% 90%, rgba(255,138,61,0.05) 0%, transparent 60%);
-  }
-  strong { color: var(--text); font-weight: 700; }
-  .accent { color: var(--accent); }
+  strong { color: var(--text); font-weight: 600; }
   .hidden { display: none !important; }
+  .muted { color: var(--muted); }
 
-  /* Повноекранний режим Telegram: відступи під кнопки «✕» і «⋯» зверху і під «смужку» знизу.
-     Telegram сам підставляє ці змінні; поза повноекранним режимом вони = 0. */
-  :root {
-    --top-inset: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
-    --bottom-inset: max(env(safe-area-inset-bottom), var(--tg-safe-area-inset-bottom, 0px));
-  }
-  .app { position: relative; z-index: 1; max-width: 640px; margin: 0 auto;
-         padding: calc(20px + var(--top-inset)) 16px calc(var(--nav-h) + 28px + var(--bottom-inset)); }
-  .tg-head { display: none; position: fixed; top: 0; left: 0; right: 0; z-index: 45;
-             height: var(--top-inset); padding-top: var(--tg-safe-area-inset-top, 0px);
-             background: linear-gradient(to bottom, var(--bg) 70%, rgba(13,15,20,0)); pointer-events: none; }
+  .app { max-width: 640px; margin: 0 auto;
+         padding: calc(20px + var(--top-inset)) 20px calc(var(--nav-h) + 40px + var(--bottom-inset)); }
+
+  /* Заголовок у смузі Telegram (повноекранний режим) */
+  .tg-head { display: none; position: fixed; top: 0; left: 0; right: 0; z-index: 45; height: var(--top-inset);
+             padding-top: var(--tg-safe-area-inset-top, 0px); background: var(--bg); pointer-events: none; }
   .tg-head span { display: flex; align-items: center; justify-content: center; height: var(--tg-content-safe-area-inset-top, 0px);
-                  font-size: 12px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
+                  font-size: 15px; font-weight: 600; letter-spacing: 5px; color: var(--text); }
+  .tg-head b { color: var(--accent); font-weight: 600; margin-left: 10px; }
   body.fullscreen .tg-head { display: block; }
   body.fullscreen .brand { display: none; }
+  .brand { font-size: 13px; font-weight: 600; letter-spacing: 4px; margin-bottom: 18px; }
+  .brand b { color: var(--accent); font-weight: 600; margin-left: 6px; }
 
-  /* ── Header ─────────────────────────────── */
-  .brand { font-size: 11px; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase; color: var(--muted); }
-  .hello { font-family: 'Unbounded', sans-serif; font-weight: 900; font-size: 26px; line-height: 1.15; letter-spacing: -0.5px; margin: 6px 0 4px; }
+  /* Привітання */
+  .date { color: var(--muted); font-size: 17px; }
+  .hello { font-size: 34px; font-weight: 700; line-height: 1.15; letter-spacing: -0.5px; margin: 2px 0 0; }
   .hello .name { color: var(--accent); }
-  .sub { color: var(--muted); font-size: 14px; }
-  .preview-banner { background: rgba(255,138,61,0.14); border: 1px solid rgba(255,138,61,0.35); color: var(--orange);
-                    border-radius: 12px; padding: 8px 12px; font-size: 13px; font-weight: 600; margin-bottom: 14px; }
+  .sub { color: var(--muted); font-size: 15px; margin-top: 6px; }
+  .preview-banner { background: var(--accent-dim); color: var(--accent); border-radius: 14px; padding: 10px 14px;
+                    font-size: 14px; font-weight: 600; margin-bottom: 16px; }
 
-  /* ── Cards ──────────────────────────────── */
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 18px; }
-  .section { margin-top: 26px; }
-  .section-title { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--muted);
-                   margin: 0 4px 12px; display: flex; align-items: center; justify-content: space-between; }
+  /* Секції і картки */
+  .section { margin-top: 28px; }
+  .section-title { color: var(--muted); font-size: 15px; font-weight: 500; margin: 0 10px 10px;
+                   display: flex; justify-content: space-between; align-items: baseline; }
+  .card { background: var(--card); border-radius: 26px; padding: 20px; }
+  .card + .card { margin-top: 10px; }
 
-  /* Daily target */
-  .target { margin-top: 18px; }
+  /* Денна норма */
   .target-top { display: flex; align-items: baseline; gap: 8px; }
-  .target-kcal { font-family: 'Unbounded', sans-serif; font-weight: 900; font-size: 40px; color: var(--accent); letter-spacing: -1px; line-height: 1; }
-  .target-unit { color: var(--muted); font-size: 14px; font-weight: 600; }
-  .target-hint { color: var(--muted); font-size: 13px; margin-top: 6px; }
-  .macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
-  .macro { background: var(--card2); border-radius: 14px; padding: 10px 12px; }
-  .macro-val { font-family: 'Unbounded', sans-serif; font-weight: 700; font-size: 17px; }
-  .macro-lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
-  .macro.p .macro-val { color: var(--p); } .macro.f .macro-val { color: var(--f); } .macro.c .macro-val { color: var(--c); }
+  .target-kcal { font-size: 44px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
+  .target-unit { color: var(--muted); font-size: 17px; }
+  .macros { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .macro + .macro { border-left: 1px solid var(--line); padding-left: 14px; }
+  .macro-lbl { color: var(--muted); font-size: 14px; }
+  .macro-val { font-size: 22px; font-weight: 600; margin-top: 2px; }
+  .macro-val small { color: var(--muted); font-size: 14px; font-weight: 400; margin-left: 2px; }
+  .target-hint { color: var(--muted); font-size: 14px; margin-top: 14px; }
 
-  /* How it works */
-  .how { margin-top: 14px; padding: 0; overflow: hidden; }
-  .how-head { width: 100%; background: none; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer;
-              display: flex; align-items: center; gap: 10px; padding: 14px 18px; font-weight: 700; }
-  .how-head .chev { margin-left: auto; color: var(--muted); transition: transform .2s; }
-  .how.open .how-head .chev { transform: rotate(180deg); }
-  .how-body { display: none; padding: 0 18px 16px; }
+  /* Прогрес дня (як «3 з 4 тренувань») */
+  .progress-text { font-size: 18px; font-weight: 600; }
+  .progress-text .muted { font-weight: 400; }
+  .segments { display: flex; gap: 6px; margin-top: 12px; }
+  .segments i { flex: 1; height: 6px; border-radius: 6px; background: var(--card2); }
+  .segments i.on { background: var(--accent); }
+
+  /* Як користуватися */
+  .how { padding: 0; overflow: hidden; }
+  .row-btn { width: 100%; background: none; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+             display: flex; align-items: center; gap: 14px; padding: 18px 20px; }
+  .row-btn .chev { margin-left: auto; color: var(--muted); transition: transform .2s; flex: none; }
+  .open > .row-btn .chev { transform: rotate(90deg); }
+  .how-body { display: none; padding: 0 20px 18px; }
   .how.open .how-body { display: block; }
-  .how-step { display: flex; gap: 12px; padding: 8px 0; color: var(--text2); font-size: 14px; }
-  .how-num { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-dim); color: var(--accent);
-             font-weight: 800; font-size: 12px; display: grid; place-items: center; margin-top: 1px; }
+  .how-step { display: flex; gap: 14px; padding: 8px 0; color: var(--text2); font-size: 15px; }
+  .how-num { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--card2); color: var(--text);
+             font-weight: 600; font-size: 13px; display: grid; place-items: center; margin-top: 1px; }
 
-  /* Progress for today */
-  .today-progress { font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--accent); }
+  /* Іконка в квадраті (як календар у Diary) */
+  .ico { flex: none; width: 52px; height: 52px; border-radius: 16px; background: var(--card2); display: grid; place-items: center; color: var(--text); }
+  .ico svg { width: 26px; height: 26px; }
 
-  /* Meal cards */
-  .meals { display: flex; flex-direction: column; gap: 10px; }
-  .meal { display: flex; align-items: stretch; gap: 0; padding: 0; overflow: hidden; cursor: pointer; transition: border-color .2s, opacity .2s; }
-  .meal:active { border-color: rgba(232,255,71,0.35); }
-  .meal-main { flex: 1; padding: 16px; min-width: 0; }
-  .meal-row { display: flex; align-items: center; gap: 12px; }
-  .meal-icon { flex: none; width: 42px; height: 42px; border-radius: 13px; background: var(--card2); display: grid; place-items: center; font-size: 20px; }
-  .meal-name { font-weight: 800; font-size: 16px; }
-  .meal-time { color: var(--muted); font-size: 13px; }
-  .meal-kcal { margin-left: auto; font-family: 'Unbounded', sans-serif; font-weight: 700; font-size: 15px; color: var(--accent); white-space: nowrap; }
-  .chips { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
-  .chip { font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 100px; background: var(--card2); }
-  .chip.p { color: var(--p); } .chip.f { color: var(--f); } .chip.c { color: var(--c); }
-  .meal-open { margin-top: 12px; color: var(--muted); font-size: 13px; font-weight: 600; }
-  .meal-open b { color: var(--text); }
-  .meal-check { flex: none; width: 58px; border: 0; border-left: 1px solid var(--border); background: transparent; color: var(--muted);
-                display: grid; place-items: center; cursor: pointer; font-size: 11px; font-weight: 700; font-family: inherit; }
-  .meal-check .ring { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--muted); display: grid; place-items: center;
-                      font-size: 14px; margin-bottom: 4px; color: transparent; transition: all .2s; }
-  .meal.done { opacity: .72; }
-  .meal.done .meal-check { color: var(--ok); }
-  .meal.done .ring { border-color: var(--ok); background: var(--ok); color: #0d0f14; }
+  /* Прийоми їжі */
+  .meal { display: flex; align-items: center; gap: 14px; padding: 16px 16px 16px 18px; cursor: pointer; }
+  .meal-info { flex: 1; min-width: 0; }
+  .meal-name { font-size: 18px; font-weight: 600; }
+  .meal-sub { color: var(--muted); font-size: 15px; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meal-check { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--card2); background: none;
+                display: grid; place-items: center; cursor: pointer; color: transparent; }
+  .meal-check svg { width: 16px; height: 16px; }
+  .meal.done .meal-check { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .meal.done .meal-name { color: var(--muted); }
+  .chev svg, .chev-r svg { width: 18px; height: 18px; display: block; }
+  .sheet-close svg { width: 16px; height: 16px; }
+  .chev-r { color: var(--muted); flex: none; }
 
-  /* ── Bottom sheet: meal variants ────────── */
-  .overlay { position: fixed; inset: 0; background: rgba(5,7,10,0.7); backdrop-filter: blur(4px); z-index: 50;
-             opacity: 0; pointer-events: none; transition: opacity .25s; }
+  /* Шторка зі стравами */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 50; opacity: 0; pointer-events: none; transition: opacity .25s; }
   .overlay.open { opacity: 1; pointer-events: auto; }
   .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; max-width: 640px; margin: 0 auto;
-           max-height: calc(100vh - var(--top-inset) - 12px);
-           background: var(--bg); border-radius: 24px 24px 0 0; border-top: 1px solid var(--border);
+           max-height: calc(100vh - var(--top-inset) - 12px); background: var(--bg); border-radius: 28px 28px 0 0;
            transform: translateY(100%); transition: transform .3s cubic-bezier(.2,.8,.2,1); overflow-y: auto;
-           padding: 8px 16px calc(24px + var(--bottom-inset)); overscroll-behavior: contain; }
+           padding: 8px 20px calc(24px + var(--bottom-inset)); overscroll-behavior: contain; }
   .sheet.open { transform: translateY(0); }
-  .sheet-handle { width: 40px; height: 4px; border-radius: 4px; background: rgba(255,255,255,0.15); margin: 4px auto 12px; }
-  .sheet-head { display: flex; align-items: center; gap: 12px; position: sticky; top: -8px; background: var(--bg); padding: 6px 0 12px; z-index: 2; }
-  .sheet-title { font-family: 'Unbounded', sans-serif; font-weight: 700; font-size: 18px; }
-  .sheet-close { margin-left: auto; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--card2); color: var(--text); font-size: 16px; cursor: pointer; }
-  .tip { background: var(--accent-dim); border: 1px solid rgba(232,255,71,0.2); border-radius: 14px; padding: 12px 14px; font-size: 14px; color: var(--text2); margin-bottom: 14px; }
-  .pick-hint { font-size: 13px; color: var(--muted); margin: 0 2px 10px; }
-  .variant { background: var(--card); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; margin-bottom: 12px; }
-  .variant-photo { height: 150px; background: var(--card2); display: grid; place-items: center; font-size: 42px; overflow: hidden; }
-  .variant-photo img { width: 100%; height: 100%; object-fit: cover; }
-  .variant-photo.contain img { object-fit: contain; padding: 8px; }
-  .variant-body { padding: 14px 16px 16px; }
-  .variant-top { display: flex; align-items: flex-start; gap: 10px; }
-  .variant-num { flex: none; font-size: 11px; font-weight: 800; color: var(--accent); background: var(--accent-dim); border-radius: 8px; padding: 3px 7px; margin-top: 2px; }
-  .variant-name { font-weight: 800; font-size: 16px; line-height: 1.3; }
-  .ing { list-style: none; margin: 12px 0; }
-  .ing li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--border); font-size: 14px; color: var(--text2); }
+  .sheet-handle { width: 38px; height: 5px; border-radius: 5px; background: var(--card2); margin: 4px auto 10px; }
+  .sheet-head { display: flex; align-items: center; gap: 14px; position: sticky; top: -8px; background: var(--bg); padding: 8px 0 14px; z-index: 2; }
+  .sheet-title { font-size: 24px; font-weight: 700; }
+  .sheet-close { margin-left: auto; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--card); color: var(--text);
+                 cursor: pointer; display: grid; place-items: center; }
+  .sheet-macros { display: flex; gap: 18px; color: var(--muted); font-size: 15px; margin: 0 2px 16px; flex-wrap: wrap; }
+  .sheet-macros b { color: var(--text); font-weight: 600; }
+  .tip { background: var(--card); border-radius: 20px; padding: 14px 16px; font-size: 15px; color: var(--text2); margin-bottom: 18px; }
+  .pick-hint { color: var(--muted); font-size: 15px; margin: 0 10px 10px; }
+  .variant { background: var(--card); border-radius: 26px; overflow: hidden; margin-bottom: 12px; }
+  .variant-photo { aspect-ratio: 1 / 1; background: var(--card2); display: grid; place-items: center; overflow: hidden; color: var(--muted); }
+  .variant-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
+  .variant-photo.contain img { object-fit: contain; }
+  .variant-body { padding: 16px 20px 18px; }
+  .variant-label { color: var(--muted); font-size: 14px; }
+  .variant-name { font-size: 19px; font-weight: 600; line-height: 1.3; margin-top: 2px; }
+  .ing { list-style: none; margin: 12px 0 14px; }
+  .ing li { padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 16px; color: var(--text2); display: flex; justify-content: space-between; gap: 10px; }
   .ing li:last-child { border-bottom: 0; }
-  .ing .grams { color: var(--muted); white-space: nowrap; font-size: 12px; }
-  .variant-total { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .variant-total .kcal { font-family: 'Unbounded', sans-serif; font-weight: 700; font-size: 14px; color: var(--accent); margin-right: 4px; }
-  .recipe-btn { margin-top: 12px; width: 100%; background: var(--card2); border: 0; border-radius: 12px; color: var(--text); font: inherit; font-weight: 700; font-size: 14px;
-                padding: 11px 14px; display: flex; justify-content: space-between; cursor: pointer; }
+  .ing .grams { color: var(--muted); white-space: nowrap; font-size: 14px; }
+  .v-macros { display: grid; grid-template-columns: repeat(4, 1fr); padding-top: 12px; border-top: 1px solid var(--line); }
+  .v-macros div + div { border-left: 1px solid var(--line); padding-left: 10px; }
+  .v-macros span { display: block; color: var(--muted); font-size: 13px; }
+  .v-macros b { font-size: 17px; font-weight: 600; }
+  .recipe-btn { margin-top: 14px; width: 100%; background: var(--card2); border: 0; border-radius: 16px; color: var(--text); font: inherit;
+                font-weight: 600; font-size: 15px; padding: 13px 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
   .recipe-btn .chev { color: var(--muted); transition: transform .2s; }
-  .recipe-btn.open .chev { transform: rotate(180deg); }
-  .recipe { display: none; padding: 12px 4px 0; }
+  .recipe-btn.open .chev { transform: rotate(90deg); }
+  .recipe { display: none; padding: 14px 2px 0; }
   .recipe.open { display: block; }
-  .recipe ol { padding-left: 20px; color: var(--text2); font-size: 14px; }
+  .recipe ol { padding-left: 20px; color: var(--text2); font-size: 15px; }
   .recipe li { margin-bottom: 8px; }
-  .recipe-note { margin-top: 8px; font-size: 13px; color: var(--muted); border-left: 2px solid var(--accent); padding-left: 10px; }
-  .empty { color: var(--muted); font-size: 14px; padding: 12px 2px; }
+  .recipe-note { margin-top: 8px; font-size: 14px; color: var(--muted); }
+  .empty { color: var(--muted); font-size: 15px; padding: 12px 10px; }
 
-  /* ── Rules tab ──────────────────────────── */
-  .rule { display: flex; gap: 14px; padding: 16px; }
-  .rule + .rule { margin-top: 10px; }
-  .rule-num { flex: none; font-family: 'Unbounded', sans-serif; font-weight: 900; font-size: 15px; color: var(--accent); width: 28px; }
-  .rule h4 { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
-  .rule p { font-size: 14px; color: var(--text2); }
-  .timing { display: flex; gap: 14px; }
-  .timing .ico { font-size: 26px; }
-  .timing h4 { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
-  .timing p { font-size: 14px; color: var(--text2); }
-  .pie-wrap { display: flex; gap: 18px; align-items: center; }
-  .pie { flex: none; width: 110px; height: 110px; border-radius: 50%;
-         background: conic-gradient(var(--accent) 0 80%, var(--orange) 80% 100%); position: relative; }
-  .pie::after { content: ''; position: absolute; inset: 22px; border-radius: 50%; background: var(--card); }
-  .legend div { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  /* Правила */
+  .rule { display: flex; gap: 16px; }
+  .rule-num { flex: none; color: var(--accent); font-weight: 600; font-size: 15px; width: 22px; padding-top: 1px; }
+  .rule h4, .timing h4 { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+  .rule p, .timing p { font-size: 15px; color: var(--text2); }
+  .timing { display: flex; gap: 14px; align-items: flex-start; }
+  .pie-wrap { display: flex; gap: 20px; align-items: center; }
+  .pie { flex: none; width: 96px; height: 96px; border-radius: 50%; position: relative;
+         background: conic-gradient(var(--accent) 0 80%, var(--card2) 80% 100%); }
+  .pie::after { content: ''; position: absolute; inset: 16px; border-radius: 50%; background: var(--card); }
+  .legend div { display: flex; align-items: center; gap: 8px; font-size: 15px; margin-bottom: 6px; }
   .dot { width: 10px; height: 10px; border-radius: 50%; }
-  .rule-text p { font-size: 14px; color: var(--text2); margin-top: 10px; }
-  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-  .tag { font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 100px; background: var(--card2); }
-  .tag.y { color: var(--accent); } .tag.o { color: var(--orange); }
+  .rule-text p { font-size: 15px; color: var(--text2); margin-top: 12px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+  .tag { font-size: 14px; padding: 6px 12px; border-radius: 100px; background: var(--card2); color: var(--text2); }
+  .tag.o { color: var(--muted); }
 
-  /* ── FAQ tab ────────────────────────────── */
+  /* Питання */
   .faq { padding: 0; overflow: hidden; }
-  .faq + .faq { margin-top: 10px; }
-  .faq-q { width: 100%; background: none; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer;
-           display: flex; align-items: center; gap: 12px; padding: 15px 16px; font-weight: 700; font-size: 15px; }
-  .faq-q .ico { font-size: 18px; }
-  .faq-q .chev { margin-left: auto; color: var(--muted); transition: transform .2s; }
-  .faq.open .faq-q .chev { transform: rotate(180deg); }
-  .faq-a { display: none; padding: 0 16px 16px 46px; font-size: 14px; color: var(--text2); }
+  .faq .row-btn { font-size: 16px; font-weight: 600; }
+  .faq-a { display: none; padding: 0 20px 18px; font-size: 15px; color: var(--text2); }
   .faq.open .faq-a { display: block; }
   .faq-a ul { margin: 8px 0 8px 18px; }
   .faq-a li { margin-bottom: 4px; }
-  .faq-accent { color: var(--accent); font-weight: 700; }
-  .footer { text-align: center; color: var(--muted); font-size: 11px; margin-top: 30px; line-height: 1.6; }
+  .faq-accent { color: var(--accent); font-weight: 600; }
+  .footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 30px; line-height: 1.6; }
 
-  /* ── Bottom nav ─────────────────────────── */
-  .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: rgba(13,15,20,0.92); backdrop-filter: blur(12px);
-         border-top: 1px solid var(--border); padding-bottom: var(--bottom-inset); }
-  .nav-inner { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); height: var(--nav-h); }
-  .nav button { background: none; border: 0; color: var(--muted); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer;
-                display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
-  .nav button .ni { font-size: 20px; filter: grayscale(1); opacity: .7; }
-  .nav button.active { color: var(--accent); }
-  .nav button.active .ni { filter: none; opacity: 1; }
+  /* Нижнє меню — плаваюча «таблетка», як у Diary */
+  .nav { position: fixed; left: 16px; right: 16px; bottom: calc(10px + var(--bottom-inset)); z-index: 40; max-width: 608px; margin: 0 auto;
+         background: rgba(33,33,38,0.94); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+         border-radius: 40px; padding: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
+  .nav-inner { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .nav button { height: 56px; background: none; border: 0; border-radius: 32px; color: var(--muted); cursor: pointer;
+                display: flex; align-items: center; justify-content: center; gap: 8px; font: inherit; font-size: 15px; font-weight: 600; }
+  .nav button svg { width: 26px; height: 26px; }
+  .nav button.active { background: var(--card2); color: var(--accent); }
 
-  /* ── Splash ─────────────────────────────── */
-  .splash { min-height: 80vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; }
-  .splash .big { font-size: 54px; margin-bottom: 18px; }
-  .splash h2 { font-family: 'Unbounded', sans-serif; font-weight: 900; font-size: 22px; line-height: 1.2; margin-bottom: 10px; }
-  .splash p { color: var(--muted); font-size: 14px; max-width: 320px; }
-  .spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--card2); border-top-color: var(--accent); animation: spin 0.8s linear infinite; margin-bottom: 18px; }
+  /* Екран завантаження і помилок */
+  .splash { min-height: 75vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+  .splash h2 { font-size: 26px; font-weight: 700; line-height: 1.2; margin-bottom: 10px; }
+  .splash p { color: var(--muted); font-size: 16px; max-width: 320px; }
+  .spinner { width: 32px; height: 32px; border-radius: 50%; border: 3px solid var(--card2); border-top-color: var(--accent); animation: spin .8s linear infinite; margin-bottom: 18px; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .fade { animation: fade .35s ease both; }
-  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 </style>
 </head>
 <body>
 
-<div class="tg-head"><span>Sculpt Nutrition</span></div>
+<div class="tg-head"><span>SCULPT<b>NUTRITION</b></span></div>
 <div class="app">
   <div id="splash" class="splash">
     <div class="spinner"></div>
@@ -234,50 +209,56 @@
   </div>
 
   <div id="main" class="hidden">
+    <div class="brand">SCULPT<b>NUTRITION</b></div>
     <div id="previewBanner" class="preview-banner hidden"></div>
 
-    <!-- ── Таб «План» ── -->
-    <section id="tab-plan" class="fade">
-      <div class="brand">Sculpt Nutrition</div>
-      <h1 class="hello"><span id="tPlanTitle"></span><br><span class="name" id="clientName"></span></h1>
+    <!-- ── План ── -->
+    <section id="tab-plan">
+      <div class="date" id="todayDate"></div>
+      <h1 class="hello"><span id="tHello"></span> <span class="name" id="clientName"></span></h1>
 
-      <div class="card target">
-        <div class="target-top"><div class="target-kcal" id="dKcal"></div><div class="target-unit" id="tKcalDay"></div></div>
-        <div class="macros">
-          <div class="macro p"><div class="macro-val" id="dP"></div><div class="macro-lbl" id="tProt"></div></div>
-          <div class="macro f"><div class="macro-val" id="dF"></div><div class="macro-lbl" id="tFat"></div></div>
-          <div class="macro c"><div class="macro-val" id="dC"></div><div class="macro-lbl" id="tCarb"></div></div>
+      <div class="section">
+        <div class="section-title"><span id="tNorm"></span></div>
+        <div class="card">
+          <div class="target-top"><div class="target-kcal" id="dKcal"></div><div class="target-unit" id="tKcalDay"></div></div>
+          <div class="macros">
+            <div class="macro"><div class="macro-lbl" id="tProt"></div><div class="macro-val" id="dP"></div></div>
+            <div class="macro"><div class="macro-lbl" id="tFat"></div><div class="macro-val" id="dF"></div></div>
+            <div class="macro"><div class="macro-lbl" id="tCarb"></div><div class="macro-val" id="dC"></div></div>
+          </div>
+          <div class="target-hint" id="tTargetHint"></div>
         </div>
-        <div class="target-hint" id="tTargetHint"></div>
-      </div>
-
-      <div class="card how" id="how">
-        <button class="how-head" onclick="toggleHow()"><span>💡</span><span id="tHowTitle"></span><span class="chev">▾</span></button>
-        <div class="how-body" id="howBody"></div>
       </div>
 
       <div class="section">
-        <div class="section-title"><span id="tMeals"></span><span class="today-progress" id="todayProgress"></span></div>
-        <div class="meals" id="meals"></div>
+        <div class="section-title"><span id="tMeals"></span></div>
+        <div class="card">
+          <div class="progress-text" id="todayProgress"></div>
+          <div class="segments" id="segments"></div>
+        </div>
+        <div id="meals" style="margin-top:10px"></div>
+      </div>
+
+      <div class="section">
+        <div class="card how" id="how">
+          <button class="row-btn" onclick="toggleHow()"><span class="ico" id="howIco"></span><span style="font-weight:600" id="tHowTitle"></span><span class="chev" id="howChev"></span></button>
+          <div class="how-body" id="howBody"></div>
+        </div>
       </div>
     </section>
 
-    <!-- ── Таб «Правила» ── -->
-    <section id="tab-rules" class="hidden fade">
-      <div class="brand">Sculpt Nutrition</div>
+    <!-- ── Правила ── -->
+    <section id="tab-rules" class="hidden">
       <h1 class="hello" id="tRulesTitle"></h1>
       <p class="sub" id="tRulesSub"></p>
-
       <div class="section">
         <div class="section-title" id="tTiming"></div>
-        <div class="card timing"><div class="ico">⏰</div><div><h4 id="timingTitle"></h4><p id="timingBody"></p></div></div>
+        <div class="card timing"><span class="ico" id="timingIco"></span><div><h4 id="timingTitle"></h4><p id="timingBody"></p></div></div>
       </div>
-
       <div class="section">
         <div class="section-title" id="tPrinciples"></div>
         <div id="principles"></div>
       </div>
-
       <div class="section">
         <div class="section-title" id="tRule"></div>
         <div class="card">
@@ -285,7 +266,7 @@
             <div class="pie"></div>
             <div class="legend">
               <div><span class="dot" style="background:var(--accent)"></span><span id="pie80"></span></div>
-              <div><span class="dot" style="background:var(--orange)"></span><span id="pie20"></span></div>
+              <div><span class="dot" style="background:var(--card2)"></span><span id="pie20"></span></div>
             </div>
           </div>
           <div class="rule-text" id="ruleText"></div>
@@ -295,9 +276,8 @@
       <div class="footer" id="footer"></div>
     </section>
 
-    <!-- ── Таб «Питання» ── -->
-    <section id="tab-faq" class="hidden fade">
-      <div class="brand">Sculpt Nutrition</div>
+    <!-- ── Питання ── -->
+    <section id="tab-faq" class="hidden">
       <h1 class="hello" id="tFaqTitle"></h1>
       <p class="sub" id="tFaqSub"></p>
       <div class="section" id="faqList"></div>
@@ -307,9 +287,9 @@
 
 <nav class="nav hidden" id="nav">
   <div class="nav-inner">
-    <button class="active" data-tab="plan" onclick="showTab('plan')"><span class="ni">🍽</span><span id="nPlan"></span></button>
-    <button data-tab="rules" onclick="showTab('rules')"><span class="ni">📘</span><span id="nRules"></span></button>
-    <button data-tab="faq" onclick="showTab('faq')"><span class="ni">❓</span><span id="nFaq"></span></button>
+    <button class="active" data-tab="plan" onclick="showTab('plan')" id="nPlan"></button>
+    <button data-tab="rules" onclick="showTab('rules')" id="nRules"></button>
+    <button data-tab="faq" onclick="showTab('faq')" id="nFaq"></button>
   </div>
 </nav>
 
@@ -317,11 +297,11 @@
 <div class="sheet" id="sheet">
   <div class="sheet-handle"></div>
   <div class="sheet-head">
-    <div class="meal-icon" id="sIcon"></div>
-    <div><div class="sheet-title" id="sTitle"></div><div class="meal-time" id="sTime"></div></div>
-    <button class="sheet-close" onclick="closeSheet()">✕</button>
+    <span class="ico" id="sIcon"></span>
+    <div><div class="sheet-title" id="sTitle"></div><div class="muted" id="sTime"></div></div>
+    <button class="sheet-close" onclick="closeSheet()" id="sClose"></button>
   </div>
-  <div class="chips" id="sChips" style="margin:0 0 14px"></div>
+  <div class="sheet-macros" id="sChips"></div>
   <div class="tip hidden" id="sTip"></div>
   <div class="pick-hint" id="sPick"></div>
   <div id="sVariants"></div>
@@ -455,7 +435,6 @@ const T = {
 
 // Назви прийомів: бот зберігає їх українською; для російської — переклад
 const MEAL_RU = { 'Сніданок': 'Завтрак', 'Обід': 'Обед', 'Вечеря': 'Ужин', 'Перекус': 'Перекус' };
-const MEAL_ICON = { 'сніданок': '☀️', 'обід': '⚡', 'вечеря': '🌙', 'перекус': '🍎' };
 // Фото для страв зі старої бази, у яких фото не збережене в самому плані
 const VARIANT_PHOTOS = {
   'Вівсянка + Протеїн + Арахісова паста': 'breakfast-1.png', 'Вівсяно-млинці': 'breakfast-2.png',
@@ -521,31 +500,64 @@ function toggleDone(i, ev) {
   renderMeals();
 }
 
+// ── Іконки (лінійні, як у Sculpt Diary) ───────────────────────────────────
+const SV = (d, w = 1.8) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICON = {
+  'сніданок': SV('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+  'обід': SV('<path d="M3 11h18a9 9 0 0 1-18 0Z"/><path d="M8 7c0-1 1-1.5 1-2.5M12 7c0-1 1-1.5 1-2.5M16 7c0-1 1-1.5 1-2.5"/>'),
+  'вечеря': SV('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>'),
+  'перекус': SV('<path d="M12 7c-2-2-6-1.5-6 3 0 4 3 9 6 9s6-5 6-9c0-4.5-4-5-6-3Z"/><path d="M12 7c0-2 1-3.5 3-4"/>'),
+  meal: SV('<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2 1-3 4-3 7h3"/>'),
+  plan: SV('<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2 1-3 4-3 7h3"/>'),
+  rules: SV('<path d="M4 19.5V5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2Zm0 0A2 2 0 0 0 6 22h14"/>'),
+  faq: SV('<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.9.8c0 1.7-2.4 2.2-2.4 3.7M12 17h.01"/>'),
+  clock: SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  bulb: SV('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/>'),
+  chev: SV('<path d="M9 6l6 6-6 6"/>', 2.2),
+  check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2.6),
+  close: SV('<path d="M6 6l12 12M18 6L6 18"/>', 2.2),
+};
+const mealIcon = name => ICON[baseKey(name)] || ICON.meal;
+const X = {
+  uk: { hello: 'Привіт,', norm: 'Твоя норма на день', of: 'з', mealsWord: n => plural(n, 'прийому', 'прийомів', 'прийомів'), eatenToday: 'з\'їдено сьогодні',
+        variant: 'Варіант', locale: 'uk-UA' },
+  ru: { hello: 'Привет,', norm: 'Твоя норма на день', of: 'из', mealsWord: n => plural(n, 'приёма', 'приёмов', 'приёмов'), eatenToday: 'съедено сегодня',
+        variant: 'Вариант', locale: 'ru-RU' },
+};
+const x = () => X[LANG];
+
 // ── Рендер ────────────────────────────────────────────────────────────────
 function renderStatic() {
   const L = t();
   document.documentElement.lang = LANG === 'ru' ? 'ru' : 'uk';
-  $('tPlanTitle').textContent = L.planTitle;
+  const today = new Date().toLocaleDateString(x().locale, { weekday: 'long', day: 'numeric', month: 'long' });
+  $('todayDate').textContent = today.charAt(0).toUpperCase() + today.slice(1);
+  $('tHello').textContent = x().hello;
+  $('tNorm').textContent = x().norm;
   $('tKcalDay').textContent = L.kcalDay;
   $('tProt').textContent = L.prot; $('tFat').textContent = L.fat; $('tCarb').textContent = L.carb;
   $('tTargetHint').textContent = L.targetHint;
+  $('howIco').innerHTML = ICON.bulb; $('howChev').innerHTML = ICON.chev;
   $('tHowTitle').textContent = L.howTitle;
   $('howBody').innerHTML = L.how.map((s, i) => `<div class="how-step"><div class="how-num">${i + 1}</div><div>${s}</div></div>`).join('');
   $('tMeals').textContent = L.meals;
   $('tRulesTitle').textContent = L.rulesTitle; $('tRulesSub').textContent = L.rulesSub;
   $('tTiming').textContent = L.timing; $('tPrinciples').textContent = L.principles; $('tRule').textContent = L.rule;
+  $('timingIco').innerHTML = ICON.clock;
   $('timingTitle').textContent = L.timingTitle; $('timingBody').innerHTML = L.timingBody;
   $('pie80').textContent = L.pie80; $('pie20').textContent = L.pie20;
   $('ruleText').innerHTML = L.rule.map(p => `<p>${p}</p>`).join('');
-  $('ruleTags').innerHTML = L.tags80.map(x => `<span class="tag y">${x}</span>`).join('') + L.tags20.map(x => `<span class="tag o">${x}</span>`).join('');
+  $('ruleTags').innerHTML = L.tags80.map(s => `<span class="tag">${s}</span>`).join('') + L.tags20.map(s => `<span class="tag o">${s}</span>`).join('');
   $('tFaqTitle').textContent = L.faqTitle; $('tFaqSub').textContent = L.faqSub;
-  $('faqList').innerHTML = L.faq.map(([ico, q, a], i) => `
+  $('faqList').innerHTML = L.faq.map(([, q, a], i) => `
     <div class="card faq" id="faq${i}">
-      <button class="faq-q" onclick="toggleFaq(${i})"><span class="ico">${ico}</span><span>${q}</span><span class="chev">▾</span></button>
+      <button class="row-btn" onclick="toggleFaq(${i})"><span>${q}</span><span class="chev">${ICON.chev}</span></button>
       <div class="faq-a">${a}</div>
     </div>`).join('');
   $('footer').innerHTML = L.footer(new Date().getFullYear());
-  $('nPlan').textContent = L.nPlan; $('nRules').textContent = L.nRules; $('nFaq').textContent = L.nFaq;
+  $('nPlan').innerHTML = ICON.plan; $('nRules').innerHTML = ICON.rules; $('nFaq').innerHTML = ICON.faq;
+  $('nPlan').setAttribute('aria-label', L.nPlan); $('nRules').setAttribute('aria-label', L.nRules); $('nFaq').setAttribute('aria-label', L.nFaq);
+  $('sClose').innerHTML = ICON.close;
   $('previewBanner').textContent = L.preview;
 }
 
@@ -558,7 +570,7 @@ function renderPrinciples() {
   if (n <= 3) list.push(P.nocarb);
   list.push(P.steps(Number(PLAN.steps) || 10000));
   $('principles').innerHTML = list.map(([h, p], i) => `
-    <div class="card rule"><div class="rule-num">${String(i + 1).padStart(2, '0')}</div><div><h4>${h}</h4><p>${p}</p></div></div>`).join('');
+    <div class="card rule"><div class="rule-num">${i + 1}</div><div><h4>${h}</h4><p>${p}</p></div></div>`).join('');
 }
 
 function variantsFor(i) {
@@ -576,31 +588,26 @@ function variantsFor(i) {
 }
 
 function renderMeals() {
-  const L = t(), done = loadDone();
+  const L = t(), done = loadDone().filter(i => i < MEALS.length), n = MEALS.length;
   $('meals').innerHTML = MEALS.map((m, i) => {
-    const n = variantsFor(i).length, isDone = done.includes(i);
+    const isDone = done.includes(i), nv = variantsFor(i).length;
+    const sub = [m.time, `${m.kcal} ${L.kcal}`, nv ? null : L.noVariants].filter(Boolean).join(' · ');
     return `
       <div class="card meal ${isDone ? 'done' : ''}" onclick="openSheet(${i})">
-        <div class="meal-main">
-          <div class="meal-row">
-            <div class="meal-icon">${MEAL_ICON[baseKey(m.name)] || '🍽'}</div>
-            <div style="min-width:0"><div class="meal-name">${esc(mealLabel(m.name))}</div><div class="meal-time">${esc(m.time || '')}</div></div>
-            <div class="meal-kcal">${m.kcal} ${L.kcal}</div>
-          </div>
-          <div class="chips"><span class="chip p">Б ${m.p}г</span><span class="chip f">Ж ${m.f}г</span><span class="chip c">В ${m.c}г</span></div>
-          <div class="meal-open">${n ? `<b>${L.variants(n)}</b> · ${L.open} →` : L.noVariants}</div>
-        </div>
-        <button class="meal-check" onclick="toggleDone(${i}, event)"><span class="ring">✓</span>${isDone ? L.eaten : L.mark}</button>
+        <span class="ico">${mealIcon(m.name)}</span>
+        <div class="meal-info"><div class="meal-name">${esc(mealLabel(m.name))}</div><div class="meal-sub">${esc(sub)}</div></div>
+        <button class="meal-check" aria-label="${L.mark}" onclick="toggleDone(${i}, event)">${ICON.check}</button>
       </div>`;
   }).join('');
-  $('todayProgress').textContent = MEALS.length ? L.todayDone(done.filter(i => i < MEALS.length).length, MEALS.length) : '';
+  $('todayProgress').innerHTML = `${done.length} ${x().of} ${n} <span class="muted">${x().mealsWord(n)} · ${x().eatenToday}</span>`;
+  $('segments').innerHTML = MEALS.map((_, i) => `<i class="${i < done.length ? 'on' : ''}"></i>`).join('');
 }
 
-function ingredientRow(x) {
-  if (x && typeof x === 'object') {
-    return `<li><span>${esc(x.name)}</span><span class="grams">${x.kcal ?? ''} ${x.kcal != null ? t().kcal : ''}</span></li>`;
+function ingredientRow(it) {
+  if (it && typeof it === 'object') {
+    return `<li><span>${esc(it.name)}</span><span class="grams">${it.kcal != null ? it.kcal + ' ' + t().kcal : ''}</span></li>`;
   }
-  return `<li><span>${esc(x)}</span></li>`;
+  return `<li><span>${esc(it)}</span></li>`;
 }
 
 function variantHTML(v, i, mealIdx) {
@@ -608,22 +615,21 @@ function variantHTML(v, i, mealIdx) {
   const photo = v.photo || VARIANT_PHOTOS[v.name] || null;
   const contain = photo && /\.(png|webp)$/i.test(photo);
   const photoHTML = photo
-    ? `<div class="variant-photo ${contain ? 'contain' : ''}"><img src="${esc(photo)}" alt="" loading="lazy" onerror="this.onerror=null;this.parentNode.textContent='🍽'"></div>`
+    ? `<div class="variant-photo ${contain ? 'contain' : ''}"><img src="${esc(photo)}" alt="" loading="lazy" onerror="this.onerror=null;this.parentNode.remove()"></div>`
     : '';
   const steps = (v.steps || []).filter(Boolean);
   const id = `r${mealIdx}_${i}`;
+  const mac = (lbl, val, unit) => `<div><span>${lbl}</span><b>${val ?? '—'}${val != null ? unit : ''}</b></div>`;
   return `
     <div class="variant">
       ${photoHTML}
       <div class="variant-body">
-        <div class="variant-top"><span class="variant-num">${i + 1}</span><div class="variant-name">${esc(v.name)}</div></div>
+        <div class="variant-label">${x().variant} ${i + 1}</div>
+        <div class="variant-name">${esc(v.name)}</div>
         ${(v.ingredients || []).length ? `<ul class="ing">${v.ingredients.map(ingredientRow).join('')}</ul>` : ''}
-        <div class="variant-total">
-          <span class="kcal">${v.kcal ?? '—'} ${L.kcal}</span>
-          <span class="chip p">Б ${v.p ?? '—'}г</span><span class="chip f">Ж ${v.f ?? '—'}г</span><span class="chip c">В ${v.c ?? '—'}г</span>
-        </div>
+        <div class="v-macros">${mac(L.kcal, v.kcal, '')}${mac(L.prot, v.p, 'г')}${mac(L.fat, v.f, 'г')}${mac(L.carb, v.c, 'г')}</div>
         ${steps.length || v.note ? `
-          <button class="recipe-btn" onclick="toggleRecipe('${id}', this)"><span>👨‍🍳 ${L.recipe}</span><span class="chev">▾</span></button>
+          <button class="recipe-btn" onclick="toggleRecipe('${id}', this)"><span>${L.recipe}</span><span class="chev">${ICON.chev}</span></button>
           <div class="recipe" id="${id}">
             ${steps.length ? `<ol>${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
             ${v.note ? `<div class="recipe-note">${esc(v.note)}</div>` : ''}
@@ -636,10 +642,10 @@ let openIdx = null;
 function openSheet(i) {
   const L = t(), m = MEALS[i], vs = variantsFor(i);
   openIdx = i;
-  $('sIcon').textContent = MEAL_ICON[baseKey(m.name)] || '🍽';
+  $('sIcon').innerHTML = mealIcon(m.name);
   $('sTitle').textContent = mealLabel(m.name);
   $('sTime').textContent = m.time || '';
-  $('sChips').innerHTML = `<span class="chip" style="color:var(--accent)">${m.kcal} ${L.kcal}</span><span class="chip p">Б ${m.p}г</span><span class="chip f">Ж ${m.f}г</span><span class="chip c">В ${m.c}г</span>`;
+  $('sChips').innerHTML = `<span><b>${m.kcal}</b> ${L.kcal}</span><span>${L.prot} <b>${m.p}г</b></span><span>${L.fat} <b>${m.f}г</b></span><span>${L.carb} <b>${m.c}г</b></span>`;
   const tip = L.mealTips[baseKey(m.name)];
   $('sTip').innerHTML = tip || '';
   $('sTip').classList.toggle('hidden', !tip);
@@ -685,7 +691,8 @@ function render(plan) {
   document.title = t().planTitle;
   const d = plan.daily || {};
   $('dKcal').textContent = fmtNum(d.kcal ?? '—');
-  $('dP').textContent = (d.protein ?? '—') + 'г'; $('dF').textContent = (d.fat ?? '—') + 'г'; $('dC').textContent = (d.carbs ?? '—') + 'г';
+  const g = v => v != null ? `${v}<small>г</small>` : '—';
+  $('dP').innerHTML = g(d.protein); $('dF').innerHTML = g(d.fat); $('dC').innerHTML = g(d.carbs);
   let seen = null; try { seen = localStorage.getItem('sn-how-seen'); } catch (e) {}
   $('how').classList.toggle('open', !seen);
   renderMeals();
