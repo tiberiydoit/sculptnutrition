@@ -180,6 +180,14 @@
   .faq-accent { color: var(--accent); font-weight: 600; }
   .footer { text-align: center; color: var(--muted); font-size: 11px; margin-top: 30px; line-height: 1.6; }
 
+  /* Розмита смуга навколо меню: контент біля низу екрана м'яко розпливається */
+  .nav-fade { position: fixed; left: 0; right: 0; bottom: 0; z-index: 39; pointer-events: none;
+              height: calc(var(--nav-h) + 56px + var(--bottom-inset));
+              background: linear-gradient(to top, rgba(23,23,25,0.85) 0%, rgba(23,23,25,0.45) 55%, rgba(23,23,25,0) 100%);
+              backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+              -webkit-mask-image: linear-gradient(to top, #000 55%, transparent 100%);
+                      mask-image: linear-gradient(to top, #000 55%, transparent 100%); }
+
   /* Нижнє меню — плаваюча «таблетка», як у Diary */
   .nav { position: fixed; left: 20px; right: 20px; bottom: calc(8px + var(--bottom-inset)); z-index: 40; max-width: 608px; margin: 0 auto;
          background: rgba(40,40,46,0.42); backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%);
@@ -273,7 +281,6 @@
           <div class="tags" id="ruleTags"></div>
         </div>
       </div>
-      <div class="footer" id="footer"></div>
     </section>
 
     <!-- ── Питання ── -->
@@ -285,6 +292,7 @@
   </div>
 </div>
 
+<div class="nav-fade hidden" id="navFade"></div>
 <nav class="nav hidden" id="nav">
   <div class="nav-inner">
     <button class="active" data-tab="plan" onclick="showTab('plan')" id="nPlan"></button>
@@ -479,6 +487,7 @@ function showSplash(kind) {
   $('splash').classList.remove('hidden');
   $('main').classList.add('hidden');
   $('nav').classList.add('hidden');
+  $('navFade').classList.add('hidden');
 }
 
 // ── Відмітки «з'їв» на сьогодні (тільки на телефоні клієнта) ─────────────
@@ -554,7 +563,6 @@ function renderStatic() {
       <button class="row-btn" onclick="toggleFaq(${i})"><span>${q}</span><span class="chev">${ICON.chev}</span></button>
       <div class="faq-a">${a}</div>
     </div>`).join('');
-  $('footer').innerHTML = L.footer(new Date().getFullYear());
   $('nPlan').innerHTML = ICON.plan; $('nRules').innerHTML = ICON.rules; $('nFaq').innerHTML = ICON.faq;
   $('nPlan').setAttribute('aria-label', L.nPlan); $('nRules').setAttribute('aria-label', L.nRules); $('nFaq').setAttribute('aria-label', L.nFaq);
   $('sClose').innerHTML = ICON.close;
@@ -700,6 +708,7 @@ function render(plan) {
   $('splash').classList.add('hidden');
   $('main').classList.remove('hidden');
   $('nav').classList.remove('hidden');
+  $('navFade').classList.remove('hidden');
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
