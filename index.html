@@ -2309,7 +2309,10 @@ function applyMealLang(lang) {
     return;
   }
   showSplash('loading');
-  fetch(api + '/api/plan', { headers: { 'X-Telegram-Init-Data': initData }, cache: 'no-store' })
+  const hdrs = { 'X-Telegram-Init-Data': initData };
+  const preview = new URLSearchParams(location.search).get('preview');
+  if (preview) hdrs['X-Preview-Client'] = preview;  // тренер дивиться план клієнта (бот перевіряє, що це тренер)
+  fetch(api + '/api/plan', { headers: hdrs, cache: 'no-store' })
     .then(r => r.json().catch(() => ({})).then(body => ({ status: r.status, body })))
     .then(({ status, body }) => {
       if (status === 200) { applyClient(body); showMain(); }
