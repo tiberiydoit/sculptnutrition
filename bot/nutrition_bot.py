@@ -161,7 +161,7 @@ def _translate_meal_name(name: str, lang: str) -> str:
 # ── Клавіатура тренера ────────────────────────────────────────────────────────
 
 ADMIN_KB = ReplyKeyboardMarkup(
-    [["👥 Клієнти", "➕ Новий раціон"], ["🔔 Увага", "🍽 База страв"]],
+    [["👥 Клієнти", "➕ Новий раціон"], ["🔔 Увага", "📚 Рецепти"]],
     resize_keyboard=True,
     is_persistent=True,
 )
@@ -827,7 +827,7 @@ EXPIRY_WARN_DAYS = 7
 BTN_CLIENTS = "👥 Клієнти"
 BTN_NEW     = "➕ Новий раціон"
 BTN_ATTN    = "🔔 Увага"
-BTN_BASE    = "🍽 База страв"
+BTN_BASE    = "📚 Рецепти"
 ADMIN_BUTTONS = (BTN_CLIENTS, BTN_NEW, BTN_ATTN, BTN_BASE)
 
 FILTERS = {
@@ -936,6 +936,7 @@ def _home_text() -> str:
         f"Клієнтів: <b>{len(cs)}</b> · з планом: <b>{active}</b> · без плану: <b>{noplan}</b>\n"
         f"Потребують уваги: <b>{attn}</b>\n\n"
         "<i>Щоб знайти клієнта — просто напиши його ім'я або @username.</i>\n"
+        "<i>📚 Рецепти — спільна бібліотека: клієнти бачать її з грамами під свій прийом.</i>\n"
         "<i>Позначки: 🟢 все ок · ⚪ без плану · 🔗 не відкрив бота · 🟡 термін закінчується · ⛔ доступ закрито · ⚠️ помилка в плані</i>"
     )
 
@@ -1279,7 +1280,7 @@ async def admin_menu_button(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     elif t == BTN_ATTN:
         text, kb = _attention_view()
     else:
-        return await cmd_variants_menu(update, ctx)
+        text, kb = _lib_menu()
     await update.message.reply_text(text, parse_mode="HTML", reply_markup=kb)
 
 async def cmd_clients(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -1299,6 +1300,8 @@ async def admin_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE, data: s
     """Нові кнопки меню тренера. Повертає True, якщо кнопку оброблено."""
     if data == "noop":
         return True
+    if data.startswith("lb:"):
+        return await lib_callback(update, ctx, data)
     if data == "attn":
         text, kb = _attention_view()
         await _reply(update, text, kb)
@@ -1534,6 +1537,205 @@ async def admin_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE, data: s
         return False
     return True
 
+# ── 📚 Бібліотека рецептів (меню тренера) ────────────────────────────────────
+
+LIB_MEALS = [("сніданок", "Сніданок"), ("обід", "Обід"), ("вечеря", "Вечеря"), ("перекус", "Перекус")]
+LIB_PAGE = 10
+LIB_ADD_HELP = (
+    "➕ <b>Новий рецепт</b>\n\nНадішли одним повідомленням: назва, інгредієнти з грамами, за бажанням — приготування.\n"
+    "Грами — для будь-якої порції: клієнтам я сам підгоню під їхній прийом.\n\n"
+    "<code>Курка з булгуром і овочами\n150г курячого філе\n80г булгуру\n1 ч.л. оливкової олії\n"
+    "огірок, помідори — без кбжу\nПриготування:\n1. Відвари булгур\n2. Обсмаж курку</code>"
+)
+
+def _lib_index() -> tuple[dict, list]:
+    prods, recs = _load_library()
+    return {p["id"]: p for p in prods}, recs
+
+def _lib_menu() -> tuple[str, InlineKeyboardMarkup]:
+    _, recs = _lib_index()
+    vis = sum(1 for r in recs if r.get("visible", True))
+    rev = sum(1 for r in recs if r.get("review"))
+    text = (f"📚 <b>Бібліотека рецептів</b>\n\nРецептів: <b>{len(recs)}</b> · бачать клієнти: <b>{vis}</b>"
+            + (f" · ⚠️ перевір: <b>{rev}</b>" if rev else "")
+            + "\n\n<i>Клієнт бачить рецепти у своєму прийомі («Ще рецепти») — грами вже підігнані під його КБЖВ.</i>")
+    rows = [[InlineKeyboardButton("📋 Усі рецепти", callback_data="lb:list:0")]]
+    if rev:
+        rows.append([InlineKeyboardButton(f"⚠️ Перевірити ({rev})", callback_data="lb:rev:0")])
+    rows += [[InlineKeyboardButton("➕ Додати рецепт", callback_data="lb:add"),
+              InlineKeyboardButton("🥫 Продукти", callback_data="lb:prods")],
+             [InlineKeyboardButton("🍽 Стара база страв (фото/рецепти)", callback_data="vg:menu")]]
+    return text, InlineKeyboardMarkup(rows)
+
+def _lib_list(mode: str, page: int) -> tuple[str, InlineKeyboardMarkup]:
+    _, recs = _lib_index()
+    lst = [r for r in recs if mode != "rev" or r.get("review")]
+    lst.sort(key=lambda r: r["name"].lower())
+    pages = max(1, (len(lst) + LIB_PAGE - 1) // LIB_PAGE)
+    page = max(0, min(page, pages - 1))
+    rows = [[InlineKeyboardButton(f"{'⚠️ ' if r.get('review') else ''}{'' if r.get('visible', True) else '🙈 '}{r['name'][:48]}",
+                                  callback_data=f"lb:r:{r['id']}")] for r in lst[page * LIB_PAGE:(page + 1) * LIB_PAGE]]
+    if pages > 1:
+        rows.append([InlineKeyboardButton("◀️", callback_data=f"lb:{mode}:{page - 1}") if page else InlineKeyboardButton(" ", callback_data="noop"),
+                     InlineKeyboardButton(f"{page + 1} / {pages}", callback_data="noop"),
+                     InlineKeyboardButton("▶️", callback_data=f"lb:{mode}:{page + 1}") if page < pages - 1 else InlineKeyboardButton(" ", callback_data="noop")])
+    rows.append([InlineKeyboardButton("← Бібліотека", callback_data="lb:menu")])
+    title = "⚠️ Рецепти на перевірку" if mode == "rev" else "📋 Усі рецепти"
+    hint = ("\n\n<i>Тут КБЖВ, пораховане з таблиці продуктів, помітно відрізняється від того, що було в страві. "
+            "Перевір грами або значення продукту — або просто прибери позначку.</i>") if mode == "rev" else ""
+    return f"{title} ({len(lst)}){hint}", InlineKeyboardMarkup(rows)
+
+def _lib_card(rid: str) -> tuple[str, InlineKeyboardMarkup] | None:
+    pb, recs = _lib_index()
+    r = next((x for x in recs if x["id"] == rid), None)
+    if not r:
+        return None
+    lines = [f"📚 <b>{html.escape(r['name'])}</b>",
+             "Прийоми: " + (", ".join(dict(LIB_MEALS).get(m, m) for m in r.get("meals") or []) or "будь-які"),
+             "Бачать клієнти: " + ("✅ так" if r.get("visible", True) else "🙈 ні"), "", "<b>Базова порція</b> (клієнтам масштабується):"]
+    for it in r.get("ingredients") or []:
+        pr = pb.get(it.get("p"))
+        if pr and it.get("g"):
+            qty = f"{int(it['pcs']) if it.get('pcs') else ''} шт" if it.get("pcs") else f"{round(it['g'])} г"
+            lines.append(f"• {qty} — {html.escape(it['n'])} <i>({html.escape(pr['uk'])}, {pr['role']})</i>")
+        else:
+            lines.append(f"• {html.escape(it['n'])} <i>(без КБЖВ)</i>")
+    m = recipe_macros(r.get("ingredients") or [], pb)
+    lines.append(f"\nЗа таблицею продуктів: <b>{m['kcal']}</b> ккал · Б{m['p']} Ж{m['f']} В{m['c']}")
+    st = r.get("stated")
+    if st:
+        lines.append(f"Було в страві: {st.get('kcal')} ккал · Б{st.get('p')} Ж{st.get('f')} В{st.get('c')}")
+    if r.get("steps"):
+        lines.append("\n👨‍🍳 " + " → ".join(html.escape(s) for s in r["steps"][:6])[:600])
+    rows = [[InlineKeyboardButton("🙈 Сховати від клієнтів" if r.get("visible", True) else "👁 Показати клієнтам", callback_data=f"lb:vis:{rid}")],
+            [InlineKeyboardButton("🍽 Прийоми", callback_data=f"lb:meals:{rid}")]
+            + ([InlineKeyboardButton("✅ Перевірено", callback_data=f"lb:ok:{rid}")] if r.get("review") else []),
+            [InlineKeyboardButton("🗑 Видалити", callback_data=f"lb:del:{rid}"), InlineKeyboardButton("← Список", callback_data="lb:list:0")]]
+    return "\n".join(lines)[:4000], InlineKeyboardMarkup(rows)
+
+def _lib_meals_kb(selected: list, prefix: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup([[InlineKeyboardButton(("✅ " if code in selected else "") + label, callback_data=f"{prefix}{code}")
+                                  for code, label in LIB_MEALS]])
+
+def _parse_library_recipe(text: str, products: list) -> dict | None:
+    lines = [l.strip() for l in text.replace("\r\n", "\n").split("\n") if l.strip()]
+    if len(lines) < 2:
+        return None
+    name = re.sub(r"^(?:варіант|вариант)\s*\d*\s*[:.)\-–—]?\s*", "", lines[0], flags=re.I).strip() or "Рецепт"
+    steps, ings, in_steps = [], [], False
+    for l in lines[1:]:
+        if re.match(r"^(приготування|приготовление|рецепт|як приготувати|как приготовить)\s*:?\s*$", l, re.I):
+            in_steps = True; continue
+        if in_steps:
+            steps.append(re.sub(r"^\s*(\d+[.)]|[-•*])\s*", "", l)); continue
+        if re.search(r"(разом|итого|всього|всего)\s*:", l, re.I):
+            continue
+        ings += parse_ingredient_line(l, products)
+    if not any(i.get("p") for i in ings):
+        return None
+    return {"name": name, "ingredients": ings, "steps": steps}
+
+async def lib_callback(update: Update, ctx, data: str) -> bool:
+    if data == "lb:menu":
+        _clear_await(ctx)
+        text, kb = _lib_menu(); await _reply(update, text, kb); return True
+    if data.startswith("lb:list:") or data.startswith("lb:rev:"):
+        _, mode, page = data.split(":")
+        text, kb = _lib_list(mode, int(page)); await _reply(update, text, kb); return True
+    if data == "lb:prods":
+        prods, _ = _load_library()
+        names = {"protein": "Білок", "carb": "Вуглеводи", "fat": "Жири", "fixed": "Соуси"}
+        out = ["🥫 <b>Продукти</b> (на 100 г: ккал · Б/Ж/В)\n<i>Значення стандартні довідкові. Щоб змінити — напиши мені в чат Claude Code, я оновлю таблицю.</i>"]
+        for role, title in names.items():
+            out.append(f"\n<b>{title}</b>")
+            out += [f"• {html.escape(p['uk'])} — {p['kcal']} · {p['p']}/{p['f']}/{p['c']}" for p in prods if p["role"] == role]
+        await _reply(update, "\n".join(out)[:4000], InlineKeyboardMarkup([[InlineKeyboardButton("← Бібліотека", callback_data="lb:menu")]]))
+        return True
+    if data == "lb:add":
+        _set_await(ctx, "libadd")
+        await _reply(update, LIB_ADD_HELP, InlineKeyboardMarkup([[InlineKeyboardButton("← Бібліотека", callback_data="lb:menu")]]))
+        return True
+    if data.startswith("lb:newmeal:") or data == "lb:save":
+        aw = ctx.user_data.get("await") or {}
+        draft = aw.get("draft")
+        if aw.get("kind") != "libadd" or not draft:
+            await _reply(update, "Сесія закінчилась — додай рецепт ще раз."); return True
+        if data == "lb:save":
+            prods, recs = _load_library()
+            taken = {r["id"] for r in recs}
+            rec = {"id": _slug_id(draft["name"] + str(_time.time()), taken), "name": draft["name"], "meals": draft.get("meals") or [],
+                   "ingredients": draft["ingredients"], "steps": draft["steps"], "note": None, "photo": None,
+                   "visible": True, "review": False}
+            if not _save_library_recipes(recs + [rec]):
+                await _reply(update, "❌ Не вдалося зберегти — спробуй ще раз."); return True
+            _clear_await(ctx)
+            card = _lib_card(rec["id"])
+            await _reply(update, "✅ Рецепт додано — клієнти вже бачать його зі своїми грамами.\n\n" + card[0], card[1]); return True
+        code = data.split(":", 2)[2]
+        ms = draft.setdefault("meals", [])
+        ms.remove(code) if code in ms else ms.append(code)
+        await _reply(update, _lib_draft_text(draft), _lib_draft_kb(draft)); return True
+    if not data.startswith("lb:"):
+        return False
+    _, action, rid = data.split(":", 2)
+    prods, recs = _load_library()
+    r = next((x for x in recs if x["id"] == rid.split("|", 1)[0]), None)
+    if not r:
+        await _reply(update, "Рецепт не знайдено."); return True
+    if action == "r":
+        card = _lib_card(rid); await _reply(update, *card); return True
+    if action in ("vis", "ok"):
+        if action == "vis":
+            r["visible"] = not r.get("visible", True)
+        else:
+            r["review"] = False
+        _save_library_recipes(recs)
+        card = _lib_card(rid); await _reply(update, *card); return True
+    if action == "meals":
+        await _reply(update, f"🍽 У яких прийомах показувати «{html.escape(r['name'])}»?",
+                     InlineKeyboardMarkup(list(_lib_meals_kb(r.get("meals") or [], f"lb:tm:{rid}|").inline_keyboard)
+                                          + [[InlineKeyboardButton("← Рецепт", callback_data=f"lb:r:{rid}")]]))
+        return True
+    if action == "tm":
+        rid2, code = rid.split("|", 1)
+        r = next((x for x in recs if x["id"] == rid2), None)
+        if r:
+            ms = r.setdefault("meals", [])
+            ms.remove(code) if code in ms else ms.append(code)
+            _save_library_recipes(recs)
+            await _reply(update, f"🍽 У яких прийомах показувати «{html.escape(r['name'])}»?",
+                         InlineKeyboardMarkup(list(_lib_meals_kb(ms, f"lb:tm:{rid2}|").inline_keyboard)
+                                              + [[InlineKeyboardButton("← Рецепт", callback_data=f"lb:r:{rid2}")]]))
+        return True
+    if action == "del":
+        await _reply(update, f"🗑 Видалити «{html.escape(r['name'])}» з бібліотеки?",
+                     InlineKeyboardMarkup([[InlineKeyboardButton("✅ Так", callback_data=f"lb:delok:{rid}"),
+                                            InlineKeyboardButton("← Ні", callback_data=f"lb:r:{rid}")]]))
+        return True
+    if action == "delok":
+        _save_library_recipes([x for x in recs if x["id"] != rid])
+        text, kb = _lib_list("list", 0); await _reply(update, "🗑 Видалено.\n\n" + text, kb); return True
+    return False
+
+def _lib_draft_text(draft: dict) -> str:
+    pb = {p["id"]: p for p in _load_library()[0]}
+    lines = [f"📚 <b>{html.escape(draft['name'])}</b>\n"]
+    for it in draft["ingredients"]:
+        pr = pb.get(it.get("p"))
+        lines.append(f"✅ {round(it['g'])} г — {html.escape(it['n'])} <i>({html.escape(pr['uk'])})</i>" if pr and it.get("g")
+                     else f"➖ {html.escape(it['n'])} <i>(без КБЖВ — не впізнав продукт або без грамів)</i>")
+    m = recipe_macros(draft["ingredients"], pb)
+    lines.append(f"\nБазова порція: <b>{m['kcal']}</b> ккал · Б{m['p']} Ж{m['f']} В{m['c']}")
+    if draft["steps"]:
+        lines.append(f"Кроків приготування: {len(draft['steps'])}")
+    lines.append("\nОбери, у яких прийомах показувати, і натисни «Зберегти»:")
+    return "\n".join(lines)
+
+def _lib_draft_kb(draft: dict) -> InlineKeyboardMarkup:
+    rows = _lib_meals_kb(draft.get("meals") or [], "lb:newmeal:").inline_keyboard
+    return InlineKeyboardMarkup(list(rows) + [[InlineKeyboardButton("💾 Зберегти", callback_data="lb:save"),
+                                               InlineKeyboardButton("← Скасувати", callback_data="lb:menu")]])
+
 def _parse_date(text: str) -> date | None:
     for fmt in ("%d.%m.%Y", "%Y-%m-%d", "%d.%m.%y", "%d/%m/%Y"):
         try:
@@ -1556,6 +1758,14 @@ async def admin_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> bool:
         _set_await(ctx, "ration", None, buf="", name=text[:60])
         await update.message.reply_text(f"📋 <b>Раціон для {html.escape(text[:60])}</b>\n\n" + RATION_HELP, parse_mode="HTML",
                                         reply_markup=_ration_kb(None))
+        return True
+    if kind == "libadd":
+        draft = _parse_library_recipe(text, _load_library()[0])
+        if not draft:
+            await update.message.reply_text("❌ Не впізнав жодного продукту з грамами. Приклад:\n<code>150г курячого філе</code>", parse_mode="HTML")
+            return True
+        aw["draft"] = draft
+        await update.message.reply_text(_lib_draft_text(draft), parse_mode="HTML", reply_markup=_lib_draft_kb(draft))
         return True
     if kind == "copy":
         await update.message.reply_text("📑 Звідки скопіювати?", reply_markup=_copy_sources(aw["slug"], text))
@@ -2211,6 +2421,213 @@ def _verify_init_data(init_data: str) -> int | None:
         return None
 
 # ══════════════════════════════════════════════════════════════════════════════
+# ── БІБЛІОТЕКА РЕЦЕПТІВ (одна на всіх, грами підганяються під кожного клієнта) ──
+# ══════════════════════════════════════════════════════════════════════════════
+# Продукти: КБЖВ на 100 г (сирі м'ясо/риба, сухі крупи/макарони — як у раціонах).
+# role: protein / carb / fat — частини рецепта, які масштабуються під клієнта;
+#       veg — овочі/зелень/спеції: «без КБЖВ», не масштабуються.
+# keys: фрагменти слів для розпізнавання (рос./укр., різні відмінки).
+# Значення — стандартні довідкові (USDA / таблиці калорійності), тренер може їх змінити.
+
+PRODUCTS_SEED = [
+    # ── білок ──
+    {"id": "tuna_steak",   "uk": "стейк тунця",            "ru": "стейк тунца",            "kcal": 109, "p": 24.4, "f": 0.5, "c": 0,    "role": "protein", "keys": ["стейк тун", "стейка тун", "стейк-тун"]},
+    {"id": "tuna_can",     "uk": "тунець у власному соку", "ru": "тунец в собственном соку","kcal": 116, "p": 25.5, "f": 0.8, "c": 0,    "role": "protein", "keys": ["тунц", "тунец", "тунець", "тунця", "тунц"]},
+    {"id": "turkey_mince", "uk": "індичий фарш 7%",        "ru": "фарш из индейки 7%",     "kcal": 150, "p": 19,   "f": 8,   "c": 0,    "role": "protein", "keys": ["фарш из индей", "фарша из индей", "индюшин фарш", "індичого фаршу", "індичий фарш", "фарш з індич", "фарш из филе индей"]},
+    {"id": "turkey",       "uk": "філе індички",           "ru": "филе индейки",           "kcal": 115, "p": 24,   "f": 1.5, "c": 0,    "role": "protein", "keys": ["индейк", "індичк", "індич", "индюш"]},
+    {"id": "chicken",      "uk": "куряче філе",            "ru": "куриное филе",           "kcal": 110, "p": 23.1, "f": 1.2, "c": 0,    "role": "protein", "keys": ["курин", "куряч", "курк", "курица", "курицы", "курятин", "chicken"]},
+    {"id": "beef_lean",    "uk": "пісна яловичина",        "ru": "постная говядина",       "kcal": 150, "p": 21,   "f": 7,   "c": 0,    "role": "protein", "keys": ["говядин", "яловичин", "телятин"]},
+    {"id": "cod",          "uk": "тріска",                 "ru": "треска",                 "kcal": 78,  "p": 17.8, "f": 0.7, "c": 0,    "role": "protein", "keys": ["треск", "тріск", "минта", "хек", "белая рыба", "белой рыбы", "біла риба", "білої риби"]},
+    {"id": "salmon_salted","uk": "слабосолоний лосось",    "ru": "лосось слабосоленый",    "kcal": 195, "p": 22,   "f": 12,  "c": 0,    "role": "protein", "keys": ["лосос"]},
+    {"id": "bacon",        "uk": "бекон",                  "ru": "бекон",                  "kcal": 400, "p": 14,   "f": 38,  "c": 1,    "role": "protein", "keys": ["бекон"]},
+    {"id": "egg_white",    "uk": "яєчний білок",           "ru": "яичный белок",           "kcal": 52,  "p": 10.9, "f": 0.2, "c": 0.7,  "role": "protein", "keys": ["белок", "белка", "белков", "білок", "білки", "білка", "білків"], "piece_g": 33},
+    {"id": "egg",          "uk": "яйце",                   "ru": "яйцо",                   "kcal": 143, "p": 12.6, "f": 9.5, "c": 0.7,  "role": "protein", "keys": ["яйц", "яєц", "яйце", "яйця", "яйца", "яиц"], "piece_g": 55},
+    {"id": "cottage5",     "uk": "кисломолочний сир 5%",   "ru": "творог 5%",              "kcal": 121, "p": 17,   "f": 5,   "c": 1.8,  "role": "protein", "keys": ["творог", "творог", "творож", "кисломолочн", "творок"]},
+    {"id": "greek_yog10",  "uk": "грецький йогурт 10%",    "ru": "греческий йогурт 10%",   "kcal": 133, "p": 5,    "f": 10,  "c": 4,    "role": "fat",     "keys": ["йогурт 10", "йогурта 10"]},
+    {"id": "greek_yog",    "uk": "грецький йогурт 2%",     "ru": "греческий йогурт 2%",    "kcal": 73,  "p": 10,   "f": 2,   "c": 3.6,  "role": "protein", "keys": ["йогурт", "йогурта", "йогурту"]},
+    {"id": "whey",         "uk": "протеїн",                "ru": "протеин",                "kcal": 380, "p": 75,   "f": 6,   "c": 8,    "role": "protein", "keys": ["протеин", "протеїн", "protein"]},
+    {"id": "beans_white",  "uk": "біла квасоля консервована","ru": "фасоль белая консервированная","kcal": 114,"p": 7.3,"f": 0.3,"c": 20, "role": "carb",    "keys": ["фасол", "квасол"], "neg": ["стручк"]},
+    # ── вуглеводи ──
+    {"id": "rice_basmati", "uk": "рис басматі (сухий)",    "ru": "рис басмати (сухой)",    "kcal": 350, "p": 7.5,  "f": 0.6, "c": 78,   "role": "carb",    "keys": ["басмат"]},
+    {"id": "rice",         "uk": "рис (сухий)",            "ru": "рис (сухой)",            "kcal": 345, "p": 7,    "f": 0.7, "c": 77,   "role": "carb",    "keys": ["рис", "рису", "риса"]},
+    {"id": "buckwheat",    "uk": "гречка (суха)",          "ru": "гречка (сухая)",         "kcal": 343, "p": 13,   "f": 3.4, "c": 68,   "role": "carb",    "keys": ["гречк", "гречн"]},
+    {"id": "quinoa",       "uk": "кіноа (суха)",           "ru": "киноа (сухая)",          "kcal": 368, "p": 14,   "f": 6,   "c": 64,   "role": "carb",    "keys": ["киноа", "кіноа"]},
+    {"id": "oat_flour",    "uk": "вівсяне борошно",        "ru": "овсяная мука",           "kcal": 370, "p": 13,   "f": 7,   "c": 59,   "role": "carb",    "keys": ["овсян муки", "овсяной муки", "овсяная мука", "вівсяного борошна", "вівсяне борошно"]},
+    {"id": "oats",         "uk": "вівсяні пластівці",      "ru": "овсяные хлопья",         "kcal": 370, "p": 13,   "f": 7,   "c": 60,   "role": "carb",    "keys": ["овсян", "вівсян", "овес"]},
+    {"id": "semolina",     "uk": "манна крупа",            "ru": "манная крупа",           "kcal": 333, "p": 10.3, "f": 1,   "c": 70.6, "role": "carb",    "keys": ["манн"]},
+    {"id": "pasta_wg",     "uk": "цільнозернова паста (суха)","ru": "цельнозерновая паста (сухая)","kcal": 348,"p": 13,"f": 2.5,"c": 68, "role": "carb",    "keys": ["цельнозернов паст", "цельнозерновой пасты", "паста цельнозерн", "цільнозернов паст"]},
+    {"id": "pasta",        "uk": "макарони (сухі)",        "ru": "макароны (сухие)",       "kcal": 350, "p": 12,   "f": 1.5, "c": 71,   "role": "carb",    "keys": ["макарон", "паст"]},
+    {"id": "grain",        "uk": "крупа (рис/гречка, суха)","ru": "крупа (рис/гречка, сухая)","kcal": 345,"p": 9,  "f": 1.5, "c": 74,   "role": "carb",    "keys": ["круп"]},
+    {"id": "sweet_potato", "uk": "батат",                  "ru": "батат",                  "kcal": 86,  "p": 1.6,  "f": 0.1, "c": 20,   "role": "carb",    "keys": ["батат"]},
+    {"id": "potato",       "uk": "картопля",               "ru": "картофель",              "kcal": 77,  "p": 2,    "f": 0.1, "c": 17,   "role": "carb",    "keys": ["картоф", "картопл"]},
+    {"id": "pita_wg",      "uk": "цільнозернова піта",     "ru": "пита цельнозерновая",    "kcal": 262, "p": 9.8,  "f": 2.6, "c": 55,   "role": "carb",    "keys": ["пит"]},
+    {"id": "bread_wg",     "uk": "цільнозерновий хліб",    "ru": "цельнозерновой хлеб",    "kcal": 247, "p": 13,   "f": 3.4, "c": 41,   "role": "carb",    "keys": ["хлеб", "хліб", "тост"]},
+    {"id": "banana",       "uk": "банан",                  "ru": "банан",                  "kcal": 89,  "p": 1.1,  "f": 0.3, "c": 22.8, "role": "carb",    "keys": ["банан"], "piece_g": 120},
+    {"id": "apple",        "uk": "яблуко",                 "ru": "яблоко",                 "kcal": 52,  "p": 0.3,  "f": 0.2, "c": 13.8, "role": "carb",    "keys": ["яблок", "яблук"], "piece_g": 150},
+    {"id": "berries",      "uk": "ягоди",                  "ru": "ягоды",                  "kcal": 45,  "p": 0.9,  "f": 0.4, "c": 10,   "role": "carb",    "keys": ["ягод", "ягід", "клубник", "малин", "черник"]},
+    {"id": "honey",        "uk": "мед",                    "ru": "мед",                    "kcal": 304, "p": 0.3,  "f": 0,   "c": 82,   "role": "carb",    "keys": ["мед", "мёд"]},
+    {"id": "sugar",        "uk": "цукор",                  "ru": "сахар",                  "kcal": 400, "p": 0,    "f": 0,   "c": 100,  "role": "carb",    "keys": ["сахар", "цукор"]},
+    {"id": "milk25",       "uk": "молоко 2,5%",            "ru": "молоко 2,5%",            "kcal": 52,  "p": 2.9,  "f": 2.5, "c": 4.7,  "role": "carb",    "keys": ["молока 2.5", "молоко 2.5", "молока 2,5", "молоко 2,5"]},
+    {"id": "milk15",       "uk": "молоко 1,5%",            "ru": "молоко 1,5%",            "kcal": 44,  "p": 3,    "f": 1.5, "c": 4.7,  "role": "carb",    "keys": ["молок"]},
+    # ── жири ──
+    {"id": "coconut_milk", "uk": "кокосове молоко light",  "ru": "кокосовое молоко light", "kcal": 75,  "p": 0.7,  "f": 7,   "c": 1.6,  "role": "fat",     "keys": ["кокосов молок", "кокосового молока", "кокосовое молоко"]},
+    {"id": "coconut_flakes","uk": "кокосова стружка",      "ru": "кокосовая стружка",      "kcal": 660, "p": 6.9,  "f": 64.5,"c": 24,   "role": "fat",     "keys": ["кокосов струж", "кокосовой стружки", "кокосовая стружка"]},
+    {"id": "peanut_butter","uk": "арахісова паста",        "ru": "арахисовая паста",       "kcal": 588, "p": 25,   "f": 50,  "c": 20,   "role": "fat",     "keys": ["арахис", "арахіс"]},
+    {"id": "butter",       "uk": "вершкове масло",         "ru": "сливочное масло",        "kcal": 748, "p": 0.5,  "f": 82.5,"c": 0.8,  "role": "fat",     "keys": ["сливочн", "вершков"]},
+    {"id": "oil",          "uk": "олія",                   "ru": "масло (растительное)",   "kcal": 884, "p": 0,    "f": 100, "c": 0,    "role": "fat",     "keys": ["масла", "масло", "олії", "олія", "олію"]},
+    {"id": "avocado",      "uk": "авокадо",                "ru": "авокадо",                "kcal": 160, "p": 2,    "f": 14.7,"c": 8.5,  "role": "fat",     "keys": ["авокадо"]},
+    {"id": "cream_cheese", "uk": "крем-сир 25%",           "ru": "крем-сыр 25%",           "kcal": 250, "p": 6,    "f": 24,  "c": 3,    "role": "fat",     "keys": ["крем-сыр", "крем-сир", "крем сыр", "творожного сыра", "творожный сыр", "творожного сиру", "творожн сыр"]},
+    {"id": "feta",         "uk": "фета",                   "ru": "фета",                   "kcal": 264, "p": 14,   "f": 21,  "c": 4,    "role": "fat",     "keys": ["фет"]},
+    {"id": "hummus",       "uk": "хумус",                  "ru": "хумус",                  "kcal": 166, "p": 8,    "f": 9.6, "c": 14,   "role": "fat",     "keys": ["хумус"]},
+    # ── соуси (рахуються, але не масштабуються) ──
+    {"id": "tomato_sauce", "uk": "томатний соус",          "ru": "томатный соус",          "kcal": 30,  "p": 1.3,  "f": 0.2, "c": 6,    "role": "fixed",   "keys": ["томатн"]},
+    {"id": "soy_sauce",    "uk": "соєвий соус",            "ru": "соевый соус",            "kcal": 53,  "p": 8,    "f": 0.6, "c": 4.9,  "role": "fixed",   "keys": ["соев", "соєв"]},
+]
+# Скільки грамів у ложці/штуці (для «1.5 ч.л. оливкового масла», «2 яйця»)
+SPOON_G = {"ч.л.": 5, "ст.л.": 14}
+# Овочі/спеції — «без КБЖВ», не масштабуються, але показуються клієнту
+VEG_WORDS = ("огур", "огір", "помидор", "помідор", "томат", "черри", "черрі", "шпинат", "капуст", "морков", "морк", "лук",
+             "цибул", "брокколи", "броколі", "кабач", "гриб", "шампин", "шампін", "салат", "руккол", "рукол", "сельдер", "селер",
+             "перец", "перець", "баклажан", "зелень", "укроп", "кріп", "петрушк", "кинз", "базилик", "чеснок", "часник",
+             "имбир", "імбир", "лимон", "лайм", "специ", "спеці", "соль", "сіль", "паприк", "корица", "кориц", "ванил", "ваніл",
+             "куркум", "горчиц", "гірчиц", "орегано", "тимьян", "чебрец", "мускат", "кунжут ", "кунжут,", "вода", "овощ", "овоч",
+             "стручков", "лавров", "лист", "без кбжу")
+
+_PROD_INDEX: list = []
+
+def _norm_txt(s: str) -> str:
+    return " " + re.sub(r"\s+", " ", str(s).lower().replace("ё", "е").replace("’", "'")) + " "
+
+def _match_product(text: str, products: list) -> dict | None:
+    t = _norm_txt(text)
+    best = None
+    for p in products:
+        if any(n in t for n in p.get("neg", [])):
+            continue
+        for k in p.get("keys", []):
+            if k.lower() in t:
+                if best is None or len(k) > best[0]:
+                    best = (len(k), p)
+    return best[1] if best else None
+
+def parse_ingredient_line(line: str, products: list) -> list[dict]:
+    """«110г овсяной крупы», «1.5 ч.л. оливкового масла», «3 целых яйца», «огурец 120г, помидоры 150г — без кбжу»
+    → [{"p": product_id|None, "g": grams|None, "n": текст, "pcs": штуки|None}]"""
+    out = []
+    raw = str(line).strip()
+    if not raw:
+        return out
+    no_kbzhv = "без кбжу" in raw.lower()
+    # ділимо по «+» і комах, але не всередині дужок
+    parts, buf, depth = [], "", 0
+    i = 0
+    while i < len(raw):
+        ch = raw[i]
+        depth += ch == "("; depth -= ch == ")" and depth > 0
+        if depth == 0 and raw.startswith(" + ", i):
+            parts.append(buf); buf = ""; i += 3; continue
+        if depth == 0 and ch == "," and re.match(r",\s*[\dА-Яа-яІіЇїЄєЁё]", raw[i:]):
+            parts.append(buf); buf = ""; i += 1; continue
+        buf += ch; i += 1
+    parts.append(buf)
+    parts = [x.strip() for x in parts if x.strip()]
+    for part in parts:
+        clean = re.sub(r"—\s*без кбжу", "", part, flags=re.I).strip(" ,;")
+        if not clean:
+            continue
+        # альтернативи («(или 425г картофеля)», «… или постной говядины») — тільки текст, не рахуються
+        macro_txt = re.sub(r"\(\s*(?:или|або|or)\b[^)]*\)?", "", clean, flags=re.I)
+        macro_txt = re.split(r"\s(?:или|або|or)\s", macro_txt, maxsplit=1, flags=re.I)[0].strip()
+        has_num = bool(re.search(r"\d", macro_txt))
+        if out and not has_num and out[-1].get("p"):
+            alt = re.search(r"\b(или|або|or)\b", clean, re.I)
+            mp = _match_product(macro_txt, products)
+            if alt or (mp and mp["role"] == products_by_role(out[-1]["p"], products)):
+                out[-1]["n"] += ", " + clean     # «куриного филе, индейки или говядины» — одна позиція
+                continue
+        low = _norm_txt(macro_txt)
+        prod = None if no_kbzhv else _match_product(macro_txt, products)
+        veg_like = any(w in low for w in VEG_WORDS)
+        if prod and veg_like and prod["role"] in ("fat",) and prod["id"] == "oil" and re.search(r"масл|олі", low) is None:
+            prod = None
+        grams = None; pcs = None
+        m_sp = re.search(r"(\d+(?:[.,]\d+)?)\s*(ч\.?\s*л\.?|ст\.?\s*л\.?)", macro_txt, re.I)
+        m_g = re.search(r"(\d+(?:[.,]\d+)?)\s*(г|гр|g|мл|ml)\b", macro_txt, re.I)
+        m_paren = re.search(r"\(\s*~?\s*(\d+(?:[.,]\d+)?)\s*(г|мл)\s*\)", macro_txt, re.I)
+        m_lead = re.match(r"^\s*(\d+(?:[.,]\d+)?|½|1/2)\s+(?![гмч]|ст)", macro_txt)
+        num = lambda s: 0.5 if s in ("½", "1/2") else float(s.replace(",", "."))
+        if m_sp:
+            spoon = "ч.л." if m_sp.group(2).lower().startswith("ч") else "ст.л."
+            grams = num(m_sp.group(1)) * SPOON_G[spoon]
+            if not prod and re.search(r"масл|олі", low):
+                prod = next((p for p in products if p["id"] == "oil"), None)
+        elif m_paren:
+            grams = num(m_paren.group(1))
+        elif m_g:
+            grams = num(m_g.group(1))
+        elif m_lead and prod and prod.get("piece_g"):
+            pcs = num(m_lead.group(1)); grams = pcs * prod["piece_g"]
+        if prod and (veg_like and prod["role"] == "fixed" and grams is None):
+            prod = None
+        if prod and grams is None and prod["role"] != "fixed":
+            prod = None   # продукт без кількості («по вкусу») — показуємо як текст
+        name = re.sub(r"^\s*[\d.,½/]+\s*(г|гр|мл|ч\.?\s*л\.?|ст\.?\s*л\.?)?\.?\s*", "", clean, flags=re.I).strip()
+        out.append({"p": prod["id"] if prod else None, "g": round(grams, 1) if grams is not None and prod else None,
+                    "pcs": pcs if prod and prod.get("piece_g") else None, "n": name or clean,
+                    "raw_g": grams if not prod else None})
+    return out
+
+def products_by_role(pid, products):
+    return next((p["role"] for p in products if p["id"] == pid), None)
+
+def recipe_macros(ings: list, products_by_id: dict) -> dict:
+    tot = {"kcal": 0.0, "p": 0.0, "f": 0.0, "c": 0.0}
+    for it in ings:
+        pr = products_by_id.get(it.get("p"))
+        if pr and it.get("g"):
+            k = it["g"] / 100
+            for f in tot:
+                tot[f] += pr[f] * k
+    return {k: round(v) for k, v in tot.items()}
+
+def _slug_id(name: str, taken: set) -> str:
+    base = "r" + hashlib.sha1(name.strip().lower().encode()).hexdigest()[:8]
+    rid, n = base, 2
+    while rid in taken:
+        rid, n = f"{base}{n}", n + 1
+    return rid
+
+
+_LIB_CACHE: dict = {"at": 0.0, "products": None, "recipes": None}
+
+def _load_library(force: bool = False) -> tuple[list, list]:
+    """Продукти і рецепти бібліотеки (приватний репозиторій, кеш 2 хв)."""
+    if not force and _LIB_CACHE["recipes"] is not None and _time.time() - _LIB_CACHE["at"] < 120:
+        return _LIB_CACHE["products"], _LIB_CACHE["recipes"]
+    prods = _gh_read("library/products.json") or (_LIB_CACHE["products"] or PRODUCTS_SEED)
+    recs = _gh_read("library/recipes.json")
+    if recs is None:
+        recs = _LIB_CACHE["recipes"] if _LIB_CACHE["recipes"] is not None else []
+    if isinstance(recs, dict):
+        recs = recs.get("recipes", [])
+    _LIB_CACHE.update(at=_time.time(), products=prods, recipes=recs)
+    return prods, recs
+
+def _save_library_recipes(recs: list) -> bool:
+    ok = _gh_write("library/recipes.json", recs, "update recipe library") if GITHUB_TOKEN else True
+    if ok:
+        _LIB_CACHE.update(at=_time.time(), recipes=recs)
+    return ok
+
+def _public_library() -> dict:
+    prods, recs = _load_library()
+    return {
+        "products": {p["id"]: {k: p.get(k) for k in ("uk", "ru", "kcal", "p", "f", "c", "role", "piece_g")} for p in prods},
+        "recipes": [{k: r.get(k) for k in ("id", "name", "meals", "ingredients", "steps", "note", "photo")}
+                    for r in recs if r.get("visible", True)],
+    }
+
+# ══════════════════════════════════════════════════════════════════════════════
 # ── ЩОДЕННІ ДАНІ КЛІЄНТІВ (вага, «мій день», нагадування) ────────────────────
 # ══════════════════════════════════════════════════════════════════════════════
 # Зберігаються в Supabase (SUPABASE_URL + SUPABASE_KEY). Без них — локальні
@@ -2381,7 +2798,12 @@ def _track_write(init_data: str, body: dict) -> tuple[int, dict]:
             STORE.set_weight(slug, day, None if kg is None else float(kg))
         elif op == "day":
             day = _valid_day(body.get("day"))
-            picks = {str(int(k)): int(v) for k, v in (body.get("picks") or {}).items()}
+            picks = {}
+            for k, v in (body.get("picks") or {}).items():
+                if isinstance(v, str) and re.fullmatch(r"r:[a-z0-9]{1,24}", v):
+                    picks[str(int(k))] = v            # рецепт з бібліотеки
+                else:
+                    picks[str(int(k))] = int(v)       # рекомендований варіант тренера
             done = sorted({int(x) for x in (body.get("done") or []) if 0 <= int(x) < 10})
             if not day:
                 return 400, {"error": "bad_day"}
@@ -2525,8 +2947,13 @@ async def _send_reminders(ctx: ContextTypes.DEFAULT_TYPE):
                     if i in (day.get("done") or []):
                         continue
                     vs = (c.get("variants") or {}).get(_variant_key(c, i), [])
-                    pick = int((day.get("picks") or {}).get(str(i), -1))
-                    dish = T_["dish"].format(name=html.escape(vs[pick]["name"])) if 0 <= pick < len(vs) else ""
+                    pv = (day.get("picks") or {}).get(str(i))
+                    dish_name = None
+                    if isinstance(pv, str) and pv.startswith("r:"):
+                        dish_name = next((r["name"] for r in _load_library()[1] if r["id"] == pv[2:]), None)
+                    elif isinstance(pv, int) and 0 <= pv < len(vs):
+                        dish_name = vs[pv]["name"]
+                    dish = T_["dish"].format(name=html.escape(dish_name)) if dish_name else ""
                     meal = _translate_meal_name(m["name"], lang)
                     msgs.append((f"meal{i}", T_["meal"].format(meal=html.escape(meal), dish=dish)))
         if rem.get("weigh") and hm == WEIGH_TIME:
@@ -2564,6 +2991,13 @@ async def _backup_tracking(ctx: ContextTypes.DEFAULT_TYPE):
     except Exception as e:
         logger.error("tracking backup: %s", e)
 
+def _safe_library() -> dict:
+    try:
+        return _public_library()
+    except Exception as e:
+        logger.error("library: %s", e)
+        return {"products": {}, "recipes": []}
+
 def _plan_response(init_data: str, preview: str = "") -> tuple[int, dict]:
     tg_id = _verify_init_data(init_data)
     if tg_id is None:
@@ -2575,7 +3009,7 @@ def _plan_response(init_data: str, preview: str = "") -> tuple[int, dict]:
             return 404, {"error": "no_client"}
         if not client.get("meals"):
             return 404, {"error": "not_ready", "lang": client.get("lang", "uk")}
-        return 200, {**_public_plan(client), "track": _track_for(client, readonly=True)}
+        return 200, {**_public_plan(client), "track": _track_for(client, readonly=True), "library": _safe_library()}
     client = _get_client_by_tg_id(tg_id)
     if not client:
         return 404, {"error": "no_client"}
@@ -2584,7 +3018,7 @@ def _plan_response(init_data: str, preview: str = "") -> tuple[int, dict]:
         return 403, {"error": "expired", "lang": client.get("lang", "uk")}
     if not client.get("meals"):
         return 404, {"error": "not_ready", "lang": client.get("lang", "uk")}
-    return 200, {**_public_plan(client), "track": _track_for(client)}
+    return 200, {**_public_plan(client), "track": _track_for(client), "library": _safe_library()}
 
 def _start_dummy_server():
     import threading
