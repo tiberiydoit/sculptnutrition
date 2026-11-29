@@ -126,6 +126,41 @@
   .w-input span { color: var(--muted); font-size: 17px; }
   .main-btn { width: 100%; background: var(--accent); color: #fff; border: 0; border-radius: 14px; font: inherit; font-size: 16px; font-weight: 600; padding: 13px; cursor: pointer; }
   .text-btn { display: block; margin: 12px auto 0; background: none; border: 0; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; padding: 6px 10px; }
+  /* Рецепти: стрічка, сітка, фільтри */
+  .rc-title { display: flex; align-items: baseline; justify-content: space-between; margin: 18px 6px 8px; }
+  .rc-title b { font-size: 15px; } .rc-title span { color: var(--muted); font-size: 13px; }
+  .carousel { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 0 16px 4px; scrollbar-width: none; }
+  .carousel::-webkit-scrollbar { display: none; }
+  .carousel .rcard { flex: 0 0 46%; scroll-snap-align: start; }
+  .rgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .rcard { background: var(--card); border-radius: 18px; overflow: hidden; cursor: pointer; position: relative; border: 2px solid transparent; }
+  .rcard.on { border-color: var(--accent); }
+  .rcard .rph { aspect-ratio: 1 / 1; background: var(--card2); display: grid; place-items: center; color: var(--muted); overflow: hidden; }
+  .rcard .rph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .rcard .rph svg { width: 30px; height: 30px; }
+  .rcard .rb { padding: 8px 10px 10px; }
+  .rcard .rn { font-size: 13px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 32px; }
+  .rcard .rk { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .rcard .rtick { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; }
+  .rcard .rtick svg { width: 13px; height: 13px; }
+  .chips-row { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px 10px; padding: 0 16px; scrollbar-width: none; }
+  .chips-row::-webkit-scrollbar { display: none; }
+  .fchip { flex: none; border: 0; background: var(--card); color: var(--text2); font: inherit; font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 100px; cursor: pointer; white-space: nowrap; }
+  .fchip.on { background: var(--accent); color: #fff; }
+  .fchip small { opacity: .7; margin-left: 4px; font-weight: 500; }
+  /* Акордеон (Правила) */
+  .acc { padding: 0; overflow: hidden; }
+  .acc + .acc { margin-top: 8px; }
+  .acc-h { width: 100%; background: none; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 13px 16px; }
+  .acc-h .num { flex: none; width: 22px; color: var(--accent); font-weight: 600; font-size: 14px; }
+  .acc-h .t { font-size: 15px; font-weight: 600; flex: 1; }
+  .acc-h .chev { color: var(--muted); transition: transform .2s; flex: none; }
+  .acc.open .acc-h .chev { transform: rotate(90deg); }
+  .acc-b { display: none; padding: 0 16px 16px 50px; font-size: 14px; line-height: 1.55; color: var(--text2); }
+  .acc-b p + p { margin-top: 10px; }
+  .acc.open .acc-b { display: block; }
+  .goal-pill { display: inline-block; margin-top: 8px; background: var(--accent-dim); color: var(--accent); font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 100px; }
+
   /* Бібліотека рецептів */
   .lib-head { display: flex; align-items: baseline; justify-content: space-between; margin: 18px 8px 4px; }
   .lib-head b { font-size: 15px; }
@@ -239,7 +274,8 @@
   /* Питання */
   .faq { padding: 0; overflow: hidden; }
   .faq .row-btn { font-size: 14px; font-weight: 600; padding: 13px 16px; }
-  .faq-a { display: none; padding: 0 16px 14px; font-size: 13px; color: var(--text2); }
+  .faq-a { display: none; padding: 0 16px 16px; font-size: 14px; line-height: 1.55; color: var(--text2); }
+  .faq-a ul { margin: 8px 0 8px 18px; } .faq-a br + br { content: ''; }
   .faq.open .faq-a { display: block; }
   .faq-a ul { margin: 8px 0 8px 18px; }
   .faq-a li { margin-bottom: 4px; }
@@ -290,6 +326,7 @@
     <section id="tab-plan">
       <div class="date" id="todayDate"></div>
       <h1 class="hello"><span id="tHello"></span> <span class="name" id="clientName"></span></h1>
+      <span class="goal-pill hidden" id="goalPill"></span>
 
       <div class="section">
         <div class="section-title"><span id="tNorm"></span></div>
@@ -335,7 +372,7 @@
       <p class="sub" id="tRulesSub"></p>
       <div class="section">
         <div class="section-title" id="tTiming"></div>
-        <div class="card timing"><span class="ico" id="timingIco"></span><div><h4 id="timingTitle"></h4><p id="timingBody"></p></div></div>
+        <div class="card acc" id="accTiming"><button class="acc-h" onclick="this.parentNode.classList.toggle('open')"><span class="num" id="timingIco"></span><span class="t" id="timingTitle"></span><span class="chev" id="timingChev"></span></button><div class="acc-b"><p id="timingBody"></p></div></div>
       </div>
       <div class="section">
         <div class="section-title" id="tPrinciples"></div>
@@ -351,9 +388,9 @@
               <div><span class="dot" style="background:var(--card2)"></span><span id="pie20"></span></div>
             </div>
           </div>
-          <div class="rule-text" id="ruleText"></div>
-          <div class="tags" id="ruleTags"></div>
         </div>
+        <div class="card acc" style="margin-top:8px"><button class="acc-h" onclick="this.parentNode.classList.toggle('open')"><span class="num">?</span><span class="t" id="ruleHow"></span><span class="chev" id="ruleChev"></span></button>
+          <div class="acc-b"><div id="ruleText"></div><div class="tags" id="ruleTags"></div></div></div>
       </div>
     </section>
 
@@ -635,7 +672,7 @@ const Y = {
     shopEmpty: 'Обери хоча б одну страву вище.',
     rem: 'Нагадування', remSub: 'Бот надсилатиме повідомлення в Telegram.', remMeals: 'Про прийоми їжі', remMealsSub: 'за часом у твоєму плані',
     remWeigh: 'Зважитися зранку', remWeighSub: 'щодня о 08:00, якщо ще не записав', remShop: 'Закупитися на тиждень', remShopSub: 'у неділю о 10:00',
-    libTitle: 'Ще рецепти', libHint: 'Грамовки вже підібрані під твій прийом.', libShow: n => `Показати ще рецепти (${n})`, libSearch: 'Пошук рецепта…', libNone: 'Нічого не знайшов', libLabel: 'Рецепт',
+    libTitle: 'Рецепти під твій прийом', recTitle: 'Рекомендації тренера', all: 'Усі', libHint: 'Грамовки вже підібрані під твій прийом.', libShow: n => `Показати ще рецепти (${n})`, libSearch: 'Пошук рецепта…', libNone: 'Нічого не знайшов', libLabel: 'Рецепт',
     remOff: 'вимкнено', remOn: n => `увімкнено: ${n}`, saved: 'Збережено', offline: 'Немає зв\'язку — спробуй ще раз', nShop: 'Покупки',
   },
   ru: {
@@ -651,7 +688,7 @@ const Y = {
     shopEmpty: 'Выбери хотя бы одно блюдо выше.',
     rem: 'Напоминания', remSub: 'Бот будет присылать сообщения в Telegram.', remMeals: 'О приёмах пищи', remMealsSub: 'по времени в твоём плане',
     remWeigh: 'Взвеситься утром', remWeighSub: 'каждый день в 08:00, если ещё не записал', remShop: 'Закупиться на неделю', remShopSub: 'в воскресенье в 10:00',
-    libTitle: 'Ещё рецепты', libHint: 'Граммовки уже подобраны под твой приём.', libShow: n => `Показать ещё рецепты (${n})`, libSearch: 'Поиск рецепта…', libNone: 'Ничего не нашёл', libLabel: 'Рецепт',
+    libTitle: 'Рецепты под твой приём', recTitle: 'Рекомендации тренера', all: 'Все', libHint: 'Граммовки уже подобраны под твой приём.', libShow: n => `Показать ещё рецепты (${n})`, libSearch: 'Поиск рецепта…', libNone: 'Ничего не нашёл', libLabel: 'Рецепт',
     remOff: 'выключены', remOn: n => `включено: ${n}`, saved: 'Сохранено', offline: 'Нет связи — попробуй ещё раз', nShop: 'Покупки',
   },
 };
@@ -764,8 +801,44 @@ function libPick(i, pick) {
   })();
   return o ? libAsVariant(o) : null;
 }
-let _libOpen = {}, _libQuery = '';
-function renderLib(i) {
+const RCATS = [
+  ['bowl',   'Боули',          'Боулы',           /боул|bowl|поке/i],
+  ['porr',   'Каші',           'Каши',            /каш|овсян|вівсян|манн|запеченн.*овс|вівсянка/i],
+  ['eggs',   'Яйця',           'Яйца',            /омлет|яичниц|яєчн|яйц|яєць/i],
+  ['pan',    'Млинці',         'Блины',           /блин|млинц|оладь|сирник|сырник/i],
+  ['salad',  'Салати',         'Салаты',          /салат/i],
+  ['fish',   'Риба',           'Рыба',            /тун|треск|тріск|лосос|рыб|риб|минта|хек/i],
+  ['meat',   "М'ясо з крупою", 'Мясо с крупой',   /круп.*м[яʼ']?[ая]с|мясо|м'ясо|курк|куриц|куряч|индейк|індич|тефтел|котлет|говяд|ялович/i],
+  ['dairy',  'Сир і коктейлі', 'Творог и коктейли', /творог|творож|кисломол|коктейл|cocktail|йогурт/i],
+  ['toast',  'Тости',          'Тосты',           /тост|сэндвич|сендвіч|пита|піта|хліб|хлеб/i],
+  ['soup',   'Супи',           'Супы',            /суп/i],
+];
+function recipeCats(name) { return RCATS.filter(c => c[3].test(name)).map(c => c[0]); }
+let _libQuery = '', _libCat = 'all';
+function dishCard(v, i, pick, idx) {
+  const on = today().picks[String(i)] === pick;
+  const ph = v.photo || VARIANT_PHOTOS[v.name];
+  const pk = typeof pick === 'string' ? `'${pick}'` : pick;
+  return `<div class="rcard ${on ? 'on' : ''}" onclick="openDish(${i}, ${pk})">
+    <div class="rph">${ph ? `<img src="${esc(ph)}" alt="" loading="lazy" onerror="this.remove()">` : mealIcon(MEALS[i].name)}</div>
+    <div class="rb"><div class="rn">${esc(v.name)}</div><div class="rk">${v.kcal} ${t().kcal} · ${t().prot.charAt(0)}${v.p}</div></div>
+    ${on ? `<span class="rtick">${ICON.check}</span>` : ''}</div>`;
+}
+function renderRecs(i) {
+  const L = y(), vs = variantsFor(i);
+  if (!vs.length) return '';
+  return `<div class="rc-title"><b>${L.recTitle}</b><span>${vs.length}</span></div>
+    <div class="carousel">${vs.map((v, k) => dishCard(v, i, k)).join('')}</div>`;
+}
+function openDish(i, pick) {
+  const L = y();
+  const v = typeof pick === 'string' ? libPick(i, pick) : variantsFor(i)[pick];
+  if (!v) return;
+  const label = typeof pick === 'string' ? L.libLabel : x().variant + ' ' + (pick + 1);
+  openSheet2(mealLabel(MEALS[i].name), `<div id="dishBody">${variantHTML(v, typeof pick === 'number' ? pick : 0, i, pick, label)}</div>`);
+  window._dish = [i, pick];
+}
+function renderLibOld(i) {
   const L = y(), all = libFor(i);
   if (!all.length) return '';
   const q = _libQuery.trim().toLowerCase();
@@ -775,7 +848,27 @@ function renderLib(i) {
   html += `<input class="lib-search" placeholder="${L.libSearch}" value="${esc(_libQuery)}" oninput="_libQuery=this.value; const el=$('sLibList'); el.innerHTML=libListHTML(${i})">`;
   return html + `<div id="sLibList">${libListHTML(i)}</div>`;
 }
+function renderLib(i) {
+  const L = y(), all = libFor(i);
+  if (!all.length) return '';
+  const counts = {};
+  all.forEach(o => recipeCats(o.r.name).forEach(c => counts[c] = (counts[c] || 0) + 1));
+  const lang = LANG === 'ru' ? 2 : 1;
+  const chips = [`<button class="fchip ${_libCat === 'all' ? 'on' : ''}" onclick="setLibCat(${i}, 'all')">${L.all}<small>${all.length}</small></button>`]
+    .concat(RCATS.filter(c => counts[c[0]]).map(c => `<button class="fchip ${_libCat === c[0] ? 'on' : ''}" onclick="setLibCat(${i}, '${c[0]}')">${c[lang]}<small>${counts[c[0]]}</small></button>`));
+  return `<div class="rc-title"><b>${L.libTitle}</b><span>${all.length}</span></div><div class="lib-hint">${L.libHint}</div>
+    <div class="chips-row">${chips.join('')}</div>
+    <input class="lib-search" placeholder="${L.libSearch}" value="${esc(_libQuery)}" oninput="_libQuery=this.value; $('sLibList').innerHTML=libListHTML(${i})">
+    <div id="sLibList">${libListHTML(i)}</div>`;
+}
+function setLibCat(i, c) { _libCat = c; $('sLib').innerHTML = renderLib(i); }
 function libListHTML(i) {
+  const q = _libQuery.trim().toLowerCase(), L = y();
+  const list = libFor(i).filter(o => (!q || o.r.name.toLowerCase().includes(q)) && (_libCat === 'all' || recipeCats(o.r.name).includes(_libCat)));
+  if (!list.length) return `<div class="empty">${L.libNone}</div>`;
+  return `<div class="rgrid">${list.map(o => dishCard(libAsVariant(o), i, 'r:' + o.r.id)).join('')}</div>`;
+}
+function libListHTMLOld(i) {
   const q = _libQuery.trim().toLowerCase(), L = y();
   const list = libFor(i).filter(o => !q || o.r.name.toLowerCase().includes(q));
   if (!list.length) return `<div class="empty">${L.libNone}</div>`;
@@ -817,7 +910,11 @@ function pickVariant(i, k, ev) {
   saveDay(d);
   if (window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.selectionChanged?.();
   renderMeals();
-  if (openIdx === i) { $('sVariants').innerHTML = variantsFor(i).map((v, kk) => variantHTML(v, kk, i)).join(''); $('sLib').innerHTML = renderLib(i); }
+  if (openIdx === i) { $('sVariants').innerHTML = renderRecs(i); const g = $('sLibList'); if (g) g.innerHTML = libListHTML(i); }
+  if (window._dish && window._dish[0] === i && $('sheet2').classList.contains('open')) {
+    const [di, dp] = window._dish, v = typeof dp === 'string' ? libPick(di, dp) : variantsFor(di)[dp];
+    if (v) $('dishBody').innerHTML = variantHTML(v, typeof dp === 'number' ? dp : 0, di, dp, typeof dp === 'string' ? y().libLabel : x().variant + ' ' + (dp + 1));
+  }
 }
 
 // ── Вага ──────────────────────────────────────────────────────────────────
@@ -907,6 +1004,7 @@ function openSheet2(title, html) {
   if (window.Telegram?.WebApp?.BackButton) Telegram.WebApp.BackButton.show();
 }
 function closeSheet2() {
+  window._dish = null;
   $('overlay2').classList.remove('open'); $('sheet2').classList.remove('open');
   if (openIdx == null && window.Telegram?.WebApp?.BackButton) Telegram.WebApp.BackButton.hide();
 }
@@ -1028,10 +1126,11 @@ function renderStatic() {
   $('tMeals').textContent = L.meals;
   $('tRulesTitle').textContent = L.rulesTitle; $('tRulesSub').textContent = L.rulesSub;
   $('tTiming').textContent = L.timing; $('tPrinciples').textContent = L.principles; $('tRule').textContent = L.ruleTitle;
-  $('timingIco').innerHTML = ICON.clock;
+  $('timingIco').innerHTML = '⏰'; $('timingChev').innerHTML = ICON.chev; $('ruleChev').innerHTML = ICON.chev;
+  $('ruleHow').textContent = LANG === 'ru' ? 'Как это работает' : 'Як це працює';
   $('timingTitle').textContent = L.timingTitle; $('timingBody').innerHTML = L.timingBody;
   $('pie80').textContent = L.pie80; $('pie20').textContent = L.pie20;
-  $('ruleText').innerHTML = L.ruleBody.map(p => `<p>${p}</p>`).join('');
+  $('ruleText').innerHTML = L.ruleBody.map(p => `<p style="margin-bottom:10px">${p}</p>`).join('');
   $('ruleTags').innerHTML = L.tags80.map(s => `<span class="tag">${s}</span>`).join('') + L.tags20.map(s => `<span class="tag o">${s}</span>`).join('');
   $('tFaqTitle').textContent = L.faqTitle; $('tFaqSub').textContent = L.faqSub;
   $('faqList').innerHTML = L.faq.map(([, q, a], i) => `
@@ -1054,7 +1153,7 @@ function renderPrinciples() {
   if (n <= 3) list.push(P.nocarb);
   list.push(P.steps(Number(PLAN.steps) || 10000));
   $('principles').innerHTML = list.map(([h, p], i) => `
-    <div class="card rule"><div class="rule-num">${i + 1}</div><div><h4>${h}</h4><p>${p}</p></div></div>`).join('');
+    <div class="card acc"><button class="acc-h" onclick="this.parentNode.classList.toggle('open')"><span class="num">${i + 1}</span><span class="t">${h}</span><span class="chev">${ICON.chev}</span></button><div class="acc-b"><p>${p}</p></div></div>`).join('');
 }
 
 function variantsFor(i) {
@@ -1078,7 +1177,7 @@ function renderMeals() {
     const isDone = done.includes(i), nv = variantsFor(i).length, pv = pickedVariant(i);
     if (isDone) eaten += (pv ? pv.kcal : m.kcal) || 0;
     const sub = pv ? `<span class="picked">${esc(pv.name)}</span> · ${pv.kcal} ${L.kcal}`
-                   : esc([m.time, `${m.kcal} ${L.kcal}`, nv ? null : L.noVariants].filter(Boolean).join(' · '));
+                   : esc([m.time, `${m.kcal} ${L.kcal}`, (nv || libFor(i).length) ? null : L.noVariants].filter(Boolean).join(' · '));
     return `
       <div class="card meal ${isDone ? 'done' : ''}" onclick="openSheet(${i})">
         <span class="ico">${mealIcon(m.name)}</span>
@@ -1140,9 +1239,11 @@ function openSheet(i) {
   const tip = L.mealTips[baseKey(m.name)];
   $('sTip').innerHTML = tip || '';
   $('sTip').classList.toggle('hidden', !tip);
-  $('sPick').textContent = vs.length > 1 ? L.pick : '';
-  $('sVariants').innerHTML = vs.length ? vs.map((v, k) => variantHTML(v, k, i)).join('') : `<div class="empty">${L.noVariants}</div>`;
-  _libQuery = ''; $('sLib').innerHTML = renderLib(i);
+  $('sPick').textContent = (vs.length > 1 || libFor(i).length) ? L.pick : '';
+  _libQuery = ''; _libCat = 'all';
+  $('sVariants').innerHTML = renderRecs(i);
+  $('sLib').innerHTML = renderLib(i);
+  if (!vs.length && !libFor(i).length) $('sVariants').innerHTML = `<div class="empty">${L.noVariants}</div>`;
   $('sheet').scrollTop = 0;
   $('overlay').classList.add('open'); $('sheet').classList.add('open');
   document.body.style.overflow = 'hidden';
@@ -1155,7 +1256,11 @@ function closeSheet() {
   if (window.Telegram?.WebApp?.BackButton) Telegram.WebApp.BackButton.hide();
 }
 function toggleRecipe(id, btn) { $(id).classList.toggle('open'); btn.classList.toggle('open'); }
-function toggleFaq(i) { $('faq' + i).classList.toggle('open'); }
+function toggleFaq(i) {
+  const el = $('faq' + i), was = el.classList.contains('open');
+  document.querySelectorAll('.faq.open').forEach(x => x.classList.remove('open'));
+  if (!was) { el.classList.add('open'); setTimeout(() => el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50); }
+}
 function toggleHow() {
   $('how').classList.toggle('open');
   try { localStorage.setItem('sn-how-seen', '1'); } catch (e) {}
@@ -1190,6 +1295,9 @@ function render(plan) {
   $('how').classList.toggle('open', !seen);
   TRACK = plan.track || { weights: [], days: {}, reminders: {}, readonly: true, ok: false };
   LIB = plan.library || { products: {}, recipes: [] };
+  const GOALS = { cut: ['Сушка · 3 прийоми', 'Сушка · 3 приёма'], mass: ['Набір · 4 прийоми', 'Набор · 4 приёма'], keep: ['Підтримка · 3 прийоми', 'Поддержка · 3 приёма'] };
+  $('goalPill').classList.toggle('hidden', !GOALS[plan.goal]);
+  if (GOALS[plan.goal]) $('goalPill').textContent = GOALS[plan.goal][LANG === 'ru' ? 1 : 0];
   if (!TRACK.days[localDay()]) {   // запасна копія дня з телефона (якщо сервер був недоступний)
     try { const loc = JSON.parse(localStorage.getItem('sn-day-' + localDay()) || 'null'); if (loc) TRACK.days[localDay()] = loc; } catch (e) {}
   }
