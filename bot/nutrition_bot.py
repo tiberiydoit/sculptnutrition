@@ -173,12 +173,14 @@ def _gh_read(path: str, repo: str | None = None) -> dict | list | None:
     if not GITHUB_TOKEN:
         return None
     url = f"https://api.github.com/repos/{repo or DATA_REPO}/contents/{path}"
-    headers = {"Authorization": f"token {GITHUB_TOKEN}", "Accept": "application/vnd.github+json"}
+    # «raw» віддає вміст навіть для файлів > 1 МБ (у звичайному форматі GitHub тоді шле порожній content)
+    headers = {"Authorization": f"token {GITHUB_TOKEN}", "Accept": "application/vnd.github.raw"}
     try:
-        r = _requests.get(url, headers=headers, timeout=10)
+        r = _requests.get(url, headers=headers, timeout=20)
         if r.status_code == 200:
-            content = base64.b64decode(r.json()["content"]).decode("utf-8")
-            return json.loads(content)
+            return json.loads(r.content.decode("utf-8"))
+        if r.status_code != 404:
+            logger.warning("gh_read %s: HTTP %s", path, r.status_code)
     except Exception as e:
         logger.warning("gh_read %s: %s", path, e)
     return None
@@ -254,17 +256,36 @@ def _migrate_from_public(path: str):
         logger.info("Перенесено %s у приватний репозиторій %s", path, DATA_REPO)
     return legacy
 
+_DB_CACHE: dict = {"db": None, "at": 0.0}
+DB_CACHE_TTL = 15  # секунд: щоб кожен запит не тягнув 1+ МБ з GitHub
+
 def _load_db() -> dict:
+    import copy as _copy
+    if _DB_CACHE["db"] is not None and _time.time() - _DB_CACHE["at"] < DB_CACHE_TTL:
+        return _copy.deepcopy(_DB_CACHE["db"])
     data = _gh_read("bot/clients_db.json") or _migrate_from_public("bot/clients_db.json")
-    if data:
-        return data
-    if DB_PATH.exists():
-        return json.loads(DB_PATH.read_text(encoding="utf-8"))
-    return {"clients": []}
+    if not data and not GITHUB_TOKEN and DB_PATH.exists():
+        data = json.loads(DB_PATH.read_text(encoding="utf-8"))   # локальний режим (тести)
+    if not data:
+        if _DB_CACHE["db"] is not None:
+            logger.error("Не вдалося прочитати базу клієнтів — працюю з останньою копією")
+            return _copy.deepcopy(_DB_CACHE["db"])
+        if GITHUB_TOKEN:
+            # Ніколи не вважаємо «не прочитали» = «база порожня»: інакше наступний запис стер би всіх клієнтів
+            raise RuntimeError("clients_db недоступна")
+        data = {"clients": []}
+    _DB_CACHE.update(db=_copy.deepcopy(data), at=_time.time())
+    return data
 
 def _save_db(db: dict):
-    _gh_write("bot/clients_db.json", db, "update clients_db")
-    DB_PATH.write_text(json.dumps(db, ensure_ascii=False, indent=2), encoding="utf-8")
+    import copy as _copy
+    if GITHUB_TOKEN and not _gh_write("bot/clients_db.json", db, "update clients_db"):
+        raise RuntimeError("не вдалося зберегти clients_db")
+    _DB_CACHE.update(db=_copy.deepcopy(db), at=_time.time())
+    try:
+        DB_PATH.write_text(json.dumps(db, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception:
+        pass
 
 def _get_client_by_slug(slug: str) -> dict | None:
     db = _load_db()
@@ -2195,7 +2216,7 @@ def _verify_init_data(init_data: str) -> int | None:
 # Зберігаються в Supabase (SUPABASE_URL + SUPABASE_KEY). Без них — локальні
 # JSON-файли (для тестів). Таблиці: weights, day_log, reminders.
 
-SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
+SUPABASE_URL = re.sub(r"/(rest|auth)/v1/?.*$", "", os.getenv("SUPABASE_URL", "").strip().rstrip("/")).rstrip("/")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 TRACK_DIR    = Path(os.getenv("TRACK_DIR", "tracking_local"))
 try:
