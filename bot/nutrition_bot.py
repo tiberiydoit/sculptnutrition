@@ -339,7 +339,9 @@ def _public_plan(client: dict) -> dict:
 def _build_url(client: dict) -> str:
     # В адресі більше немає даних плану: міні-застосунок сам запитує план
     # у бота, а бот перевіряє, що це саме той клієнт і що доступ активний.
-    return f"{MINI_APP_URL}?api={quote(PUBLIC_URL, safe='')}&v={int(_time.time())}"
+    # lang — щоб екран завантаження одразу був мовою, яку клієнт обрав у боті
+    lang = client.get("lang") if client.get("lang") in ("uk", "ru") else "uk"
+    return f"{MINI_APP_URL}?api={quote(PUBLIC_URL, safe='')}&lang={lang}&v={int(_time.time())}"
 
 def _build_invite_link(slug: str) -> str:
     return f"https://t.me/{BOT_USERNAME}?start={slug}"
@@ -475,135 +477,159 @@ def _parse_ration_text(text: str) -> dict | None:
 # ...
 
 def _parse_variants_text(text: str) -> dict | None:
-    """
-    Повертає dict з двома ключами:
-      "variants": { "сніданок": [...], ... }
-      "meals_order": [{"key": "сніданок", "label": "Сніданок", "kcal":..., "p":..., "f":..., "c":...}, ...]
-      "daily": {"kcal":..., "protein":..., "fat":..., "carbs":...} або None
-    """
-    variants: dict[str, list] = {}
-    meals_order = []
+    """Розбирає текст раціону. Терпимий до дрібних відмінностей у форматі:
+    заголовки з емодзі/двокрапкою, «Варіант 1:» / «Варіант 1.» / «Варіант 1 —»,
+    БЖВ у вигляді «45Б / 18Ж / 53В», «Б 45г Ж 18г В 53г», «Б: 45», «Разом/Итого/Всього».
+    Повертає {"variants", "meals_order", "daily", "warnings"} або None."""
+    text = text.replace("\r\n", "\n").replace(" ", " ")
+    lines = text.split("\n")
 
-    meal_type_pattern = re.compile(
-        r"^(СНІДАНОК|ОБІД[^\n]*|ВЕЧЕРЯ|ПЕРЕКУС[^\n]*|ЗАВТРАК|ОБЕД[^\n]*|УЖИН|ПЕРЕКУС[^\n]*)",
-        re.IGNORECASE | re.MULTILINE,
-    )
-
-    headers = list(meal_type_pattern.finditer(text))
+    # 1) Межі прийомів і підсумку дня
+    headers = []   # (line_idx, key_base, label)
+    summary_idx = None
+    for i, raw in enumerate(lines):
+        line = raw.strip()
+        if not line:
+            continue
+        if summary_idx is None and _SUMMARY_RE.match(line):
+            summary_idx = i
+            continue
+        h = _meal_header(line)
+        if h:
+            headers.append((i, *h))
     if not headers:
         return None
 
-    def _normalize_key(raw: str) -> str:
-        r = raw.strip().lower()
-        if r.startswith("сніданок") or r.startswith("завтрак"): return "сніданок"
-        if r.startswith("обід")     or r.startswith("обед"):     return "обід"
-        if r.startswith("вечеря")   or r.startswith("ужин"):     return "вечеря"
-        if r.startswith("перекус"):                               return "перекус"
-        return r
-
-    def _label(raw: str) -> str:
-        # "ОБІД №1" → "Обід №1", "СНІДАНОК" → "Сніданок"
-        return raw.strip().capitalize()
-
-    totals_pattern = re.compile(
-        r"(?:Разом|Итого):\s*(\d+)\s*ккал\s*\|"
-        r"\s*(?:Б\s*([\d.]+)г?|([\d.]+)\s*Б)\s*/"
-        r"\s*(?:Ж\s*([\d.]+)г?|([\d.]+)\s*Ж)\s*/"
-        r"\s*(?:[ВУ]\s*([\d.]+)г?|([\d.]+)\s*[ВУ])",
-        re.IGNORECASE,
-    )
-
-    def _totals_parse(m):
-        p = m.group(2) or m.group(3)
-        f = m.group(4) or m.group(5)
-        c = m.group(6) or m.group(7)
-        return int(m.group(1)), round(float(p)), round(float(f)), round(float(c))
-
-    def _split_into_variants(text: str) -> list[str]:
-        # Розбиваємо по "Вариант N:" / "Варіант N:" незалежно від роздільників
-        chunks = re.split(r"(?=(?:Варіант|Вариант)\s*\d+:)", text, flags=re.IGNORECASE)
-        return [c for c in chunks if c.strip()]
-
-    def _parse_block(block_text: str) -> list[dict]:
-        parsed = []
-        # Прибираємо початковий ---
-        clean = re.sub(r"^\s*---\s*\n?", "", block_text)
-        parts = _split_into_variants(clean)
-        if not parts:
-            parts = [clean]
-        for part in parts:
-            part = part.strip()
-            if not part:
-                continue
-            lines = [l.strip() for l in part.splitlines() if l.strip()]
-            if not lines:
-                continue
-            name_line = lines[0]
-            name_match = re.match(r"^(?:Варіант|Вариант)\s*\d+:\s*(.+)", name_line, re.IGNORECASE)
-            name = name_match.group(1).strip() if name_match else name_line
-            totals_match = totals_pattern.search(part)
-            if not totals_match:
-                continue
-            kcal, p, f, c = _totals_parse(totals_match)
-            totals_line_idx = next(
-                (i for i, l in enumerate(lines) if totals_pattern.search(l)), len(lines)
-            )
-            ingredients = lines[1:totals_line_idx]
-            parsed.append({
-                "name": name, "ingredients": ingredients,
-                "kcal": kcal, "p": p, "f": f, "c": c,
-                "steps": [], "note": None,
-            })
-        return parsed
-
-    seen_keys = {}  # key → index in meals_order (для дедуплікації обід №1/№2)
-
-    for i, header in enumerate(headers):
-        raw_label = header.group(1)
-        key   = _normalize_key(raw_label)
-        label = _label(raw_label)
-        start = header.end()
-        end   = headers[i + 1].start() if i + 1 < len(headers) else len(text)
-        block = text[start:end]
-        parsed = _parse_block(block)
+    variants: dict[str, list] = {}
+    meals_order = []
+    warnings: list[str] = []
+    seen: dict[str, int] = {}
+    for n, (start, base, label) in enumerate(headers):
+        end = headers[n + 1][0] if n + 1 < len(headers) else len(lines)
+        if summary_idx is not None and start < summary_idx < end:
+            end = summary_idx
+        parsed, bad = _parse_meal_block(lines[start + 1:end])
+        for b in bad:
+            warnings.append(f"{label}: не розпізнав «{b[:40]}» — немає рядка з ккал і БЖВ")
         if not parsed:
+            warnings.append(f"{label}: жодної страви не розпізнано")
             continue
-
-        # Варіанти зберігаємо під унікальним ключем (обід, обід_2, обід_3...)
-        unique_key = key
-        count = sum(1 for k in seen_keys if k == key or k.startswith(key + "_"))
-        if count > 0:
-            unique_key = f"{key}_{count + 1}"
-
-        seen_keys[unique_key] = True
-        variants[unique_key] = parsed
-        meals_order.append({
-            "key":   unique_key,
-            "label": label,
-            "kcal":  parsed[0]["kcal"],
-            "p":     parsed[0]["p"],
-            "f":     parsed[0]["f"],
-            "c":     parsed[0]["c"],
-        })
-
+        seen[base] = seen.get(base, 0) + 1
+        key = base if seen[base] == 1 else f"{base}_{seen[base]}"
+        variants[key] = parsed
+        first = parsed[0]
+        meals_order.append({"key": key, "label": label,
+                            "kcal": first["kcal"], "p": first["p"], "f": first["f"], "c": first["c"]})
     if not variants:
         return None
 
-    # Парсимо ПІДСУМОК якщо є
+    # 2) Підсумок дня (необов'язковий): «Калорії: 2400 ккал | Б: 188 г | Ж: 80 г | В: 227 г»
     daily = None
-    summary = re.search(
-        r"(?:ПІДСУМОК|ИТОГО)[^\n]*\n.*?(?:Калорії|Калории):\s*(\d+)\s*ккал\s*\|\s*Б:\s*([\d.]+)\s*г\s*\|\s*Ж:\s*([\d.]+)\s*г\s*\|\s*[ВУ]:\s*([\d.]+)\s*г",
-        text, re.IGNORECASE | re.DOTALL,
-    )
-    if summary:
-        daily = {
-            "kcal":    int(summary.group(1)),
-            "protein": round(float(summary.group(2))),
-            "fat":     round(float(summary.group(3))),
-            "carbs":   round(float(summary.group(4))),
-        }
+    tail = lines[summary_idx:] if summary_idx is not None else lines
+    for i, raw in enumerate(tail):
+        if re.search(r"калорі|калори|ккал|kcal", raw, re.I) and (summary_idx is not None or re.search(r"калорі|калори", raw, re.I)):
+            chunk = " ".join(tail[i:i + 3])
+            t = _totals_from(chunk)
+            if t:
+                daily = {"kcal": t[0], "protein": t[1], "fat": t[2], "carbs": t[3]}
+                break
+    return {"variants": variants, "meals_order": meals_order, "daily": daily, "warnings": warnings}
 
-    return {"variants": variants, "meals_order": meals_order, "daily": daily}
+
+_SUMMARY_RE = re.compile(r"^[^\wА-Яа-яІіЇїЄєҐґЁё]*\s*(підсумок|подсумок|итого\s+за|итого\s*$|итого\s*\(|всього\s+за|всего\s+за|разом\s+за|за\s+день)", re.I)
+_MEAL_WORDS = (("сніданок", ("сніданок", "снiданок", "завтрак")), ("обід", ("обід", "обiд", "обед")),
+               ("вечеря", ("вечеря", "ужин")), ("перекус", ("перекус",)))
+_VARIANT_RE = re.compile(r"^\s*(?:[-•*]\s*)?(?:варіант|вариант|варiант)\s*(\d+)\s*[:.)\-–—]?\s*(.*)$", re.I)
+_SEP_RE = re.compile(r"^\s*[-–—_=*·.]{3,}\s*$")
+_NUM = r"(\d+(?:[.,]\d+)?)"
+_L = r"А-Яа-яІіЇїЄєҐґЁёA-Za-z"
+
+def _meal_header(line: str):
+    """«СНІДАНОК», «🍳 Сніданок:», «ОБІД №2», «Обед 1 (13:00)» → (base_key, label)."""
+    m = re.match(rf"^[^{_L}\d]*([{_L}]+)\s*(.*)$", line)
+    if not m:
+        return None
+    word, rest = m.group(1).lower(), m.group(2)
+    base = next((b for b, forms in _MEAL_WORDS if word in forms), None)
+    if not base or re.search(r"ккал|kcal|\d+\s*[бжвуБЖВУ]\b", rest, re.I):
+        return None
+    if len(re.sub(r"[\s:№#.\-–—()\d]", "", re.sub(r"\(\s*\d{1,2}[:.]\d{2}.*?\)", "", rest))) > 0:
+        return None   # після назви прийому є інші слова — це не заголовок
+    num = re.search(r"\d+", re.sub(r"\(.*?\)", "", rest))
+    label = m.group(1).capitalize() + (f" №{num.group()}" if num else "")
+    return base, label
+
+def _macro(chunk: str, letters: str, words: str):
+    m = re.search(rf"(?<![{_L}])(?:{letters}|{words})\s*[:\-=]?\s*{_NUM}", chunk, re.I)
+    if not m:
+        m = re.search(rf"{_NUM}\s*(?:г|g)?\s*(?:{letters})(?![{_L}])", chunk, re.I)
+    return float(m.group(1).replace(",", ".")) if m else None
+
+def _totals_from(chunk: str):
+    """Шукає ккал і Б/Ж/В у рядку. Повертає (kcal, p, f, c) або None."""
+    k = re.search(rf"{_NUM}\s*(?:ккал|kcal|кал)\b", chunk, re.I)
+    if not k:
+        return None
+    rest = chunk[:k.start()] + " " + chunk[k.end():]
+    p = _macro(rest, "Б", r"білк\w*|белк\w*|білок|белок|protein")
+    f = _macro(rest, "Ж", r"жир\w*|fat")
+    c = _macro(rest, "В|У", r"вуглевод\w*|углевод\w*|carbs?")
+    if None in (p, f, c):
+        return None
+    return int(round(float(k.group(1).replace(",", ".")))), round(p), round(f), round(c)
+
+def _is_totals_line(line: str) -> bool:
+    return bool(re.search(r"ккал|kcal", line, re.I)) and _totals_from(line) is not None
+
+def _parse_variant_chunk(chunk_lines: list[str]) -> dict | None:
+    lines = [l.strip() for l in chunk_lines if l.strip() and not _SEP_RE.match(l)]
+    if not lines:
+        return None
+    m = _VARIANT_RE.match(lines[0])
+    name = (m.group(2).strip() if m else lines[0]).strip(" :–—-")
+    body = lines[1:] if m or len(lines) > 1 else lines
+    if m and not name and body:
+        name, body = body[0], body[1:]
+    t_idx = next((i for i, l in enumerate(body) if _is_totals_line(l)), None)
+    if t_idx is None:
+        return None
+    kcal, p, f, c = _totals_from(body[t_idx])
+    steps = []
+    for l in body[t_idx + 1:]:
+        if re.match(r"^(рецепт|приготування|приготовление|як приготувати|как приготовить)\s*:?\s*$", l, re.I):
+            continue
+        steps.append(re.sub(r"^\s*(\d+[.)]|[-•*])\s*", "", l))
+    return {"name": name or "Страва", "ingredients": body[:t_idx],
+            "kcal": kcal, "p": p, "f": f, "c": c, "steps": steps, "note": None}
+
+def _parse_meal_block(block: list[str]) -> tuple[list[dict], list[str]]:
+    """Ділить блок прийому на страви: за «Варіант N» або за роздільниками «---»."""
+    starts = [i for i, l in enumerate(block) if _VARIANT_RE.match(l.strip())]
+    chunks = []
+    if starts:
+        for n, s in enumerate(starts):
+            chunks.append(block[s:starts[n + 1] if n + 1 < len(starts) else len(block)])
+    else:
+        cur = []
+        for l in block:
+            if _SEP_RE.match(l):
+                if any(x.strip() for x in cur):
+                    chunks.append(cur)
+                cur = []
+            else:
+                cur.append(l)
+        if any(x.strip() for x in cur):
+            chunks.append(cur)
+    parsed, bad = [], []
+    for ch in chunks:
+        v = _parse_variant_chunk(ch)
+        if v:
+            parsed.append(v)
+        else:
+            first = next((l.strip() for l in ch if l.strip() and not _SEP_RE.match(l)), "")
+            if first:
+                bad.append(first)
+    return parsed, bad
 
 # ── /start ────────────────────────────────────────────────────────────────────
 
@@ -937,7 +963,7 @@ def _card_text(c: dict) -> str:
     return "\n".join(lines)
 
 def _preview_url(slug: str) -> str:
-    return f"{MINI_APP_URL}?api={quote(PUBLIC_URL, safe='')}&preview={quote(slug, safe='')}&v={int(_time.time())}"
+    return f"{MINI_APP_URL}?api={quote(PUBLIC_URL, safe='')}&preview={quote(slug, safe='')}&lang=uk&v={int(_time.time())}"
 
 def _card_kb(c: dict) -> InlineKeyboardMarkup:
     s = c["slug"]
@@ -948,6 +974,7 @@ def _card_kb(c: dict) -> InlineKeyboardMarkup:
         rows.append([
             InlineKeyboardButton("📊 КБЖВ",   callback_data=f"c:kbzhv:{s}"),
             InlineKeyboardButton("🍽 Прийоми", callback_data=f"c:meals:{s}"),
+            InlineKeyboardButton("🥗 Страви", callback_data=f"c:dishes:{s}"),
             InlineKeyboardButton("👟 Кроки",  callback_data=f"c:steps:{s}"),
         ])
         if PUBLIC_URL:
@@ -1007,15 +1034,6 @@ def _new_ration_view() -> tuple[str, InlineKeyboardMarkup]:
     )
     return text, InlineKeyboardMarkup(rows)
 
-RATION_HELP = (
-    "Встав текст раціону. Якщо він довгий — надсилай частинами, потім натисни <b>✅ Зберегти</b>.\n\n"
-    "<b>Формат:</b>\n"
-    "<code>СНІДАНОК\n---\nВаріант 1: Назва\nінгредієнт 1\nінгредієнт 2\n"
-    "Разом: 550 ккал | 45Б / 18Ж / 53В\n---\nВаріант 2: ...\n\n"
-    "ОБІД №1\n---\n...\n\n"
-    "ПІДСУМОК:\nКалорії: 2400 ккал | Б: 188 г | Ж: 80 г | В: 227 г</code>"
-)
-
 def _set_await(ctx, kind: str, slug: str | None = None, **extra):
     ctx.user_data.pop("vg_state", None)
     ctx.user_data["await"] = {"kind": kind, "slug": slug, **extra}
@@ -1031,6 +1049,146 @@ def _new_slug() -> str:
         slug = "c" + base64.b32encode(os.urandom(5)).decode().lower().rstrip("=")
         if slug not in existing:
             return slug
+
+RATION_HELP = (
+    "Встав текст раціону — можна частинами або файлом <b>.txt</b>. Потім натисни <b>👀 Перевірити</b>: "
+    "я покажу, що розпізнав, і збережу тільки після твого «✅ Зберегти».\n\n"
+    "<i>Формат гнучкий: заголовок прийому (СНІДАНОК, ОБІД №1…), далі страви «Варіант 1: Назва», "
+    "інгредієнти і рядок з ккал та БЖВ. Повний приклад — кнопка «📄 Шаблон».</i>"
+)
+RATION_TEMPLATE = (
+    "СНІДАНОК\n---\nВаріант 1: Вівсянка + Протеїн + Арахісова паста\n110г вівсяної крупи\n30г протеїну\n25г арахісової пасти\n"
+    "Разом: 715 ккал | 40Б / 20Ж / 94В\nПриготування:\n1. Залий вівсянку окропом на 3–5 хв\n2. Додай протеїн і пасту\n---\n"
+    "Варіант 2: Омлет з тостами\n3 яйця\n2 тости\nРазом: 700 ккал | 42Б / 25Ж / 70В\n\n"
+    "ОБІД №1\n---\nВаріант 1: Крупа + Куряча грудка + Овочі\n100г крупи (рис/гречка)\n160г курячого філе\n"
+    "Разом: 585 ккал | 38Б / 9Ж / 88В\n\n"
+    "ВЕЧЕРЯ\n---\nВаріант 1: Творог + Ягоди\n200г творогу (5%)\n100г ягід\nРазом: 565 ккал | 44Б / 23Ж / 45В\n\n"
+    "ПІДСУМОК:\nКалорії: 1865 ккал | Б: 122 г | Ж: 52 г | В: 227 г"
+)
+DISH_HELP = (
+    "Надішли страву одним повідомленням:\n"
+    "<code>Варіант 1: Назва\nінгредієнт 1\nінгредієнт 2\nРазом: 550 ккал | 45Б / 18Ж / 53В\nПриготування:\n1. Крок\n2. Крок</code>\n\n"
+    "<i>«Приготування» — необов'язково. Якщо не вкажеш, рецепт і фото лишаться старі.</i>"
+)
+
+def _ration_kb(slug: str | None, with_check: bool = False) -> InlineKeyboardMarkup:
+    rows = []
+    if with_check:
+        rows.append([InlineKeyboardButton("👀 Перевірити", callback_data="r:save")])
+    rows.append([InlineKeyboardButton("📄 Шаблон", callback_data="r:tpl")]
+                + ([InlineKeyboardButton("📑 Скопіювати з клієнта", callback_data=f"c:copyfrom:{slug}")] if slug else []))
+    rows.append([InlineKeyboardButton("❌ Скасувати", callback_data="r:cancel")])
+    return InlineKeyboardMarkup(rows)
+
+def _variant_key(client: dict, i: int) -> str | None:
+    seen: dict[str, int] = {}
+    for j, m in enumerate(client.get("meals") or []):
+        b = _norm_meal_key(m["name"])
+        seen[b] = seen.get(b, 0) + 1
+        if j == i:
+            return b if seen[b] == 1 else f"{b}_{seen[b]}"
+    return None
+
+def _ration_preview_text(result: dict, who: str) -> str:
+    tmp = {"meals": [], "variants": result["variants"], "daily": result["daily"]}
+    lines = [f"👀 <b>Перевір раціон для {who}</b>\n"]
+    for mo in result["meals_order"]:
+        vs = result["variants"].get(mo["key"], [])
+        tmp["meals"].append({"name": mo["label"], "kcal": mo["kcal"], "p": mo["p"], "f": mo["f"], "c": mo["c"]})
+        lines.append(f"<b>{html.escape(mo['label'])}</b> — {mo['kcal']} ккал · Б{mo['p']} Ж{mo['f']} В{mo['c']}")
+        for k, v in enumerate(vs, 1):
+            extra = " · 👨‍🍳" if v.get("steps") else ""
+            lines.append(f"   {k}. {html.escape(v['name'])} — {v['kcal']} ккал{extra}")
+    d = result["daily"]
+    total = sum(m["kcal"] for m in tmp["meals"])
+    if d:
+        lines.append(f"\n📊 Норма дня: <b>{d['kcal']}</b> ккал · Б{d['protein']} Ж{d['fat']} В{d['carbs']}")
+    else:
+        lines.append(f"\n📊 Підсумку дня в тексті немає — норму порахую з прийомів: <b>{total}</b> ккал")
+    probs = list(result.get("warnings") or [])
+    if d:
+        probs += _plan_issues(tmp)
+    else:
+        probs += [p for p in _plan_issues({**tmp, "daily": {"kcal": total}}) if not p.startswith("сума прийомів")]
+    if probs:
+        lines.append("\n⚠️ <b>Зверни увагу:</b>\n" + "\n".join(f"• {html.escape(p)}" for p in probs))
+    else:
+        lines.append("\n✅ Помилок не знайшов.")
+    return "\n".join(lines)
+
+async def _save_ration(update: Update, ctx):
+    """Крок 1: розібрати текст і показати попередній перегляд (ще не зберігає)."""
+    aw = ctx.user_data.get("await") or {}
+    buf = aw.get("buf", "")
+    if not buf.strip():
+        await _reply(update, "⚠️ Спершу надішли текст раціону (або файл .txt).", _ration_kb(aw.get("slug")))
+        return
+    result = _parse_variants_text(buf)
+    if not result:
+        aw["buf"] = ""; aw["parts"] = 0
+        await _reply(update, "❌ Не знайшов жодного прийому зі стравами. Перевір, що є заголовки (СНІДАНОК, ОБІД…) "
+                             "і в кожної страви є рядок з ккал і БЖВ. Надішли текст ще раз — попередній я очистив.",
+                     _ration_kb(aw.get("slug")))
+        return
+    aw["result"] = result
+    client = _get_client_by_slug(aw["slug"]) if aw.get("slug") else None
+    who = html.escape(_display(client) if client else aw.get("name", "нового клієнта"))
+    await _reply(update, _ration_preview_text(result, who), InlineKeyboardMarkup([
+        [InlineKeyboardButton("✅ Зберегти", callback_data="r:confirm")],
+        [InlineKeyboardButton("📝 Надіслати заново", callback_data="r:redo"),
+         InlineKeyboardButton("❌ Скасувати", callback_data="r:cancel")],
+    ]))
+
+async def _confirm_ration(update: Update, ctx):
+    """Крок 2: зберегти розпізнаний раціон."""
+    aw = ctx.user_data.get("await") or {}
+    result = aw.get("result")
+    if aw.get("kind") != "ration" or not result:
+        await _reply(update, "Сесія закінчилась — відкрий клієнта і завантаж раціон ще раз.")
+        return
+    slug = aw.get("slug")
+    if slug:
+        client = _get_client_by_slug(slug)
+        if not client:
+            _clear_await(ctx)
+            await _reply(update, "Клієнта не знайдено.")
+            return
+    else:
+        client = {"slug": _new_slug(), "name": aw.get("name", "клієнт"), "display_name": aw.get("name", "клієнт"),
+                  "telegram_id": None, "steps": 10000, "lang": "uk", "created_at": date.today().isoformat()}
+    _apply_ration(client, result)
+    _save_client(client)
+    _clear_await(ctx)
+    total = sum(len(v) for v in result["variants"].values())
+    note = f"✅ Раціон збережено: {len(client['meals'])} прийоми, {total} страв."
+    if not client.get("telegram_id"):
+        note += f"\n\n🔗 Перешли клієнту посилання — план підключиться, щойно він відкриє бота:\n<code>{_build_invite_link(client['slug'])}</code>"
+    else:
+        note += "\nКлієнт уже бачить новий план. Натисни «🔔 Повідомити», щоб він отримав сповіщення."
+    await _show_card(update, client, note)
+
+def _copy_sources(target_slug: str, query: str = "") -> InlineKeyboardMarkup:
+    q = query.lstrip("@").casefold()
+    cs = [c for c in sorted(_all_clients(), key=_sort_key)
+          if c.get("meals") and c["slug"] != target_slug
+          and (not q or q in _display(c).lstrip("@").casefold() or q in str(c.get("name", "")).casefold())]
+    rows = [[InlineKeyboardButton(f"{_display(c)} · {(c.get('daily') or {}).get('kcal', 0)} ккал · {len(c['meals'])} прий.",
+                                  callback_data=f"cpf:{c['slug']}")] for c in cs[:25]]
+    rows.append([InlineKeyboardButton("← Назад", callback_data=f"c:ration:{target_slug}")])
+    return InlineKeyboardMarkup(rows)
+
+async def _dish_list(update: Update, client: dict, i: int):
+    key = _variant_key(client, i)
+    m = client["meals"][i]
+    vs = (client.get("variants") or {}).get(key, [])
+    s = client["slug"]
+    rows = [[InlineKeyboardButton(f"{k + 1}. {v['name'][:38]} · {v.get('kcal', 0)}", callback_data=f"c:dv{i}x{k}:{s}")]
+            for k, v in enumerate(vs)]
+    rows.append([InlineKeyboardButton("➕ Додати страву", callback_data=f"c:de{i}xn:{s}")])
+    rows.append([InlineKeyboardButton("← Прийоми", callback_data=f"c:dishes:{s}")])
+    await _reply(update, f"🥗 <b>{html.escape(_display(client))}</b> · {html.escape(m['name'])} — {m['kcal']} ккал "
+                         f"(Б{m['p']} Ж{m['f']} В{m['c']})\n\nСтрав: {len(vs)}. Обери страву, щоб переглянути, замінити чи видалити.",
+                 InlineKeyboardMarkup(rows))
 
 def _apply_ration(client: dict, result: dict):
     """Записує розпізнаний раціон у клієнта: варіанти, прийоми, КБЖВ, фото/рецепти з бази."""
@@ -1130,13 +1288,54 @@ async def admin_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE, data: s
         _set_await(ctx, "newname")
         await _reply(update, "🆕 <b>Новий клієнт</b>\n\nЯк звати клієнта? (як ти його бачитимеш у списку)")
         return True
-    if data in ("r:save", "r:cancel"):
+    if data.startswith("r:"):
         aw = ctx.user_data.get("await") or {}
+        if data == "r:tpl":
+            await update.effective_message.reply_text(
+                "📄 Шаблон раціону — скопіюй, заміни на свої страви і надішли мені:\n\n<code>" + html.escape(RATION_TEMPLATE) + "</code>",
+                parse_mode="HTML")
+            return True
         if data == "r:cancel" or aw.get("kind") != "ration":
+            slug_back = aw.get("slug")
             _clear_await(ctx)
-            await _reply(update, "Скасовано.")
+            c = _get_client_by_slug(slug_back) if slug_back else None
+            if c:
+                await _show_card(update, c, "Скасовано.")
+            else:
+                await _reply(update, "Скасовано.")
+            return True
+        if data == "r:redo":
+            aw.update(buf="", parts=0, result=None)
+            await _reply(update, "📝 Надішли текст раціону заново (або файл .txt).", _ration_kb(aw.get("slug")))
+            return True
+        if data == "r:confirm":
+            await _confirm_ration(update, ctx)
             return True
         await _save_ration(update, ctx)
+        return True
+    if data.startswith("cpf:") or data.startswith("cpok:"):
+        aw = ctx.user_data.get("await") or {}
+        target = _get_client_by_slug(aw.get("slug") or "") if aw.get("kind") == "copy" else None
+        src = _get_client_by_slug(data.split(":", 1)[1])
+        if not target or not src:
+            await _reply(update, "Сесія закінчилась — відкрий клієнта ще раз.")
+            return True
+        if data.startswith("cpf:"):
+            d = src.get("daily") or {}
+            nvar = sum(len(v) for v in (src.get("variants") or {}).values())
+            await _reply(update, f"📑 Скопіювати раціон <b>{html.escape(_display(src))}</b> → <b>{html.escape(_display(target))}</b>?\n\n"
+                                 f"{d.get('kcal', 0)} ккал · Б{d.get('protein', 0)} Ж{d.get('fat', 0)} В{d.get('carbs', 0)}\n"
+                                 + "\n".join(f"• {html.escape(m['name'])} — {m['kcal']} ккал" for m in src["meals"])
+                                 + f"\nСтрав: {nvar}\n\n<i>Поточний раціон {html.escape(_display(target))} буде замінено. Потім можна підправити КБЖВ і страви в картці.</i>",
+                         InlineKeyboardMarkup([[InlineKeyboardButton("✅ Скопіювати", callback_data=f"cpok:{src['slug']}")],
+                                               [InlineKeyboardButton("← Інший клієнт", callback_data=f"c:copyfrom:{target['slug']}")]]))
+        else:
+            import copy as _copy
+            for f in ("meals", "variants", "daily"):
+                target[f] = _copy.deepcopy(src.get(f))
+            _save_client(target)
+            _clear_await(ctx)
+            await _show_card(update, target, f"✅ Раціон скопійовано з {html.escape(_display(src))}.")
         return True
     if not data.startswith("c:"):
         return False
@@ -1153,8 +1352,62 @@ async def admin_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE, data: s
         await _show_card(update, client)
     elif action == "ration":
         _set_await(ctx, "ration", slug, buf="")
-        await _reply(update, f"📋 <b>Раціон для {name}</b>\n\n" + RATION_HELP,
-                     InlineKeyboardMarkup([[InlineKeyboardButton("❌ Скасувати", callback_data="r:cancel")]]))
+        await _reply(update, f"📋 <b>Раціон для {name}</b>\n\n" + RATION_HELP, _ration_kb(slug))
+    elif action == "copyfrom":
+        _set_await(ctx, "copy", slug)
+        await _reply(update, f"📑 <b>Звідки скопіювати раціон для {name}?</b>\n\nОбери клієнта або напиши частину імені.",
+                     _copy_sources(slug))
+    elif action == "dishes":
+        _clear_await(ctx)
+        rows = [[InlineKeyboardButton(f"{m['name']} · {len((client.get('variants') or {}).get(_variant_key(client, i), []))} страв",
+                                      callback_data=f"c:dm{i}:{slug}")] for i, m in enumerate(client.get("meals") or [])]
+        rows.append([InlineKeyboardButton("← Картка", callback_data=f"c:card:{slug}")])
+        await _reply(update, f"🥗 <b>{name}</b> — страви в плані. Обери прийом:", InlineKeyboardMarkup(rows))
+    elif action[:2] in ("dm", "dv", "de", "dd", "dk") and action[2:3].isdigit():
+        kind2, rest = action[:2], action[2:]
+        i, k = (rest.split("x") + [None])[:2]
+        i = int(i)
+        meals = client.get("meals") or []
+        if i >= len(meals):
+            await _show_card(update, client)
+            return True
+        key = _variant_key(client, i)
+        vs = (client.get("variants") or {}).get(key, [])
+        if kind2 == "dm":
+            _clear_await(ctx)
+            await _dish_list(update, client, i)
+            return True
+        if k == "n" and kind2 == "de":
+            _set_await(ctx, "dish", slug, idx=i, k=None)
+            await _reply(update, f"➕ Нова страва для «{html.escape(meals[i]['name'])}».\n\n" + DISH_HELP,
+                         InlineKeyboardMarkup([[InlineKeyboardButton("← Назад", callback_data=f"c:dm{i}:{slug}")]]))
+            return True
+        k = int(k)
+        if k >= len(vs):
+            await _dish_list(update, client, i)
+            return True
+        v = vs[k]
+        if kind2 == "dv":
+            steps = "\n".join(f"{n}. {html.escape(st)}" for n, st in enumerate(v.get("steps") or [], 1))
+            await _reply(update, f"🥗 <b>{html.escape(v['name'])}</b>\n"
+                                 + "\n".join(f"• {html.escape(str(x if not isinstance(x, dict) else x.get('name', '')))}" for x in v.get("ingredients") or [])
+                                 + f"\n\n{v.get('kcal', 0)} ккал · Б{v.get('p', 0)} Ж{v.get('f', 0)} В{v.get('c', 0)}"
+                                 + (f"\n\n👨‍🍳 Рецепт:\n{steps}" if steps else "") + ("\n📷 є фото" if v.get("photo") else ""),
+                         InlineKeyboardMarkup([[InlineKeyboardButton("✏️ Замінити", callback_data=f"c:de{i}x{k}:{slug}"),
+                                                InlineKeyboardButton("🗑 Видалити", callback_data=f"c:dd{i}x{k}:{slug}")],
+                                               [InlineKeyboardButton("← Страви", callback_data=f"c:dm{i}:{slug}")]]))
+        elif kind2 == "de":
+            _set_await(ctx, "dish", slug, idx=i, k=k)
+            await _reply(update, f"✏️ Заміна «{html.escape(v['name'])}».\n\n" + DISH_HELP,
+                         InlineKeyboardMarkup([[InlineKeyboardButton("← Назад", callback_data=f"c:dv{i}x{k}:{slug}")]]))
+        elif kind2 == "dd":
+            await _reply(update, f"🗑 Видалити страву «{html.escape(v['name'])}» з плану {name}?",
+                         InlineKeyboardMarkup([[InlineKeyboardButton("✅ Так, видалити", callback_data=f"c:dk{i}x{k}:{slug}"),
+                                                InlineKeyboardButton("← Ні", callback_data=f"c:dv{i}x{k}:{slug}")]]))
+        elif kind2 == "dk":
+            vs.pop(k)
+            _save_client(client)
+            await _dish_list(update, client, i)
     elif action == "kbzhv":
         d = client.get("daily") or {}
         _set_await(ctx, "kbzhv", slug)
@@ -1264,39 +1517,6 @@ def _parse_date(text: str) -> date | None:
             continue
     return None
 
-async def _save_ration(update: Update, ctx):
-    aw = ctx.user_data.get("await") or {}
-    buf = aw.get("buf", "")
-    if not buf.strip():
-        await _reply(update, "⚠️ Спершу надішли текст раціону.")
-        return
-    result = _parse_variants_text(buf)
-    if not result:
-        await _reply(update, "❌ Не вдалося розпізнати раціон. Перевір формат і надішли ще раз (текст, який ти вже надіслав, я очистив).\n\n" + RATION_HELP,
-                     InlineKeyboardMarkup([[InlineKeyboardButton("❌ Скасувати", callback_data="r:cancel")]]))
-        aw["buf"] = ""
-        return
-    slug = aw.get("slug")
-    if slug:
-        client = _get_client_by_slug(slug)
-        if not client:
-            _clear_await(ctx)
-            await _reply(update, "Клієнта не знайдено.")
-            return
-    else:
-        client = {"slug": _new_slug(), "name": aw.get("name", "клієнт"), "display_name": aw.get("name", "клієнт"),
-                  "telegram_id": None, "steps": 10000, "lang": "uk", "created_at": date.today().isoformat()}
-    _apply_ration(client, result)
-    _save_client(client)
-    _clear_await(ctx)
-    total = sum(len(v) for v in result["variants"].values())
-    note = f"✅ Раціон збережено: {len(client['meals'])} прийоми, {total} страв."
-    if not client.get("telegram_id"):
-        note += f"\n\n🔗 Перешли клієнту посилання — план підключиться, щойно він відкриє бота:\n<code>{_build_invite_link(client['slug'])}</code>"
-    else:
-        note += "\nКлієнт уже бачить новий план. Натисни «🔔 Повідомити», щоб він отримав сповіщення."
-    await _show_card(update, client, note)
-
 async def admin_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> bool:
     """Обробка тексту тренера для нових сценаріїв. True — оброблено."""
     aw = ctx.user_data.get("await")
@@ -1310,18 +1530,49 @@ async def admin_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> bool:
     if kind == "newname":
         _set_await(ctx, "ration", None, buf="", name=text[:60])
         await update.message.reply_text(f"📋 <b>Раціон для {html.escape(text[:60])}</b>\n\n" + RATION_HELP, parse_mode="HTML",
-                                        reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("❌ Скасувати", callback_data="r:cancel")]]))
+                                        reply_markup=_ration_kb(None))
+        return True
+    if kind == "copy":
+        await update.message.reply_text("📑 Звідки скопіювати?", reply_markup=_copy_sources(aw["slug"], text))
+        return True
+    if kind == "dish":
+        client = _get_client_by_slug(aw.get("slug") or "")
+        v = _parse_single_variant(text)
+        if not client or not v:
+            await update.message.reply_text("❌ Не розпізнав страву — потрібен рядок з ккал і БЖВ, наприклад:\n"
+                                            "<code>Разом: 550 ккал | 45Б / 18Ж / 53В</code>", parse_mode="HTML")
+            return True
+        i, k = aw["idx"], aw.get("k")
+        key = _variant_key(client, i)
+        client.setdefault("variants", {}).setdefault(key, [])
+        vs = client["variants"][key]
+        if k is None:
+            vs.append(v)
+            note = f"✅ Додано «{html.escape(v['name'])}»"
+        else:
+            old = vs[k]
+            for f in ("photo", "note"):
+                if old.get(f) and not v.get(f):
+                    v[f] = old[f]
+            if not v.get("steps") and old.get("steps"):
+                v["steps"] = old["steps"]
+            vs[k] = v
+            note = f"✅ Замінено на «{html.escape(v['name'])}»"
+        _save_client(client)
+        _clear_await(ctx)
+        await update.message.reply_text(note)
+        await _dish_list(update, client, i)
         return True
     if kind == "ration":
-        if text.upper() == "ГОТОВО":
+        if text.upper() in ("ГОТОВО", "ПЕРЕВІРИТИ"):
             await _save_ration(update, ctx)
             return True
         aw["buf"] = (aw.get("buf", "") + "\n" + text).strip()
         parts = aw.get("parts", 0) + 1
         aw["parts"] = parts
         await update.message.reply_text(
-            f"📥 Частину {parts} отримано. Надішли наступну або збережи.",
-            reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("✅ Зберегти", callback_data="r:save"),
+            f"📥 Частину {parts} отримано ({len(aw['buf'])} символів). Надішли наступну або перевір.",
+            reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("👀 Перевірити", callback_data="r:save"),
                                                 InlineKeyboardButton("❌ Скасувати", callback_data="r:cancel")]]))
         return True
 
@@ -1763,42 +2014,8 @@ async def handle_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             ]]),
         )
 
-_TOTALS_RE = re.compile(
-    r"(?:Разом|Итого):\s*(\d+)\s*ккал\s*\|"
-    r"\s*(?:Б\s*([\d.]+)г?|([\d.]+)\s*Б)\s*/"
-    r"\s*(?:Ж\s*([\d.]+)г?|([\d.]+)\s*Ж)\s*/"
-    r"\s*(?:[ВУ]\s*([\d.]+)г?|([\d.]+)\s*[ВУ])",
-    re.IGNORECASE,
-)
-
-def _totals_parse_re(m) -> tuple:
-    p = m.group(2) or m.group(3)
-    f = m.group(4) or m.group(5)
-    c = m.group(6) or m.group(7)
-    return int(m.group(1)), round(float(p)), round(float(f)), round(float(c))
-
 def _parse_single_variant(text: str) -> dict | None:
-    totals = _TOTALS_RE.search(text)
-    if not totals:
-        return None
-    lines = [l.strip() for l in text.splitlines() if l.strip()]
-    name_match = re.match(r"^(?:Варіант|Вариант)\s*\d+:\s*(.+)", lines[0], re.IGNORECASE)
-    name = name_match.group(1).strip() if name_match else lines[0]
-    totals_line_idx = next(
-        (i for i, l in enumerate(lines)
-         if re.search(r"(?:Разом|Итого):", l, re.IGNORECASE)), len(lines)
-    )
-    kcal, p, f, c = _totals_parse_re(totals)
-    return {
-        "name":        name,
-        "ingredients": lines[1:totals_line_idx],
-        "kcal":        kcal,
-        "p":           p,
-        "f":           f,
-        "c":           c,
-        "steps":       [],
-        "note":        None,
-    }
+    return _parse_variant_chunk(text.replace("\r\n", "\n").split("\n"))
 
 
 def kcal_line(v: dict) -> str:
@@ -1806,6 +2023,31 @@ def kcal_line(v: dict) -> str:
 
 
 # ── Фото варіанту ────────────────────────────────────────────────────────────
+
+async def handle_document(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """Тренер надсилає раціон файлом .txt (зручно для довгих раціонів)."""
+    if not _is_owner(update):
+        return
+    aw = ctx.user_data.get("await") or {}
+    doc = update.message.document
+    if aw.get("kind") != "ration":
+        await update.message.reply_text("Щоб завантажити раціон файлом: відкрий клієнта → «📋 Оновити раціон», потім надішли файл.")
+        return
+    if not (doc.file_name or "").lower().endswith(".txt") or (doc.file_size or 0) > 1_000_000:
+        await update.message.reply_text("Потрібен текстовий файл .txt (до 1 МБ).")
+        return
+    raw = bytes(await (await ctx.bot.get_file(doc.file_id)).download_as_bytearray())
+    for enc in ("utf-8-sig", "cp1251"):
+        try:
+            text = raw.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    else:
+        await update.message.reply_text("Не вдалося прочитати файл — збережи його в кодуванні UTF-8.")
+        return
+    aw["buf"] = (aw.get("buf", "") + "\n" + text).strip()
+    await _save_ration(update, ctx)
 
 async def handle_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not _is_owner(update):
@@ -2047,6 +2289,7 @@ def main():
         admin_menu_button,
     ))
     app.add_handler(MessageHandler(filters.PHOTO, handle_photo))
+    app.add_handler(MessageHandler(filters.Document.ALL & filters.User(OWNER_ID), handle_document))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND & filters.User(OWNER_ID), handle_text))
     app.add_handler(MessageHandler(~filters.COMMAND & ~filters.User(OWNER_ID), client_text))
     app.post_init = _set_commands
