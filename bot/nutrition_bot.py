@@ -76,24 +76,39 @@ LANG_SELECT = 30
 
 CLIENT_TEXTS = {
     "uk": {
-        "choose_lang":    "Оберіть мову / Выберите язык:",
-        "greeting_ready": "Привіт, <b>{name}</b>!\n\nТут твій персональний план харчування від тренера.\nНатисни кнопку нижче щоб відкрити його 👇",
-        "greeting_wait":  "Привіт, <b>{name}</b>! 👋\n\nТвій план харчування ще готується.\nЯк тільки буде готовий — отримаєш повідомлення.",
-        "greeting_noact": "Привіт, <b>{name}</b>!\n\nТвій доступ до плану харчування завершився.\nЗв'яжись з тренером для продовження.",
-        "plan_updated":   "<b>{name}</b>, твой план питания обновлён! 🔥",
-        "btn_plan":       "Мій план",
-        "btn_plan_menu":  "Мій план",
+        "home_ready":   "Привіт, <b>{name}</b>! 👋\n\nТвій план харчування — за кнопкою <b>«Мій план»</b>: денна норма, прийоми їжі з варіантами страв, правила і відповіді на питання.\n\n<i>Кнопка «Мій план» також завжди є зліва від поля вводу.</i>",
+        "home_wait":    "Привіт, <b>{name}</b>! 👋\n\nТренер ще готує твій план. Щойно він буде готовий — я надішлю повідомлення.",
+        "home_noact":   "Привіт, <b>{name}</b>!\n\nДоступ до плану харчування завершився. Напиши тренеру, щоб продовжити.",
+        "plan_updated": "<b>{name}</b>, твій план харчування оновлено! 🔥",
+        "lang_saved":   "Мову змінено на українську ✅",
+        "btn_plan":     "🍽 Мій план",
+        "btn_plan_menu": "Мій план",
+        "btn_lang":     "🌐 Мова: Українська",
+        "btn_coach":    "💬 Написати тренеру",
+        "cmd_start":    "Головне меню",
+        "cmd_plan":     "Мій план харчування",
+        "cmd_lang":     "Змінити мову",
     },
     "ru": {
-        "choose_lang":    "Оберіть мову / Выберите язык:",
-        "greeting_ready": "Привет, <b>{name}</b>!\n\nЗдесь твой персональный план питания от тренера.\nНажми кнопку ниже чтобы открыть его 👇",
-        "greeting_wait":  "Привет, <b>{name}</b>! 👋\n\nТвой план питания ещё готовится.\nКак только будет готов — получишь сообщение.",
-        "greeting_noact": "Привет, <b>{name}</b>!\n\nТвой доступ к плану питания закончился.\nСвяжись с тренером для продления.",
-        "plan_updated":   "<b>{name}</b>, твой план питания обновлён!",
-        "btn_plan":       "Мой план",
-        "btn_plan_menu":  "Мой план",
+        "home_ready":   "Привет, <b>{name}</b>! 👋\n\nТвой план питания — по кнопке <b>«Мой план»</b>: дневная норма, приёмы пищи с вариантами блюд, правила и ответы на вопросы.\n\n<i>Кнопка «Мой план» также всегда есть слева от поля ввода.</i>",
+        "home_wait":    "Привет, <b>{name}</b>! 👋\n\nТренер ещё готовит твой план. Как только он будет готов — я пришлю сообщение.",
+        "home_noact":   "Привет, <b>{name}</b>!\n\nДоступ к плану питания закончился. Напиши тренеру, чтобы продлить.",
+        "plan_updated": "<b>{name}</b>, твой план питания обновлён! 🔥",
+        "lang_saved":   "Язык изменён на русский ✅",
+        "btn_plan":     "🍽 Мой план",
+        "btn_plan_menu": "Мой план",
+        "btn_lang":     "🌐 Язык: Русский",
+        "btn_coach":    "💬 Написать тренеру",
+        "cmd_start":    "Главное меню",
+        "cmd_plan":     "Мой план питания",
+        "cmd_lang":     "Сменить язык",
     },
 }
+LANG_PICKER_TEXT = "🌐 Оберіть мову / Выберите язык:"
+LANG_PICKER_KB = InlineKeyboardMarkup([[
+    InlineKeyboardButton("🇺🇦 Українська", callback_data="setlang:uk"),
+    InlineKeyboardButton("🇷🇺 Русский",    callback_data="setlang:ru"),
+]])
 
 def _t(client: dict, key: str, **kwargs) -> str:
     lang = client.get("lang", "uk")
@@ -652,48 +667,92 @@ async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             ]]),
         )
 
-    # Якщо мова ще не вибрана — питаємо
+    # Якщо мова ще не вибрана — питаємо (змінити можна будь-коли: /lang або кнопка «🌐»)
     if not client.get("lang"):
-        ctx.user_data["pending_start_client_slug"] = client["slug"]
-        await update.message.reply_text(
-            "Оберіть мову / Выберите язык:",
-            reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton("🇺🇦 Українська", callback_data="setlang:uk"),
-                InlineKeyboardButton("🇷🇺 Русский",    callback_data="setlang:ru"),
-            ]]),
-        )
+        await update.message.reply_text(LANG_PICKER_TEXT, reply_markup=LANG_PICKER_KB)
         return
 
-    await _greet_client(update.message, client)
+    await _set_client_commands(ctx.bot, client)
+    await _client_home(ctx.bot, client)
 
 
-async def _greet_client(message, client: dict):
-    """Send the appropriate greeting to a client based on their language and plan status."""
-    user_id = client.get("telegram_id")
-    first_name = client.get("display_name") or _display(client)
+_COACH_URL: list = []   # кеш посилання на тренера
+
+async def _coach_url(bot) -> str | None:
+    """Посилання «Написати тренеру» — з username тренера в Telegram (якщо він є)."""
+    if not _COACH_URL:
+        try:
+            chat = await bot.get_chat(OWNER_ID)
+            _COACH_URL.append(f"https://t.me/{chat.username}" if chat.username else None)
+        except Exception:
+            return None
+    return _COACH_URL[0]
+
+async def _set_client_commands(bot, client: dict):
+    """Меню команд клієнта мовою клієнта."""
+    try:
+        await bot.set_my_commands(
+            [BotCommand("start", _t(client, "cmd_start")), BotCommand("plan", _t(client, "cmd_plan")),
+             BotCommand("lang", _t(client, "cmd_lang"))],
+            scope=BotCommandScopeChat(client["telegram_id"]),
+        )
+    except Exception as e:
+        logger.warning("client commands %s: %s", client.get("telegram_id"), e)
+
+async def _client_home(bot, client: dict, edit_message=None):
+    """Головний екран клієнта: стан плану + кнопки (план, мова, тренер)."""
+    tg_id = client["telegram_id"]
+    name = html.escape(client.get("display_name") or _display(client))
     has_access, _ = _access_status(client)
-
+    rows = []
     if not has_access:
-        await message.reply_text(
-            _t(client, "greeting_noact", name=first_name),
-            parse_mode="HTML",
-        )
+        text = _t(client, "home_noact", name=name)
     elif client.get("meals"):
+        text = _t(client, "home_ready", name=name)
         url = _build_url(client)
-        if user_id:
-            await _set_menu_button(message.get_bot(), user_id, url, label=_t(client, "btn_plan_menu"))
-        await message.reply_text(
-            _t(client, "greeting_ready", name=first_name),
-            parse_mode="HTML",
-            reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton(_t(client, "btn_plan"), web_app=WebAppInfo(url=url))
-            ]]),
-        )
+        rows.append([InlineKeyboardButton(_t(client, "btn_plan"), web_app=WebAppInfo(url=url))])
+        await _set_menu_button(bot, tg_id, url, label=_t(client, "btn_plan_menu"))
     else:
-        await message.reply_text(
-            _t(client, "greeting_wait", name=first_name),
-            parse_mode="HTML",
-        )
+        text = _t(client, "home_wait", name=name)
+    rows.append([InlineKeyboardButton(_t(client, "btn_lang"), callback_data="clang")])
+    coach = await _coach_url(bot)
+    if coach:
+        rows.append([InlineKeyboardButton(_t(client, "btn_coach"), url=coach)])
+    kb = InlineKeyboardMarkup(rows)
+    if edit_message is not None:
+        try:
+            await edit_message.edit_text(text, parse_mode="HTML", reply_markup=kb)
+            return
+        except Exception:
+            pass
+    await bot.send_message(tg_id, text, parse_mode="HTML", reply_markup=kb)
+
+def _client_or_none(update: Update) -> dict | None:
+    uid = update.effective_user.id if update.effective_user else 0
+    return None if uid == OWNER_ID else _get_client_by_tg_id(uid)
+
+async def cmd_plan(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    client = _client_or_none(update)
+    if client:
+        await _client_home(ctx.bot, client)
+    elif update.effective_user.id != OWNER_ID:
+        await cmd_start(update, ctx)
+
+async def cmd_lang(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    if update.effective_user.id == OWNER_ID:
+        return
+    await update.message.reply_text(LANG_PICKER_TEXT, reply_markup=LANG_PICKER_KB)
+
+async def client_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """Будь-яке повідомлення клієнта → головний екран з кнопками (щоб не губився)."""
+    client = _client_or_none(update)
+    if client:
+        if not client.get("lang"):
+            await update.message.reply_text(LANG_PICKER_TEXT, reply_markup=LANG_PICKER_KB)
+        else:
+            await _client_home(ctx.bot, client)
+    elif update.effective_user.id != OWNER_ID:
+        await cmd_start(update, ctx)
 
 # ── /myid ─────────────────────────────────────────────────────────────────────
 
@@ -1377,49 +1436,25 @@ async def cb_handler(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     data = query.data
 
-    # ── Вибір мови клієнтом ───────────────────────────────────────────────────
-    if data.startswith("setlang:"):
-        lang = data[8:]  # "uk" or "ru"
-        if lang not in CLIENT_TEXTS:
-            await query.answer()
-            return
-        user_id = query.from_user.id
-        client  = _get_client_by_tg_id(user_id)
-        if client:
-            client["lang"] = lang
-            _save_client(client)
+    # ── Мова клієнта ──────────────────────────────────────────────────────────
+    if data == "clang":
         await query.answer()
         try:
-            await query.message.delete()
+            await query.edit_message_text(LANG_PICKER_TEXT, reply_markup=LANG_PICKER_KB)
         except Exception:
-            pass
-        # Send greeting using bot directly
-        if client:
-            first_name = client.get("display_name") or _display(client)
-            has_access, _ = _access_status(client)
-            if not has_access:
-                await query.get_bot().send_message(
-                    chat_id=user_id,
-                    text=_t(client, "greeting_noact", name=first_name),
-                    parse_mode="HTML",
-                )
-            elif client.get("meals"):
-                url = _build_url(client)
-                await _set_menu_button(query.get_bot(), user_id, url, label=_t(client, "btn_plan_menu"))
-                await query.get_bot().send_message(
-                    chat_id=user_id,
-                    text=_t(client, "greeting_ready", name=first_name),
-                    parse_mode="HTML",
-                    reply_markup=InlineKeyboardMarkup([[
-                        InlineKeyboardButton(_t(client, "btn_plan"), web_app=WebAppInfo(url=url))
-                    ]]),
-                )
-            else:
-                await query.get_bot().send_message(
-                    chat_id=user_id,
-                    text=_t(client, "greeting_wait", name=first_name),
-                    parse_mode="HTML",
-                )
+            await query.message.reply_text(LANG_PICKER_TEXT, reply_markup=LANG_PICKER_KB)
+        return
+    if data.startswith("setlang:"):
+        lang = data[8:]
+        client = _get_client_by_tg_id(query.from_user.id) if query.from_user.id != OWNER_ID else None
+        if lang not in CLIENT_TEXTS or not client:
+            await query.answer()
+            return
+        client["lang"] = lang
+        _save_client(client)
+        await query.answer(_t(client, "lang_saved"))
+        await _set_client_commands(ctx.bot, client)
+        await _client_home(ctx.bot, client, edit_message=query.message)
         return
 
     if query.from_user.id != OWNER_ID:
@@ -1863,14 +1898,21 @@ async def _refresh_menu_buttons(ctx: ContextTypes.DEFAULT_TYPE):
     """При старті оновлює кнопку «Мій план» усім клієнтам на нову адресу
     (без даних у посиланні), щоб нічого не розсилати вручну."""
     for c in _all_clients():
+        if not c.get("telegram_id"):
+            continue
+        await _set_client_commands(ctx.bot, c)
         has_access, _ = _access_status(c)
-        if c.get("telegram_id") and has_access and c.get("meals"):
+        if has_access and c.get("meals"):
             await _set_menu_button(ctx.bot, c["telegram_id"], _build_url(c), label=_t(c, "btn_plan_menu"))
 
 async def _set_commands(app):
     """Меню команд: тренеру — свої, клієнтам — порожнє (у них кнопка «Мій план»)."""
     try:
-        await app.bot.set_my_commands([], scope=BotCommandScopeDefault())
+        await app.bot.set_my_commands(
+            [BotCommand("start", "Головне меню"), BotCommand("plan", "Мій план харчування"),
+             BotCommand("lang", "Мова / Язык")],
+            scope=BotCommandScopeDefault(),
+        )
         await app.bot.set_my_commands(
             [BotCommand("start", "Головне меню"), BotCommand("clients", "Список клієнтів"),
              BotCommand("cancel", "Скасувати введення")],
@@ -1997,13 +2039,16 @@ def main():
     app.add_handler(CommandHandler("myid",    cmd_myid))
     app.add_handler(CommandHandler("clients", cmd_clients))
     app.add_handler(CommandHandler("cancel",  cmd_cancel))
+    app.add_handler(CommandHandler("plan",    cmd_plan))
+    app.add_handler(CommandHandler("lang",    cmd_lang))
     app.add_handler(CallbackQueryHandler(cb_handler))
     app.add_handler(MessageHandler(
         filters.TEXT & filters.Regex("^(" + "|".join(re.escape(b) for b in ADMIN_BUTTONS) + ")$"),
         admin_menu_button,
     ))
     app.add_handler(MessageHandler(filters.PHOTO, handle_photo))
-    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND & filters.User(OWNER_ID), handle_text))
+    app.add_handler(MessageHandler(~filters.COMMAND & ~filters.User(OWNER_ID), client_text))
     app.post_init = _set_commands
 
     # Щоденна перевірка термінів о 09:00
@@ -2012,8 +2057,8 @@ def main():
         time=__import__("datetime").time(9, 0),
         name="expiry_check",
     )
-    # Через 10 хв: до цього часу GitHub Pages встигає оновити міні-застосунок
-    app.job_queue.run_once(_refresh_menu_buttons, when=600, name="refresh_menu_buttons")
+    # Через хвилину після старту: кнопка «Мій план» і меню команд мовою кожного клієнта
+    app.job_queue.run_once(_refresh_menu_buttons, when=60, name="refresh_menu_buttons")
 
     logger.info("Бот запущено. Owner ID: %s", OWNER_ID)
     app.run_polling(drop_pending_updates=True)
