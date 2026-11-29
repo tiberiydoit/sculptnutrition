@@ -4,13 +4,14 @@ Nutrition plan bot — admin panel for fitness coach.
 import base64
 import hashlib
 import hmac
+import html
 import json
 import logging
 import os
 import re
 import time as _time
 import requests as _requests
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import parse_qsl, quote, urlparse
 
@@ -18,12 +19,13 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from telegram import (
+    BotCommand, BotCommandScopeChat, BotCommandScopeDefault,
     InlineKeyboardButton, InlineKeyboardMarkup,
     MenuButtonWebApp, ReplyKeyboardMarkup, Update, WebAppInfo,
 )
 from telegram.ext import (
     Application, CallbackQueryHandler, CommandHandler,
-    ContextTypes, ConversationHandler, MessageHandler, filters,
+    ContextTypes, MessageHandler, filters,
 )
 
 logging.basicConfig(
@@ -59,16 +61,6 @@ MEAL_TYPES = ["сніданок", "обід", "вечеря", "перекус"]
 MEAL_EMOJI = {"сніданок": "🌅", "обід": "⚡", "вечеря": "🌙", "перекус": "🥗"}
 
 # ── FSM стани ────────────────────────────────────────────────────────────────
-
-(
-    NC_NAME, NC_TG_ID, NC_MEALS_COUNT,
-    NC_DAILY, NC_STEPS,
-    NC_MEAL_0, NC_MEAL_1, NC_MEAL_2, NC_MEAL_3, NC_MEAL_4,
-) = range(10)
-
-(
-    FAST_NAME, FAST_TG_ID, FAST_STEPS, FAST_RATION,
-) = range(10, 14)
 
 (
     VAR_CLIENT_TEXT,       # варіанти для клієнта — текст
@@ -154,11 +146,7 @@ def _translate_meal_name(name: str, lang: str) -> str:
 # ── Клавіатура тренера ────────────────────────────────────────────────────────
 
 ADMIN_KB = ReplyKeyboardMarkup(
-    [
-        ["➕ Новий клієнт", "👥 Клієнти"],
-        ["📤 Надіслати план", "✏️ Редагувати"],
-        ["🍽 Варіанти страв"],
-    ],
+    [["👥 Клієнти", "➕ Новий раціон"], ["🔔 Увага", "🍽 База страв"]],
     resize_keyboard=True,
     is_persistent=True,
 )
@@ -609,16 +597,7 @@ async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     args    = ctx.args
 
     if user_id == OWNER_ID:
-        await update.message.reply_text(
-            "<b>Nutrition Admin</b>\n\n"
-            "/newclient — новий клієнт (wizard)\n"
-            "/fast — швидке створення з тексту раціону\n"
-            "/clients — всі клієнти\n"
-            "/send — надіслати план\n"
-            "/setid slug tg_id — вручну прив'язати ID",
-            parse_mode="HTML",
-            reply_markup=ADMIN_KB,
-        )
+        await _show_home(update, ctx)
         return
 
     # Deep link — прив'язуємо TG ID
@@ -628,6 +607,14 @@ async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         for c in db["clients"]:
             if c["slug"].lstrip("@") == slug.lstrip("@") and not c.get("telegram_id"):
                 c["telegram_id"] = user_id
+                # Якщо клієнт раніше вже відкривав бота без запрошення — прибираємо
+                # той порожній запис, щоб не було двох клієнтів з одним Telegram ID
+                dups = [x for x in db["clients"]
+                        if x is not c and x.get("telegram_id") == user_id and not x.get("meals")]
+                for x in dups:
+                    if x.get("lang") and not c.get("lang"):
+                        c["lang"] = x["lang"]
+                db["clients"] = [x for x in db["clients"] if not any(x is d for d in dups)]
                 _save_db(db)
                 logger.info("Прив'язано %s -> %s", user_id, c["slug"])
                 break
@@ -655,12 +642,14 @@ async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         # Повідомлення тренеру
         await ctx.bot.send_message(
             OWNER_ID,
-            f"🆕 <b>Новий клієнт!</b>\n\n"
-            f"Ім'я: <b>{user.first_name or '—'}</b>\n"
-            f"Username: <b>{username}</b>\n"
-            f"Telegram ID: <code>{user_id}</code>\n\n"
-            f"Додай йому раціон через <b>✏️ Редагувати</b>",
+            f"🆕 <b>Новий клієнт у боті</b>\n\n"
+            f"Ім'я: <b>{html.escape(user.first_name or '—')}</b>\n"
+            f"Username: <b>{html.escape(username)}</b>",
             parse_mode="HTML",
+            reply_markup=InlineKeyboardMarkup([[
+                InlineKeyboardButton("📋 Завантажити раціон", callback_data=f"c:ration:{slug}"),
+                InlineKeyboardButton("👤 Картка", callback_data=f"c:card:{slug}"),
+            ]]),
         )
 
     # Якщо мова ще не вибрана — питаємо
@@ -714,88 +703,655 @@ async def cmd_myid(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         parse_mode="HTML",
     )
 
-# ── /setid ────────────────────────────────────────────────────────────────────
+# ══════════════════════════════════════════════════════════════════════════════
+# ── МЕНЮ ТРЕНЕРА ─────────────────────────────────────────────────────────────
+# ══════════════════════════════════════════════════════════════════════════════
+#
+# Головне меню (кнопки під полем вводу):
+#   👥 Клієнти       — список з фільтрами і сторінками → картка клієнта
+#   ➕ Новий раціон  — кому завантажити раціон (нові з бота / ще не в боті)
+#   🔔 Увага         — що треба зробити: без плану, терміни, помилки в плані
+#   🍽 База страв    — глобальна база варіантів (рецепти, фото)
+# Пошук: просто напиши в чат ім'я або @username клієнта.
+# Будь-яке введення скасовується /cancel або натисканням іншої кнопки меню.
 
-async def cmd_setid(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+PAGE_SIZE = 8
+EXPIRY_WARN_DAYS = 7
+
+BTN_CLIENTS = "👥 Клієнти"
+BTN_NEW     = "➕ Новий раціон"
+BTN_ATTN    = "🔔 Увага"
+BTN_BASE    = "🍽 База страв"
+ADMIN_BUTTONS = (BTN_CLIENTS, BTN_NEW, BTN_ATTN, BTN_BASE)
+
+FILTERS = {
+    "all":    "Усі",
+    "noplan": "Без плану",
+    "exp":    "Терміни",
+}
+
+def _days_left(c: dict) -> int | None:
+    exp = c.get("expires_at")
+    if not exp:
+        return None
+    try:
+        return (date.fromisoformat(exp) - date.today()).days
+    except ValueError:
+        return None
+
+def _norm_meal_key(name: str) -> str:
+    n = name.lower().strip()
+    for base, prefixes in (("сніданок", ("сніданок", "завтрак")), ("обід", ("обід", "обед")),
+                           ("вечеря", ("вечеря", "ужин")), ("перекус", ("перекус",))):
+        if n.startswith(prefixes):
+            return base
+    return n
+
+def _plan_issues(c: dict) -> list[str]:
+    """Перевірка плану: те, що клієнт побачить з помилкою."""
+    meals = c.get("meals") or []
+    if not meals:
+        return []
+    issues = []
+    d = c.get("daily") or {}
+    total = sum(m.get("kcal", 0) for m in meals)
+    if d.get("kcal") and abs(total - d["kcal"]) > 100:
+        issues.append(f"сума прийомів {total} ккал ≠ норма {d['kcal']} ккал")
+    empty = [m["name"] for m in meals if not m.get("kcal")]
+    if empty:
+        issues.append("порожні прийоми: " + ", ".join(empty))
+    for m in meals:
+        calc = m.get("p", 0) * 4 + m.get("f", 0) * 9 + m.get("c", 0) * 4
+        if m.get("kcal") and abs(calc - m["kcal"]) > 60:
+            issues.append(f"{m['name']}: {m['kcal']} ккал, а з БЖВ виходить {calc}")
+    variants = c.get("variants") or {}
+    seen: dict[str, int] = {}
+    no_vars = []
+    for m in meals:
+        base = _norm_meal_key(m["name"])
+        seen[base] = seen.get(base, 0) + 1
+        key = base if seen[base] == 1 else f"{base}_{seen[base]}"
+        if not variants.get(key):
+            no_vars.append(m["name"])
+    if no_vars:
+        issues.append("без варіантів страв: " + ", ".join(no_vars))
+    bad_vars = sum(
+        1 for vs in variants.values() for v in vs
+        if v.get("kcal") and abs(v.get("p", 0) * 4 + v.get("f", 0) * 9 + v.get("c", 0) * 4 - v["kcal"]) > 60
+    )
+    if bad_vars:
+        issues.append(f"{bad_vars} страв(и): ккал не сходяться з БЖВ (>60)")
+    return issues
+
+def _status_icon(c: dict) -> str:
+    has_access, _ = _access_status(c)
+    dl = _days_left(c)
+    if not has_access:
+        return "⛔"
+    if not c.get("meals"):
+        return "⚪"
+    if not c.get("telegram_id"):
+        return "🔗"
+    if dl is not None and dl <= EXPIRY_WARN_DAYS:
+        return "🟡"
+    if _plan_issues(c):
+        return "⚠️"
+    return "🟢"
+
+def _needs_attention(c: dict) -> bool:
+    return _status_icon(c) != "🟢"
+
+def _sort_key(c: dict):
+    return _display(c).lstrip("@").casefold()
+
+def _filtered(flt: str) -> list[dict]:
+    cs = _all_clients()
+    if flt == "noplan":
+        cs = [c for c in cs if not c.get("meals")]
+    elif flt == "exp":
+        cs = [c for c in cs if c.get("expires_at") or not _access_status(c)[0]]
+        return sorted(cs, key=lambda c: (_days_left(c) if _days_left(c) is not None else 10**6))
+    return sorted(cs, key=_sort_key)
+
+def _btn_label(c: dict) -> str:
+    label = f"{_status_icon(c)} {_display(c)}"
+    dl = _days_left(c)
+    if dl is not None and dl >= 0:
+        label += f" · {dl} д."
+    return label[:60]
+
+def _home_text() -> str:
+    cs = _all_clients()
+    active = sum(1 for c in cs if _access_status(c)[0] and c.get("meals"))
+    noplan = sum(1 for c in cs if not c.get("meals"))
+    attn = sum(1 for c in cs if _needs_attention(c))
+    return (
+        "<b>Sculpt Nutrition — тренер</b>\n\n"
+        f"Клієнтів: <b>{len(cs)}</b> · з планом: <b>{active}</b> · без плану: <b>{noplan}</b>\n"
+        f"Потребують уваги: <b>{attn}</b>\n\n"
+        "<i>Щоб знайти клієнта — просто напиши його ім'я або @username.</i>\n"
+        "<i>Позначки: 🟢 все ок · ⚪ без плану · 🔗 не відкрив бота · 🟡 термін закінчується · ⛔ доступ закрито · ⚠️ помилка в плані</i>"
+    )
+
+def _list_view(flt: str, page: int) -> tuple[str, InlineKeyboardMarkup]:
+    cs = _filtered(flt)
+    pages = max(1, (len(cs) + PAGE_SIZE - 1) // PAGE_SIZE)
+    page = max(0, min(page, pages - 1))
+    chunk = cs[page * PAGE_SIZE:(page + 1) * PAGE_SIZE]
+    rows = [[InlineKeyboardButton(_btn_label(c), callback_data=f"c:card:{c['slug']}")] for c in chunk]
+    if pages > 1:
+        rows.append([
+            InlineKeyboardButton("◀️", callback_data=f"cl:{flt}:{page - 1}") if page > 0
+            else InlineKeyboardButton(" ", callback_data="noop"),
+            InlineKeyboardButton(f"{page + 1} / {pages}", callback_data="noop"),
+            InlineKeyboardButton("▶️", callback_data=f"cl:{flt}:{page + 1}") if page < pages - 1
+            else InlineKeyboardButton(" ", callback_data="noop"),
+        ])
+    rows.append([
+        InlineKeyboardButton(("• " if k == flt else "") + v, callback_data=f"cl:{k}:0")
+        for k, v in FILTERS.items()
+    ])
+    title = {"all": "Усі клієнти", "noplan": "Без плану", "exp": "Терміни доступу"}[flt]
+    text = f"👥 <b>{title}</b> ({len(cs)})"
+    if not cs:
+        text += "\n\nТут поки нікого."
+    return text, InlineKeyboardMarkup(rows)
+
+def _card_text(c: dict) -> str:
+    _, status = _access_status(c)
+    lines = [f"👤 <b>{html.escape(_display(c))}</b>"]
+    if c.get("name") and c["name"] != _display(c):
+        lines[0] += f"  <i>{html.escape(c['name'])}</i>"
+    lines.append("Telegram: " + ("✅ підключений" if c.get("telegram_id") else "❌ ще не відкрив бота"))
+    lines.append(f"Доступ: {status}")
+    d = c.get("daily") or {}
+    if c.get("meals"):
+        lines.append(f"КБЖВ: <b>{d.get('kcal', 0)}</b> ккал · Б{d.get('protein', 0)} Ж{d.get('fat', 0)} В{d.get('carbs', 0)}")
+        lines.append("Прийоми: " + " · ".join(f"{html.escape(m['name'])} {m['kcal']}" for m in c["meals"]))
+        nvar = sum(len(v) for v in (c.get("variants") or {}).values())
+        lines.append(f"Страв у плані: {nvar} · Кроки: {c.get('steps', 10000)}")
+    else:
+        lines.append("План: ⚪ ще не завантажено")
+    issues = _plan_issues(c)
+    if issues:
+        lines.append("\n⚠️ <b>Перевір план:</b>\n" + "\n".join(f"• {html.escape(i)}" for i in issues))
+    return "\n".join(lines)
+
+def _preview_url(slug: str) -> str:
+    return f"{MINI_APP_URL}?api={quote(PUBLIC_URL, safe='')}&preview={quote(slug, safe='')}&v={int(_time.time())}"
+
+def _card_kb(c: dict) -> InlineKeyboardMarkup:
+    s = c["slug"]
+    has_access, _ = _access_status(c)
+    rows = [[InlineKeyboardButton("📋 Завантажити раціон" if not c.get("meals") else "📋 Оновити раціон",
+                                  callback_data=f"c:ration:{s}")]]
+    if c.get("meals"):
+        rows.append([
+            InlineKeyboardButton("📊 КБЖВ",   callback_data=f"c:kbzhv:{s}"),
+            InlineKeyboardButton("🍽 Прийоми", callback_data=f"c:meals:{s}"),
+            InlineKeyboardButton("👟 Кроки",  callback_data=f"c:steps:{s}"),
+        ])
+        if PUBLIC_URL:
+            rows.append([InlineKeyboardButton("👁 Як бачить клієнт", web_app=WebAppInfo(url=_preview_url(s)))])
+        if c.get("telegram_id"):
+            rows.append([InlineKeyboardButton("🔔 Повідомити: план оновлено", callback_data=f"c:notify:{s}")])
+    rows.append([
+        InlineKeyboardButton("📅 +1 міс", callback_data=f"c:exp1:{s}"),
+        InlineKeyboardButton("📅 +3 міс", callback_data=f"c:exp3:{s}"),
+        InlineKeyboardButton("📅 Дата",   callback_data=f"c:expdate:{s}"),
+        InlineKeyboardButton("♾",        callback_data=f"c:expnone:{s}"),
+    ])
+    more = [InlineKeyboardButton("⏸ Закрити доступ" if has_access else "▶️ Відкрити доступ",
+                                 callback_data=f"c:toggle:{s}")]
+    if not c.get("telegram_id"):
+        more.append(InlineKeyboardButton("🔗 Запрошення", callback_data=f"c:invite:{s}"))
+    rows.append(more)
+    rows.append([
+        InlineKeyboardButton("✏️ Ім'я",       callback_data=f"c:rename:{s}"),
+        InlineKeyboardButton("🆔 Telegram ID", callback_data=f"c:setid:{s}"),
+        InlineKeyboardButton("🗑",             callback_data=f"c:del:{s}"),
+    ])
+    rows.append([InlineKeyboardButton("← До списку", callback_data="cl:all:0")])
+    return InlineKeyboardMarkup(rows)
+
+def _attention_view() -> tuple[str, InlineKeyboardMarkup]:
+    cs = sorted(_all_clients(), key=_sort_key)
+    groups = [
+        ("⚪ Без плану",                 [c for c in cs if not c.get("meals")]),
+        ("🔗 Не відкрили бота",          [c for c in cs if c.get("meals") and not c.get("telegram_id")]),
+        ("🟡 Термін ≤ 7 днів",           [c for c in cs if (_days_left(c) is not None and 0 <= _days_left(c) <= EXPIRY_WARN_DAYS)]),
+        ("⛔ Доступ закрито",            [c for c in cs if not _access_status(c)[0]]),
+        ("⚠️ Помилки в плані",           [c for c in cs if _plan_issues(c)]),
+    ]
+    lines, rows, shown = ["🔔 <b>Потребують уваги</b>"], [], set()
+    for title, group in groups:
+        if not group:
+            continue
+        lines.append(f"\n{title}: <b>{len(group)}</b>")
+        for c in group:
+            if c["slug"] in shown or len(rows) >= 40:
+                continue
+            shown.add(c["slug"])
+            rows.append([InlineKeyboardButton(_btn_label(c), callback_data=f"c:card:{c['slug']}")])
+    if len(lines) == 1:
+        lines.append("\nУсе добре — нічого не треба робити ✅")
+    return "\n".join(lines), InlineKeyboardMarkup(rows) if rows else None
+
+def _new_ration_view() -> tuple[str, InlineKeyboardMarkup]:
+    waiting = [c for c in sorted(_all_clients(), key=_sort_key) if not c.get("meals")]
+    rows = [[InlineKeyboardButton(f"⚪ {_display(c)}", callback_data=f"c:ration:{c['slug']}")] for c in waiting[:30]]
+    rows.append([InlineKeyboardButton("🆕 Клієнт ще не в боті", callback_data="new:name")])
+    text = (
+        "➕ <b>Новий раціон</b>\n\n"
+        + (f"Чекають на план ({len(waiting)}) — вони вже відкрили бота:\n" if waiting else "Усі клієнти в боті вже мають план.\n")
+        + "\n<i>Щоб оновити раціон комусь іншому — напиши ім'я клієнта і натисни «📋 Оновити раціон».</i>"
+    )
+    return text, InlineKeyboardMarkup(rows)
+
+RATION_HELP = (
+    "Встав текст раціону. Якщо він довгий — надсилай частинами, потім натисни <b>✅ Зберегти</b>.\n\n"
+    "<b>Формат:</b>\n"
+    "<code>СНІДАНОК\n---\nВаріант 1: Назва\nінгредієнт 1\nінгредієнт 2\n"
+    "Разом: 550 ккал | 45Б / 18Ж / 53В\n---\nВаріант 2: ...\n\n"
+    "ОБІД №1\n---\n...\n\n"
+    "ПІДСУМОК:\nКалорії: 2400 ккал | Б: 188 г | Ж: 80 г | В: 227 г</code>"
+)
+
+def _set_await(ctx, kind: str, slug: str | None = None, **extra):
+    ctx.user_data.pop("vg_state", None)
+    ctx.user_data["await"] = {"kind": kind, "slug": slug, **extra}
+
+def _clear_await(ctx):
+    ctx.user_data.pop("await", None)
+    ctx.user_data.pop("vg_state", None)
+
+def _new_slug() -> str:
+    """Унікальний ID для клієнта, створеного вручну (ім'я може бути кирилицею)."""
+    existing = {c["slug"] for c in _all_clients()}
+    while True:
+        slug = "c" + base64.b32encode(os.urandom(5)).decode().lower().rstrip("=")
+        if slug not in existing:
+            return slug
+
+def _apply_ration(client: dict, result: dict):
+    """Записує розпізнаний раціон у клієнта: варіанти, прийоми, КБЖВ, фото/рецепти з бази."""
+    global_db = _load_variants()
+    by_name = {gv["name"].strip().lower(): gv for lst in global_db.values() for gv in lst}
+    photos_by_mt = {k: [gv.get("photo") for gv in lst] for k, lst in global_db.items()}
+    for mt_key, var_list in result["variants"].items():
+        position_photos = photos_by_mt.get(mt_key.split("_")[0], [])
+        for i, v in enumerate(var_list):
+            gv = by_name.get(v["name"].strip().lower())
+            if gv:
+                for f in ("steps", "note", "photo"):
+                    if gv.get(f):
+                        v[f] = gv[f]
+            if not v.get("photo") and i < len(position_photos) and position_photos[i]:
+                v["photo"] = position_photos[i]
+    old_times = {m["name"].lower(): m.get("time", "") for m in client.get("meals", [])}
+    n = len(result["meals_order"])
+    meals = []
+    for i, mo in enumerate(result["meals_order"]):
+        time = old_times.get(mo["label"].lower()) or (
+            MEAL_DEFAULTS[n][i][1] if n in MEAL_DEFAULTS and i < len(MEAL_DEFAULTS[n]) else "")
+        meals.append({"name": mo["label"], "time": time,
+                      "kcal": mo["kcal"], "p": mo["p"], "f": mo["f"], "c": mo["c"]})
+    client["variants"] = result["variants"]
+    client["meals"] = meals
+    client["daily"] = result["daily"] or {
+        "kcal": sum(m["kcal"] for m in meals), "protein": sum(m["p"] for m in meals),
+        "fat": sum(m["f"] for m in meals), "carbs": sum(m["c"] for m in meals),
+    }
+
+async def _reply(update: Update, text: str, kb=None):
+    """Відповідь: редагує повідомлення для кнопок, нове повідомлення для тексту."""
+    q = update.callback_query
+    if q:
+        try:
+            await q.edit_message_text(text, parse_mode="HTML", reply_markup=kb, disable_web_page_preview=True)
+            return
+        except Exception as e:
+            if "not modified" in str(e).lower():
+                return
+    msg = update.effective_message
+    await msg.reply_text(text, parse_mode="HTML", reply_markup=kb, disable_web_page_preview=True)
+
+async def _show_card(update: Update, client: dict, note: str = ""):
+    text = (note + "\n\n" if note else "") + _card_text(client)
+    await _reply(update, text, _card_kb(client))
+
+async def _show_home(update: Update, ctx):
+    _clear_await(ctx)
+    await update.effective_message.reply_text(_home_text(), parse_mode="HTML", reply_markup=ADMIN_KB)
+
+async def admin_menu_button(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """Кнопки головного меню (під полем вводу)."""
     if not _is_owner(update):
         return
-    if not ctx.args or len(ctx.args) < 2:
-        await update.message.reply_text(
-            "Формат: <code>/setid slug telegram_id</code>", parse_mode="HTML"
-        )
-        return
-    slug = ctx.args[0].lstrip("@")
-    try:
-        tg_id = int(ctx.args[1])
-    except ValueError:
-        await update.message.reply_text("❌ telegram_id має бути числом.")
-        return
-
-    db = _load_db()
-    found = None
-    for c in db["clients"]:
-        if c["slug"].lstrip("@") == slug:
-            c["telegram_id"] = tg_id
-            found = c
-            break
-    if not found:
-        await update.message.reply_text(f"❌ Клієнта <code>{slug}</code> не знайдено.", parse_mode="HTML")
-        return
-    _save_db(db)
-
-    try:
-        await _send_plan(ctx.bot, found)
-        await update.message.reply_text(
-            f"✅ ID прив'язано. План надіслано <b>{_display(found)}</b>.", parse_mode="HTML"
-        )
-    except Exception as e:
-        await update.message.reply_text(f"✅ ID прив'язано, але не вдалося надіслати: {e}", parse_mode="HTML")
-
-# ── /clients ──────────────────────────────────────────────────────────────────
+    _clear_await(ctx)
+    t = update.message.text
+    if t == BTN_CLIENTS:
+        text, kb = _list_view("all", 0)
+    elif t == BTN_NEW:
+        text, kb = _new_ration_view()
+    elif t == BTN_ATTN:
+        text, kb = _attention_view()
+    else:
+        return await cmd_variants_menu(update, ctx)
+    await update.message.reply_text(text, parse_mode="HTML", reply_markup=kb)
 
 async def cmd_clients(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not _is_owner(update):
         return
-    clients = _all_clients()
-    if not clients:
-        await update.message.reply_text("Клієнтів ще немає.")
-        return
-    rows = []
-    for c in clients:
-        rows.append([
-            InlineKeyboardButton(f"👤 {_display(c)}", callback_data=f"view:{c['slug']}"),
-            InlineKeyboardButton("✏️", callback_data=f"editclient:{c['slug']}"),
-            InlineKeyboardButton("📤", callback_data=f"send:{c['slug']}"),
-        ])
-    await update.message.reply_text(
-        f"👥 <b>Клієнти ({len(clients)}):</b>",
-        parse_mode="HTML",
-        reply_markup=InlineKeyboardMarkup(rows),
-    )
+    _clear_await(ctx)
+    text, kb = _list_view("all", 0)
+    await update.message.reply_text(text, parse_mode="HTML", reply_markup=kb)
 
-# ── /send ─────────────────────────────────────────────────────────────────────
-
-async def cmd_send(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+async def cmd_cancel(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not _is_owner(update):
         return
-    clients = _all_clients()
-    if not clients:
-        await update.message.reply_text("Немає клієнтів.")
-        return
-    rows = [[InlineKeyboardButton(_display(c), callback_data=f"send:{c['slug']}")] for c in clients]
-    await update.message.reply_text("📤 Кому надіслати план?", reply_markup=InlineKeyboardMarkup(rows))
+    _clear_await(ctx)
+    await update.message.reply_text("Скасовано.", reply_markup=ADMIN_KB)
 
-# ── /edit ─────────────────────────────────────────────────────────────────────
+async def admin_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE, data: str) -> bool:
+    """Нові кнопки меню тренера. Повертає True, якщо кнопку оброблено."""
+    if data == "noop":
+        return True
+    if data == "attn":
+        text, kb = _attention_view()
+        await _reply(update, text, kb)
+        return True
+    if data.startswith("cl:"):
+        _clear_await(ctx)
+        _, flt, page = data.split(":", 2)
+        text, kb = _list_view(flt if flt in FILTERS else "all", int(page))
+        await _reply(update, text, kb)
+        return True
+    if data == "new:name":
+        _set_await(ctx, "newname")
+        await _reply(update, "🆕 <b>Новий клієнт</b>\n\nЯк звати клієнта? (як ти його бачитимеш у списку)")
+        return True
+    if data in ("r:save", "r:cancel"):
+        aw = ctx.user_data.get("await") or {}
+        if data == "r:cancel" or aw.get("kind") != "ration":
+            _clear_await(ctx)
+            await _reply(update, "Скасовано.")
+            return True
+        await _save_ration(update, ctx)
+        return True
+    if not data.startswith("c:"):
+        return False
 
-async def cmd_edit(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    if not _is_owner(update):
+    _, action, slug = data.split(":", 2)
+    client = _get_client_by_slug(slug)
+    if not client:
+        await _reply(update, "Клієнта не знайдено (можливо, видалений).")
+        return True
+    name = html.escape(_display(client))
+
+    if action == "card":
+        _clear_await(ctx)
+        await _show_card(update, client)
+    elif action == "ration":
+        _set_await(ctx, "ration", slug, buf="")
+        await _reply(update, f"📋 <b>Раціон для {name}</b>\n\n" + RATION_HELP,
+                     InlineKeyboardMarkup([[InlineKeyboardButton("❌ Скасувати", callback_data="r:cancel")]]))
+    elif action == "kbzhv":
+        d = client.get("daily") or {}
+        _set_await(ctx, "kbzhv", slug)
+        await _reply(update, f"📊 <b>{name}</b> — зараз: <code>{d.get('kcal', 0)} {d.get('protein', 0)} {d.get('fat', 0)} {d.get('carbs', 0)}</code>\n\n"
+                             "Надішли нові: <code>ккал білок жир вуглеводи</code>",
+                     InlineKeyboardMarkup([[InlineKeyboardButton("← Назад", callback_data=f"c:card:{slug}")]]))
+    elif action == "steps":
+        _set_await(ctx, "steps", slug)
+        await _reply(update, f"👟 <b>{name}</b> — зараз: <b>{client.get('steps', 10000)}</b> кроків.\n\nНадішли нову кількість:",
+                     InlineKeyboardMarkup([
+                         [InlineKeyboardButton(str(n), callback_data=f"c:steps{n}:{slug}") for n in (7000, 8000, 10000, 12000)],
+                         [InlineKeyboardButton("← Назад", callback_data=f"c:card:{slug}")]]))
+    elif action.startswith("steps") and action[5:].isdigit():
+        client["steps"] = int(action[5:])
+        _save_client(client)
+        await _show_card(update, client, f"✅ Кроки: {client['steps']}")
+    elif action == "meals":
+        _clear_await(ctx)
+        rows = [[InlineKeyboardButton(f"{m['name']} · {m['kcal']} ккал", callback_data=f"c:meal{i}:{slug}")]
+                for i, m in enumerate(client.get("meals", []))]
+        rows.append([InlineKeyboardButton("← Назад", callback_data=f"c:card:{slug}")])
+        await _reply(update, f"🍽 <b>{name}</b> — який прийом змінити?", InlineKeyboardMarkup(rows))
+    elif action.startswith("meal") and action[4:].isdigit():
+        i = int(action[4:])
+        meals = client.get("meals", [])
+        if i >= len(meals):
+            await _show_card(update, client)
+            return True
+        m = meals[i]
+        _set_await(ctx, "meal", slug, idx=i)
+        await _reply(update, f"🍽 <b>{html.escape(m['name'])}</b> — зараз: <code>{m['kcal']} {m['p']} {m['f']} {m['c']}</code> · час: {m.get('time') or '—'}\n\n"
+                             "Надішли: <code>ккал білок жир вуглеводи</code>\n"
+                             "або з назвою: <code>Сніданок | 715 40 20 94</code>\n"
+                             "або час: <code>час 08:00-09:00</code>",
+                     InlineKeyboardMarkup([[InlineKeyboardButton("← Назад", callback_data=f"c:meals:{slug}")]]))
+    elif action in ("exp1", "exp3"):
+        months = 1 if action == "exp1" else 3
+        base = date.today()
+        dl = _days_left(client)
+        if dl is not None and dl > 0:
+            base = date.fromisoformat(client["expires_at"])  # продовжуємо від поточної дати закінчення
+        client["expires_at"] = (base + timedelta(days=30 * months)).isoformat()
+        client["active"] = True
+        _save_client(client)
+        await _show_card(update, client, f"✅ Доступ до {client['expires_at']}")
+    elif action == "expnone":
+        client["expires_at"] = None
+        client["active"] = True
+        _save_client(client)
+        await _show_card(update, client, "✅ Доступ без терміну")
+    elif action == "expdate":
+        _set_await(ctx, "expdate", slug)
+        sample = (date.today() + timedelta(days=60)).strftime("%d.%m.%Y")
+        await _reply(update, f"📅 <b>{name}</b> — до якої дати відкрити доступ?\n\nНапиши дату, наприклад <code>{sample}</code>",
+                     InlineKeyboardMarkup([[InlineKeyboardButton("← Назад", callback_data=f"c:card:{slug}")]]))
+    elif action == "toggle":
+        has_access, _ = _access_status(client)
+        if has_access:
+            client["active"] = False
+        else:
+            client["active"] = True
+            dl = _days_left(client)
+            if dl is not None and dl < 0:
+                client["expires_at"] = None  # термін минув — відкриваємо без терміну, далі можна поставити +1 міс
+        _save_client(client)
+        await _show_card(update, client, "⏸ Доступ закрито" if has_access else "▶️ Доступ відкрито")
+    elif action == "notify":
+        try:
+            ok = await _send_plan(ctx.bot, client)
+            note = "✅ Клієнту надіслано повідомлення з кнопкою плану" if ok else "⚠️ У клієнта немає Telegram ID"
+        except Exception as e:
+            note = f"⚠️ Не вдалося надіслати: {html.escape(str(e))}"
+        await _show_card(update, client, note)
+    elif action == "invite":
+        invite = _build_invite_link(slug.lstrip("@"))
+        await _reply(update, f"🔗 <b>{name}</b> — перешли клієнту це посилання. Коли він відкриє бота, план підключиться сам:\n\n<code>{invite}</code>",
+                     InlineKeyboardMarkup([[InlineKeyboardButton("← Назад", callback_data=f"c:card:{slug}")]]))
+    elif action == "rename":
+        _set_await(ctx, "rename", slug)
+        await _reply(update, f"✏️ Нове ім'я для <b>{name}</b>:",
+                     InlineKeyboardMarkup([[InlineKeyboardButton("← Назад", callback_data=f"c:card:{slug}")]]))
+    elif action == "setid":
+        _set_await(ctx, "setid", slug)
+        await _reply(update, f"🆔 <b>{name}</b> — надішли Telegram ID клієнта (число).\n"
+                             "<i>Зазвичай не потрібно: ID підключається сам, коли клієнт відкриває бота за запрошенням.</i>",
+                     InlineKeyboardMarkup([[InlineKeyboardButton("← Назад", callback_data=f"c:card:{slug}")]]))
+    elif action == "del":
+        await _reply(update, f"🗑 Видалити <b>{name}</b> разом з планом?\n\nЦе не можна скасувати.",
+                     InlineKeyboardMarkup([[
+                         InlineKeyboardButton("✅ Так, видалити", callback_data=f"c:delok:{slug}"),
+                         InlineKeyboardButton("← Ні", callback_data=f"c:card:{slug}")]]))
+    elif action == "delok":
+        db = _load_db()
+        db["clients"] = [c for c in db["clients"] if c["slug"] != slug]
+        _save_db(db)
+        text, kb = _list_view("all", 0)
+        await _reply(update, f"🗑 {name} видалено.\n\n" + text, kb)
+    else:
+        return False
+    return True
+
+def _parse_date(text: str) -> date | None:
+    for fmt in ("%d.%m.%Y", "%Y-%m-%d", "%d.%m.%y", "%d/%m/%Y"):
+        try:
+            return datetime.strptime(text.strip(), fmt).date()
+        except ValueError:
+            continue
+    return None
+
+async def _save_ration(update: Update, ctx):
+    aw = ctx.user_data.get("await") or {}
+    buf = aw.get("buf", "")
+    if not buf.strip():
+        await _reply(update, "⚠️ Спершу надішли текст раціону.")
         return
-    clients = _all_clients()
-    if not clients:
-        await update.message.reply_text("Немає клієнтів.")
+    result = _parse_variants_text(buf)
+    if not result:
+        await _reply(update, "❌ Не вдалося розпізнати раціон. Перевір формат і надішли ще раз (текст, який ти вже надіслав, я очистив).\n\n" + RATION_HELP,
+                     InlineKeyboardMarkup([[InlineKeyboardButton("❌ Скасувати", callback_data="r:cancel")]]))
+        aw["buf"] = ""
         return
-    rows = [[InlineKeyboardButton(_display(c), callback_data=f"editclient:{c['slug']}")] for c in clients]
-    await update.message.reply_text("✏️ Кого редагувати?", reply_markup=InlineKeyboardMarkup(rows))
+    slug = aw.get("slug")
+    if slug:
+        client = _get_client_by_slug(slug)
+        if not client:
+            _clear_await(ctx)
+            await _reply(update, "Клієнта не знайдено.")
+            return
+    else:
+        client = {"slug": _new_slug(), "name": aw.get("name", "клієнт"), "display_name": aw.get("name", "клієнт"),
+                  "telegram_id": None, "steps": 10000, "lang": "uk", "created_at": date.today().isoformat()}
+    _apply_ration(client, result)
+    _save_client(client)
+    _clear_await(ctx)
+    total = sum(len(v) for v in result["variants"].values())
+    note = f"✅ Раціон збережено: {len(client['meals'])} прийоми, {total} страв."
+    if not client.get("telegram_id"):
+        note += f"\n\n🔗 Перешли клієнту посилання — план підключиться, щойно він відкриє бота:\n<code>{_build_invite_link(client['slug'])}</code>"
+    else:
+        note += "\nКлієнт уже бачить новий план. Натисни «🔔 Повідомити», щоб він отримав сповіщення."
+    await _show_card(update, client, note)
+
+async def admin_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> bool:
+    """Обробка тексту тренера для нових сценаріїв. True — оброблено."""
+    aw = ctx.user_data.get("await")
+    text = update.message.text.strip()
+    if not aw:
+        if ctx.user_data.get("vg_state"):
+            return False  # старі сценарії бази страв
+        return await _search(update, text)
+    kind = aw["kind"]
+
+    if kind == "newname":
+        _set_await(ctx, "ration", None, buf="", name=text[:60])
+        await update.message.reply_text(f"📋 <b>Раціон для {html.escape(text[:60])}</b>\n\n" + RATION_HELP, parse_mode="HTML",
+                                        reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("❌ Скасувати", callback_data="r:cancel")]]))
+        return True
+    if kind == "ration":
+        if text.upper() == "ГОТОВО":
+            await _save_ration(update, ctx)
+            return True
+        aw["buf"] = (aw.get("buf", "") + "\n" + text).strip()
+        parts = aw.get("parts", 0) + 1
+        aw["parts"] = parts
+        await update.message.reply_text(
+            f"📥 Частину {parts} отримано. Надішли наступну або збережи.",
+            reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("✅ Зберегти", callback_data="r:save"),
+                                                InlineKeyboardButton("❌ Скасувати", callback_data="r:cancel")]]))
+        return True
+
+    client = _get_client_by_slug(aw.get("slug") or "")
+    if not client:
+        _clear_await(ctx)
+        await update.message.reply_text("Клієнта не знайдено.")
+        return True
+    back = InlineKeyboardMarkup([[InlineKeyboardButton("← Картка", callback_data=f"c:card:{client['slug']}")]])
+
+    if kind == "kbzhv":
+        try:
+            kcal, p, f, c = map(int, text.replace(",", " ").split())
+        except ValueError:
+            await update.message.reply_text("Формат: <code>2160 181 75 191</code>", parse_mode="HTML", reply_markup=back)
+            return True
+        client["daily"] = {"kcal": kcal, "protein": p, "fat": f, "carbs": c}
+        note = f"✅ КБЖВ: {kcal} ккал · Б{p} Ж{f} В{c}"
+        if abs(p * 4 + f * 9 + c * 4 - kcal) > 60:
+            note += f"\n⚠️ З цих БЖВ виходить {p * 4 + f * 9 + c * 4} ккал"
+    elif kind == "steps":
+        if not text.replace(" ", "").isdigit():
+            await update.message.reply_text("Надішли число, наприклад <code>10000</code>", parse_mode="HTML", reply_markup=back)
+            return True
+        client["steps"] = int(text.replace(" ", ""))
+        note = f"✅ Кроки: {client['steps']}"
+    elif kind == "meal":
+        m = client["meals"][aw["idx"]]
+        if text.lower().startswith("час"):
+            m["time"] = text[3:].strip()
+            note = f"✅ {m['name']}: час {m['time']}"
+        else:
+            name_part, nums = (text.split("|", 1) + [""])[:2] if "|" in text else (None, text)
+            try:
+                kcal, p, f, c = map(int, nums.replace(",", " ").split())
+            except ValueError:
+                await update.message.reply_text("Формат: <code>715 40 20 94</code> або <code>Сніданок | 715 40 20 94</code>",
+                                                parse_mode="HTML", reply_markup=back)
+                return True
+            m.update({"kcal": kcal, "p": p, "f": f, "c": c})
+            if name_part and name_part.strip():
+                m["name"] = name_part.strip()
+            note = f"✅ {m['name']}: {kcal} ккал · Б{p} Ж{f} В{c}"
+    elif kind == "expdate":
+        d = _parse_date(text)
+        if not d:
+            await update.message.reply_text("Формат дати: <code>31.12.2026</code>", parse_mode="HTML", reply_markup=back)
+            return True
+        client["expires_at"] = d.isoformat()
+        client["active"] = True
+        note = f"✅ Доступ до {d.strftime('%d.%m.%Y')}"
+    elif kind == "rename":
+        client["display_name"] = text[:60]
+        note = "✅ Ім'я змінено"
+    elif kind == "setid":
+        if not text.isdigit():
+            await update.message.reply_text("Telegram ID — це число.", reply_markup=back)
+            return True
+        other = _get_client_by_tg_id(int(text))
+        if other and other["slug"] != client["slug"]:
+            await update.message.reply_text(f"⚠️ Цей ID уже в клієнта {html.escape(_display(other))}.", parse_mode="HTML", reply_markup=back)
+            return True
+        client["telegram_id"] = int(text)
+        note = "✅ Telegram ID прив'язано"
+    else:
+        _clear_await(ctx)
+        return False
+
+    _save_client(client)
+    _clear_await(ctx)
+    await update.message.reply_text(note + "\n\n" + _card_text(client), parse_mode="HTML", reply_markup=_card_kb(client))
+    return True
+
+async def _search(update: Update, text: str) -> bool:
+    q = text.lstrip("@").casefold()
+    if len(q) < 2:
+        return False
+    found = [c for c in _all_clients()
+             if q in _display(c).lstrip("@").casefold() or q in str(c.get("name", "")).lstrip("@").casefold()
+             or q in c["slug"].casefold()]
+    if len(found) == 1:
+        await update.message.reply_text(_card_text(found[0]), parse_mode="HTML", reply_markup=_card_kb(found[0]))
+    elif found:
+        rows = [[InlineKeyboardButton(_btn_label(c), callback_data=f"c:card:{c['slug']}")]
+                for c in sorted(found, key=_sort_key)[:20]]
+        await update.message.reply_text(f"🔍 Знайдено: {len(found)}", reply_markup=InlineKeyboardMarkup(rows))
+    else:
+        await update.message.reply_text("🔍 Нікого не знайшов. Напиши частину імені або @username.")
+    return True
 
 # ── 🍽 Варіанти страв ─────────────────────────────────────────────────────────
 
@@ -870,193 +1426,10 @@ async def cb_handler(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     await query.answer()
 
-    # ── Перегляд клієнта ──────────────────────────────────────────────────────
-    if data.startswith("view:"):
-        slug   = data[5:]
-        client = _get_client_by_slug(slug)
-        if not client:
-            await query.edit_message_text("Клієнта не знайдено.")
-            return
-        has_access, _ = _access_status(client)
-        toggle_label = "🔴 Відключити" if has_access else "🟢 Включити"
-        kb = InlineKeyboardMarkup([
-            [InlineKeyboardButton("✏️ Редагувати", callback_data=f"editclient:{slug}"),
-             InlineKeyboardButton("📤 Надіслати",  callback_data=f"send:{slug}")],
-            [InlineKeyboardButton("🍽 Варіанти",   callback_data=f"vc:client:{slug}")],
-            [InlineKeyboardButton("📅 Встановити термін", callback_data=f"access:setexp:{slug}"),
-             InlineKeyboardButton("♾ Без терміну",        callback_data=f"access:noexp:{slug}")],
-            [InlineKeyboardButton(toggle_label,            callback_data=f"access:toggle:{slug}"),
-             InlineKeyboardButton("🗑 Видалити",           callback_data=f"access:delete:{slug}")],
-            [InlineKeyboardButton("← Назад",               callback_data="back:clients")],
-        ])
-        await query.edit_message_text(_client_summary(client), parse_mode="HTML", reply_markup=kb)
+    if await admin_callback(update, ctx, data):
+        return
 
-    # ── Надіслати план ────────────────────────────────────────────────────────
-    elif data.startswith("send:"):
-        slug   = data[5:]
-        client = _get_client_by_slug(slug)
-        if not client:
-            await query.edit_message_text("Клієнта не знайдено.")
-            return
-        try:
-            ok = await _send_plan(ctx.bot, client)
-            if ok:
-                await query.edit_message_text(
-                    f"✅ План надіслано <b>{_display(client)}</b>. Кнопка меню оновлена.",
-                    parse_mode="HTML",
-                )
-            else:
-                invite = _build_invite_link(client["slug"].lstrip("@"))
-                await query.edit_message_text(
-                    f"⚠️ Немає Telegram ID для <b>{_display(client)}</b>.\n\n"
-                    f"Надішли клієнту invite:\n<code>{invite}</code>",
-                    parse_mode="HTML",
-                )
-        except Exception as e:
-            invite = _build_invite_link(client["slug"].lstrip("@"))
-            await query.edit_message_text(
-                f"⚠️ Помилка: {e}\n\nInvite:\n<code>{invite}</code>",
-                parse_mode="HTML",
-            )
-
-    # ── Редагувати клієнта ────────────────────────────────────────────────────
-    elif data.startswith("editclient:"):
-        slug   = data[11:]
-        client = _get_client_by_slug(slug)
-        if not client:
-            await query.edit_message_text("Клієнта не знайдено.")
-            return
-        kb = InlineKeyboardMarkup([
-            [InlineKeyboardButton("📊 КБЖВ",            callback_data=f"ef:{slug}:daily")],
-            [InlineKeyboardButton("🍽 Порції прийомів",  callback_data=f"ef:{slug}:meals")],
-            [InlineKeyboardButton("🏷 Назви страв",      callback_data=f"ef:{slug}:varnames")],
-            [InlineKeyboardButton("👟 Кроки",             callback_data=f"ef:{slug}:steps")],
-            [InlineKeyboardButton("← Назад",              callback_data=f"view:{slug}")],
-        ])
-        await query.edit_message_text(
-            _client_summary(client) + "\n\n<i>Що змінюємо?</i>",
-            parse_mode="HTML", reply_markup=kb,
-        )
-
-    elif data.startswith("ef:"):
-        _, slug, field = data.split(":", 2)
-        client = _get_client_by_slug(slug)
-        if not client:
-            await query.edit_message_text("Клієнта не знайдено.")
-            return
-        ctx.user_data["edit_slug"]  = slug
-        ctx.user_data["edit_field"] = field
-
-        if field == "daily":
-            d = client["daily"]
-            await query.edit_message_text(
-                f"Поточне КБЖВ: <code>{d['kcal']} {d['protein']} {d['fat']} {d['carbs']}</code>\n\n"
-                "Введи нові значення:\n<code>ккал білок жир вуглеводи</code>",
-                parse_mode="HTML",
-            )
-        elif field == "steps":
-            await query.edit_message_text(
-                f"Поточні кроки: <b>{client.get('steps', 7000)}</b>\n\nВведи нову кількість:",
-                parse_mode="HTML",
-            )
-        elif field == "meals":
-            lines = []
-            for i, m in enumerate(client.get("meals", []), 1):
-                lines.append(f"{i}. <b>{m['name']}</b> — {m['kcal']} ккал | Б{m['p']} Ж{m['f']} В{m['c']}")
-            ctx.user_data["edit_field"] = "meal_select"
-            await query.edit_message_text(
-                "\n".join(lines) + "\n\nВведи <b>номер прийому</b>:",
-                parse_mode="HTML",
-            )
-
-    # ── Керування доступом ────────────────────────────────────────────────────
-    elif data.startswith("access:"):
-        _, action, slug = data.split(":", 2)
-        client = _get_client_by_slug(slug)
-        if not client:
-            await query.edit_message_text("Клієнта не знайдено.")
-            return
-
-        if action == "toggle":
-            client["active"] = not client.get("active", True)
-            _save_client(client, push=True)
-            status = "включено ✅" if client["active"] else "відключено 🔴"
-            await query.answer(f"Доступ {status}", show_alert=True)
-            # оновити view
-            has_access, _ = _access_status(client)
-            toggle_label = "🔴 Відключити" if has_access else "🟢 Включити"
-            kb = InlineKeyboardMarkup([
-                [InlineKeyboardButton("✏️ Редагувати", callback_data=f"editclient:{slug}"),
-                 InlineKeyboardButton("📤 Надіслати",  callback_data=f"send:{slug}")],
-                [InlineKeyboardButton("🍽 Варіанти",   callback_data=f"vc:client:{slug}")],
-                [InlineKeyboardButton("📅 Встановити термін", callback_data=f"access:setexp:{slug}"),
-                 InlineKeyboardButton("♾ Без терміну",        callback_data=f"access:noexp:{slug}")],
-                [InlineKeyboardButton(toggle_label,            callback_data=f"access:toggle:{slug}"),
-                 InlineKeyboardButton("🗑 Видалити",           callback_data=f"access:delete:{slug}")],
-                [InlineKeyboardButton("← Назад",               callback_data="back:clients")],
-            ])
-            await query.edit_message_text(_client_summary(client), parse_mode="HTML", reply_markup=kb)
-
-        elif action == "noexp":
-            client["expires_at"] = None
-            _save_client(client, push=True)
-            await query.answer("Термін знятий ♾", show_alert=False)
-            has_access, _ = _access_status(client)
-            toggle_label = "🔴 Відключити" if has_access else "🟢 Включити"
-            kb = InlineKeyboardMarkup([
-                [InlineKeyboardButton("✏️ Редагувати", callback_data=f"editclient:{slug}"),
-                 InlineKeyboardButton("📤 Надіслати",  callback_data=f"send:{slug}")],
-                [InlineKeyboardButton("🍽 Варіанти",   callback_data=f"vc:client:{slug}")],
-                [InlineKeyboardButton("📅 Встановити термін", callback_data=f"access:setexp:{slug}"),
-                 InlineKeyboardButton("♾ Без терміну",        callback_data=f"access:noexp:{slug}")],
-                [InlineKeyboardButton(toggle_label,            callback_data=f"access:toggle:{slug}"),
-                 InlineKeyboardButton("🗑 Видалити",           callback_data=f"access:delete:{slug}")],
-                [InlineKeyboardButton("← Назад",               callback_data="back:clients")],
-            ])
-            await query.edit_message_text(_client_summary(client), parse_mode="HTML", reply_markup=kb)
-
-        elif action == "setexp":
-            ctx.user_data["edit_slug"]  = slug
-            ctx.user_data["edit_field"] = "expires_at"
-            exp = client.get("expires_at")
-            suggest_3m = (date.today() + timedelta(days=90)).isoformat()
-            await query.edit_message_text(
-                f"Поточний термін: <b>{exp or 'без терміну'}</b>\n\n"
-                f"Введи дату закінчення у форматі <code>РРРР-ММ-ДД</code>\n"
-                f"Наприклад: <code>{suggest_3m}</code> (3 місяці)",
-                parse_mode="HTML",
-            )
-
-        elif action == "delete":
-            ctx.user_data["delete_confirm"] = slug
-            ctx.user_data.pop("vg_state", None)
-            await query.edit_message_text(
-                f"⚠️ Видалити <b>{_display(client)}</b> з бази?\n\n"
-                f"Напиши <code>так</code> щоб підтвердити або /cancel для скасування.",
-                parse_mode="HTML",
-            )
-
-    # ── Назад до списку ───────────────────────────────────────────────────────
-    elif data == "back:clients":
-        clients = _all_clients()
-        rows = []
-        for c in clients:
-            rows.append([
-                InlineKeyboardButton(f"👤 {_display(c)}", callback_data=f"view:{c['slug']}"),
-                InlineKeyboardButton("✏️", callback_data=f"editclient:{c['slug']}"),
-                InlineKeyboardButton("📤", callback_data=f"send:{c['slug']}"),
-            ])
-        await query.edit_message_text(
-            f"👥 <b>Клієнти ({len(clients)}):</b>",
-            parse_mode="HTML",
-            reply_markup=InlineKeyboardMarkup(rows),
-        )
-
-    # ══════════════════════════════════════════════════════════════════════════
-    # ГЛОБАЛЬНА БАЗА ВАРІАНТІВ
-    # ══════════════════════════════════════════════════════════════════════════
-
-    elif data == "vg:menu":
+    if data == "vg:menu":
         rows = []
         for mt in MEAL_TYPES:
             count = len(_get_global_variants(mt))
@@ -1226,132 +1599,6 @@ async def cb_handler(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # ВАРІАНТИ ДЛЯ КЛІЄНТА
     # ══════════════════════════════════════════════════════════════════════════
 
-    elif data == "vc:menu":
-        clients = _all_clients()
-        if not clients:
-            await query.edit_message_text("Немає клієнтів.")
-            return
-        rows = [[InlineKeyboardButton(f"👤 {_display(c)}", callback_data=f"vc:client:{c['slug']}")] for c in clients]
-        rows.append([InlineKeyboardButton("← Назад", callback_data="variants:main")])
-        await query.edit_message_text(
-            "👤 <b>Варіанти для клієнта</b>\n\nОбери клієнта:",
-            parse_mode="HTML", reply_markup=InlineKeyboardMarkup(rows),
-        )
-
-    elif data.startswith("vc:client:"):
-        slug   = data[10:]
-        client = _get_client_by_slug(slug)
-        if not client:
-            await query.edit_message_text("Клієнта не знайдено.")
-            return
-        ctx.user_data["vc_slug"]  = slug
-        ctx.user_data["vg_state"] = "vc_text"
-        ctx.user_data.pop("_vc_text_buf", None)
-        await query.edit_message_text(
-            f"👤 <b>{_display(client)}</b>\n\n"
-            f"Вставте текст варіантів. Якщо план не вміщається в одне повідомлення — надсилай частинами, а після останньої напиши <b>ГОТОВО</b>.\n\n"
-            f"<b>Формат:</b>\n"
-            f"<code>СНІДАНОК\n"
-            f"---\n"
-            f"Варіант 1: Назва\n"
-            f"інгредієнт 1\n"
-            f"Разом: 550 ккал | 45Б / 18Ж / 53В\n"
-            f"---\n"
-            f"Варіант 2: Назва\n"
-            f"...\n\n"
-            f"ОБІД №1\n"
-            f"---\n"
-            f"...</code>",
-            parse_mode="HTML",
-        )
-
-    elif data == "vc:done":
-        buf = ctx.user_data.get("_vc_text_buf", "")
-        if not buf:
-            await query.edit_message_text(
-                "⚠️ Сесія закінчилась або текст не знайдено. Почни знову — обери клієнта і надішли план.",
-                reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("← Назад", callback_data="vc:menu")]]),
-            )
-            return
-        # Імітуємо надсилання "ГОТОВО" через підміну тексту
-        update.message = type("FakeMsg", (), {
-            "text": "ГОТОВО",
-            "reply_text": query.message.reply_text,
-        })()
-        # Викликаємо handle_text напряму з підміненим текстом
-        slug = ctx.user_data.get("vc_slug")
-        combined = buf
-        ctx.user_data.pop("_vc_text_buf", None)
-        from telegram import Message
-        # Парсимо і зберігаємо напряму
-        result = _parse_variants_text(combined)
-        if not result:
-            await query.edit_message_text("❌ Не вдалося розпізнати варіанти. Перевір формат.")
-            ctx.user_data["_vc_text_buf"] = combined
-            return
-        client = _get_client_by_slug(slug)
-        if not client:
-            await query.edit_message_text("Клієнта не знайдено.")
-            return
-        global_db = _load_variants()
-        global_by_name = {}
-        for mt_list in global_db.values():
-            for gv in mt_list:
-                global_by_name[gv["name"].strip().lower()] = gv
-        global_photos_by_mt: dict[str, list[str]] = {}
-        for mt_key_g, mt_list in global_db.items():
-            global_photos_by_mt[mt_key_g] = [gv.get("photo") for gv in mt_list]
-        for mt_key, var_list in result["variants"].items():
-            base_mt = mt_key.split("_")[0]
-            position_photos = global_photos_by_mt.get(base_mt, [])
-            for i, v in enumerate(var_list):
-                gv = global_by_name.get(v["name"].strip().lower())
-                if gv:
-                    if gv.get("steps"): v["steps"] = gv["steps"]
-                    if gv.get("note"):  v["note"]  = gv["note"]
-                    if gv.get("photo"): v["photo"]  = gv["photo"]
-                if not v.get("photo") and i < len(position_photos) and position_photos[i]:
-                    v["photo"] = position_photos[i]
-        rv = result["variants"]
-        if "обід №1" in rv and rv["обід №1"]:
-            rv["обід №2"] = rv["обід №1"]
-        client["variants"] = result["variants"]
-        new_meals = []
-        for i, mo in enumerate(result["meals_order"]):
-            n = len(result["meals_order"])
-            time = MEAL_DEFAULTS[n][i][1] if n in MEAL_DEFAULTS and i < len(MEAL_DEFAULTS[n]) else ""
-            new_meals.append({
-                "name": mo["label"], "time": time,
-                "kcal": mo["kcal"], "p": mo["p"], "f": mo["f"], "c": mo["c"],
-            })
-        client["meals"] = new_meals
-        if result["daily"]:
-            client["daily"] = result["daily"]
-        _save_client(client, push=True)
-        ctx.user_data.pop("vg_state", None)
-        total = sum(len(v) for v in result["variants"].values())
-        meals_list = ", ".join(f"{mo['label']} ({len(result['variants'].get(mo['key'], []))})" for mo in result["meals_order"])
-        daily_info = ""
-        if result["daily"]:
-            d = result["daily"]
-            daily_info = f"\n📊 КБЖВ оновлено: {d['kcal']} ккал | Б{d['protein']} Ж{d['fat']} В{d['carbs']}г"
-        await query.edit_message_text(
-            f"✅ Збережено <b>{total}</b> варіантів для <b>{_display(client)}</b>:\n"
-            f"{meals_list}{daily_info}\n\n"
-            f"Надіслати оновлений план клієнту?",
-            parse_mode="HTML",
-            reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton("📤 Надіслати план", callback_data=f"send:{slug}"),
-                InlineKeyboardButton("⏭ Пізніше",        callback_data=f"view:{slug}"),
-            ]]),
-        )
-
-    elif data == "vc:cancel":
-        ctx.user_data.pop("_vc_text_buf", None)
-        ctx.user_data.pop("vg_state", None)
-        ctx.user_data.pop("vc_slug", None)
-        await query.edit_message_text("❌ Скасовано.")
-
     elif data == "variants:main":
         await cmd_variants_menu(update, ctx)
 
@@ -1376,13 +1623,10 @@ async def handle_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not _is_owner(update):
         return
 
-    text  = update.message.text.strip()
-
-    # Перевірка видалення — найвищий пріоритет
-    if ctx.user_data.get("delete_confirm"):
-        await _handle_edit_input(update, ctx)
+    if await admin_text(update, ctx):
         return
 
+    text  = update.message.text.strip()
     state = ctx.user_data.get("vg_state")
 
     # ── Додавання варіанту до глобальної бази ────────────────────────────────
@@ -1484,131 +1728,6 @@ async def handle_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             ]]),
         )
 
-    # ── Варіанти для клієнта ──────────────────────────────────────────────────
-    elif state == "vc_text":
-        slug   = ctx.user_data.get("vc_slug")
-        client = _get_client_by_slug(slug)
-        if not client:
-            await update.message.reply_text("Клієнта не знайдено.")
-            ctx.user_data.pop("vg_state", None)
-            return
-        # Накопичуємо частини — парсимо тільки коли надіслано "ГОТОВО"
-        prev = ctx.user_data.get("_vc_text_buf", "")
-        if text.strip().upper() == "ГОТОВО":
-            if not prev:
-                await update.message.reply_text("⚠️ Спочатку надішли текст плану, потім ГОТОВО.")
-                return
-            combined = prev
-            ctx.user_data.pop("_vc_text_buf", None)
-        else:
-            combined = (prev + "\n" + text).strip() if prev else text
-            ctx.user_data["_vc_text_buf"] = combined
-            await update.message.reply_text(
-                "⏳ Отримав частину. Надішли наступну або натисни кнопку нижче щоб зберегти.",
-                parse_mode="HTML",
-                reply_markup=InlineKeyboardMarkup([[
-                    InlineKeyboardButton("✅ Готово", callback_data="vc:done"),
-                    InlineKeyboardButton("❌ Скасувати", callback_data="vc:cancel"),
-                ]]),
-            )
-            return
-        result = _parse_variants_text(combined)
-        if not result:
-            await update.message.reply_text(
-                "❌ Не вдалося розпізнати варіанти.\n\nПеревір формат.",
-                parse_mode="HTML",
-            )
-            return
-        text = combined
-
-        # Підтягуємо steps/note/photo з глобальної бази по назві варіанту,
-        # якщо не знайдено по назві — беремо фото по позиції варіанту
-        global_db = _load_variants()
-        global_by_name = {}
-        for mt_list in global_db.values():
-            for gv in mt_list:
-                global_by_name[gv["name"].strip().lower()] = gv
-
-        # Маппінг normalized meal key -> список фото по позиції з глобальної бази
-        global_photos_by_mt: dict[str, list[str]] = {}
-        for mt_key_g, mt_list in global_db.items():
-            global_photos_by_mt[mt_key_g] = [gv.get("photo") for gv in mt_list]
-
-        for mt_key, var_list in result["variants"].items():
-            # base key для пошуку фото (обід_2 -> обід)
-            base_mt = mt_key.split("_")[0]
-            position_photos = global_photos_by_mt.get(base_mt, [])
-            for i, v in enumerate(var_list):
-                gv = global_by_name.get(v["name"].strip().lower())
-                if gv:
-                    if gv.get("steps"): v["steps"] = gv["steps"]
-                    if gv.get("note"):  v["note"]  = gv["note"]
-                    if gv.get("photo"): v["photo"]  = gv["photo"]
-                # якщо фото не знайдено по назві — беремо по позиції
-                if not v.get("photo") and i < len(position_photos) and position_photos[i]:
-                    v["photo"] = position_photos[i]
-
-        # Обід №2 завжди = копія Обід №1
-        v = result["variants"]
-        if "обід №1" in v and v["обід №1"]:
-            v["обід №2"] = v["обід №1"]
-        client["variants"] = v
-
-        # Оновлюємо meals згідно з порядком прийомів з тексту
-        meal_defs = MEAL_DEFAULTS.get(len(result["meals_order"]), {})
-        new_meals = []
-        for mo in result["meals_order"]:
-            # Час беремо зі старих meals якщо є збіг по назві, або з MEAL_DEFAULTS
-            old_meal = next(
-                (m for m in client.get("meals", [])
-                 if m["name"].lower() == mo["label"].lower()), None
-            )
-            time = old_meal["time"] if old_meal else ""
-            if not time:
-                # шукаємо по індексу в MEAL_DEFAULTS
-                idx = result["meals_order"].index(mo)
-                n = len(result["meals_order"])
-                if n in MEAL_DEFAULTS and idx < len(MEAL_DEFAULTS[n]):
-                    time = MEAL_DEFAULTS[n][idx][1]
-            new_meals.append({
-                "name": mo["label"],
-                "time": time,
-                "kcal": mo["kcal"],
-                "p":    mo["p"],
-                "f":    mo["f"],
-                "c":    mo["c"],
-            })
-        client["meals"] = new_meals
-
-        # Оновлюємо daily якщо є ПІДСУМОК
-        if result["daily"]:
-            client["daily"] = result["daily"]
-
-        _save_client(client, push=True)
-        ctx.user_data.pop("vg_state", None)
-
-        total = sum(len(v) for v in result["variants"].values())
-        meals_list = ", ".join(f"{mo['label']} ({len(result['variants'].get(mo['key'], []))})" for mo in result["meals_order"])
-        daily_info = ""
-        if result["daily"]:
-            d = result["daily"]
-            daily_info = f"\n📊 КБЖВ оновлено: {d['kcal']} ккал | Б{d['protein']} Ж{d['fat']} В{d['carbs']}г"
-        await update.message.reply_text(
-            f"✅ Збережено <b>{total}</b> варіантів для <b>{_display(client)}</b>:\n"
-            f"{meals_list}{daily_info}\n\n"
-            f"Надіслати оновлений план клієнту?",
-            parse_mode="HTML",
-            reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton("📤 Надіслати план", callback_data=f"send:{slug}"),
-                InlineKeyboardButton("⏭ Пізніше",        callback_data=f"view:{slug}"),
-            ]]),
-        )
-
-    # ── Редагування полів клієнта ─────────────────────────────────────────────
-    else:
-        await _handle_edit_input(update, ctx)
-
-
 _TOTALS_RE = re.compile(
     r"(?:Разом|Итого):\s*(\d+)\s*ккал\s*\|"
     r"\s*(?:Б\s*([\d.]+)г?|([\d.]+)\s*Б)\s*/"
@@ -1650,399 +1769,6 @@ def _parse_single_variant(text: str) -> dict | None:
 def kcal_line(v: dict) -> str:
     return f"{v['kcal']} ккал | Б {v['p']}г Ж {v['f']}г В {v['c']}г"
 
-
-async def _handle_edit_input(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    # ── Підтвердження видалення ───────────────────────────────────────────────
-    del_slug = ctx.user_data.get("delete_confirm")
-    if del_slug:
-        if update.message.text.strip().lower() == "так":
-            db = _load_db()
-            db["clients"] = [c for c in db["clients"] if c["slug"] != del_slug]
-            _save_db(db)
-            ctx.user_data.pop("delete_confirm", None)
-            await update.message.reply_text("🗑 Клієнта видалено.")
-        else:
-            await update.message.reply_text("Скасовано. Напиши <code>так</code> щоб підтвердити або /cancel", parse_mode="HTML")
-        return
-
-    slug  = ctx.user_data.get("edit_slug")
-    field = ctx.user_data.get("edit_field")
-    if not slug or not field:
-        return
-    client = _get_client_by_slug(slug)
-    if not client:
-        await update.message.reply_text("Клієнта не знайдено.")
-        ctx.user_data.clear()
-        return
-    text = update.message.text.strip()
-
-    if field == "daily":
-        try:
-            kcal, p, f, c = map(int, text.split())
-        except ValueError:
-            await update.message.reply_text("❌ Формат: <code>2160 181 75 191</code>", parse_mode="HTML")
-            return
-        client["daily"] = {"kcal": kcal, "protein": p, "fat": f, "carbs": c}
-        _save_client(client, push=True)
-        await update.message.reply_text(
-            f"✅ КБЖВ <b>{_display(client)}</b> оновлено: {kcal} ккал | Б{p} Ж{f} В{c}г",
-            parse_mode="HTML",
-        )
-        ctx.user_data.clear()
-
-    elif field == "steps":
-        try:
-            steps = int(text)
-        except ValueError:
-            await update.message.reply_text("❌ Введи число.", parse_mode="HTML")
-            return
-        client["steps"] = steps
-        _save_client(client, push=True)
-        await update.message.reply_text(
-            f"✅ Кроки <b>{_display(client)}</b>: {steps}", parse_mode="HTML"
-        )
-        ctx.user_data.clear()
-
-    elif field == "meal_select":
-        try:
-            idx = int(text) - 1
-            if not (0 <= idx < len(client.get("meals", []))):
-                raise ValueError
-        except ValueError:
-            await update.message.reply_text("❌ Введи номер зі списку.")
-            return
-        ctx.user_data["edit_meal_idx"] = idx
-        ctx.user_data["edit_field"]    = "meal_data"
-        m = client["meals"][idx]
-        await update.message.reply_text(
-            f"<b>{m['name']}</b> — зараз: <code>{m['kcal']} {m['p']} {m['f']} {m['c']}</code>\n\n"
-            "Введи нові значення:\n"
-            "<code>ккал білок жир вуглеводи</code>\n\n"
-            "Або щоб змінити і назву:\n"
-            "<code>Нова назва | ккал білок жир вуглеводи</code>",
-            parse_mode="HTML",
-        )
-
-    elif field == "meal_data":
-        idx = ctx.user_data["edit_meal_idx"]
-        new_name = None
-        if "|" in text:
-            name_part, nums_part = text.split("|", 1)
-            new_name = name_part.strip()
-            text = nums_part.strip()
-        try:
-            kcal, p, f, c = map(int, text.split())
-        except ValueError:
-            await update.message.reply_text(
-                "❌ Формат: <code>735 52 23 81</code>\n"
-                "Або з назвою: <code>Завтрак | 735 52 23 81</code>",
-                parse_mode="HTML"
-            )
-            return
-        client["meals"][idx].update({"kcal": kcal, "p": p, "f": f, "c": c})
-        if new_name:
-            client["meals"][idx]["name"] = new_name
-        _save_client(client, push=True)
-        m = client["meals"][idx]
-        await update.message.reply_text(
-            f"✅ <b>{m['name']}</b>: {kcal} ккал | Б{p} Ж{f} В{c}г", parse_mode="HTML"
-        )
-        ctx.user_data.clear()
-
-    elif field == "expires_at":
-        try:
-            date.fromisoformat(text)
-        except ValueError:
-            await update.message.reply_text("❌ Формат: <code>РРРР-ММ-ДД</code>, наприклад <code>2026-08-03</code>", parse_mode="HTML")
-            return
-        client["expires_at"] = text
-        client["active"] = True
-        _save_client(client, push=True)
-        days_left = (date.fromisoformat(text) - date.today()).days
-        await update.message.reply_text(
-            f"✅ Термін <b>{_display(client)}</b> встановлено до <b>{text}</b> ({days_left} днів)",
-            parse_mode="HTML",
-        )
-        ctx.user_data.clear()
-
-
-# ── /newclient wizard ─────────────────────────────────────────────────────────
-
-async def cmd_newclient(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    if not _is_owner(update):
-        return ConversationHandler.END
-    ctx.user_data.clear()
-    await update.message.reply_text("➕ <b>Новий клієнт</b>\n\nКрок 1: Ім'я клієнта:", parse_mode="HTML")
-    return NC_NAME
-
-async def nc_name(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    ctx.user_data["display_name"] = update.message.text.strip()
-    ctx.user_data["slug"] = re.sub(r"[^a-zA-Z0-9_]", "_", ctx.user_data["display_name"].lower())
-    await update.message.reply_text(
-        "Крок 2: Telegram ID клієнта?\n<i>Введи 0 якщо не знаєш</i>", parse_mode="HTML"
-    )
-    return NC_TG_ID
-
-async def nc_tg_id(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    try:
-        tg_id = int(update.message.text.strip())
-    except ValueError:
-        tg_id = 0
-    ctx.user_data["telegram_id"] = tg_id or None
-    await update.message.reply_text("Крок 3: Кількість прийомів — <b>3</b>, <b>4</b> або <b>5</b>:", parse_mode="HTML")
-    return NC_MEALS_COUNT
-
-async def nc_meals_count(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    try:
-        n = int(update.message.text.strip())
-        if n not in (3, 4, 5):
-            raise ValueError
-    except ValueError:
-        await update.message.reply_text("❌ Введи 3, 4 або 5:")
-        return NC_MEALS_COUNT
-    ctx.user_data["meals_count"] = n
-    ctx.user_data["meals"] = []
-    await update.message.reply_text(
-        "Крок 4: КБЖВ за день.\nФормат: <code>ккал білок жир вуглеводи</code>", parse_mode="HTML"
-    )
-    return NC_DAILY
-
-async def nc_daily(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    try:
-        kcal, p, f, c = map(int, update.message.text.strip().split())
-    except ValueError:
-        await update.message.reply_text("❌ Формат: <code>2160 181 75 191</code>", parse_mode="HTML")
-        return NC_DAILY
-    ctx.user_data["daily"] = {"kcal": kcal, "protein": p, "fat": f, "carbs": c}
-    await update.message.reply_text("Крок 5: Кроки на день. Приклад: <code>7000</code>", parse_mode="HTML")
-    return NC_STEPS
-
-async def nc_steps(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    try:
-        steps = int(update.message.text.strip())
-    except ValueError:
-        await update.message.reply_text("❌ Введи число.", parse_mode="HTML")
-        return NC_STEPS
-    ctx.user_data["steps"] = steps
-    meal_defs = MEAL_DEFAULTS[ctx.user_data["meals_count"]]
-    ctx.user_data["meal_defs"] = meal_defs
-    name, time = meal_defs[0]
-    await update.message.reply_text(
-        f"<b>{name}</b> ({time})\nФормат: <code>ккал білок жир вуглеводи</code>", parse_mode="HTML"
-    )
-    return NC_MEAL_0
-
-async def _nc_meal(update: Update, ctx: ContextTypes.DEFAULT_TYPE, idx: int, next_state: int):
-    try:
-        kcal, p, f, c = map(int, update.message.text.strip().split())
-    except ValueError:
-        await update.message.reply_text("❌ Формат: <code>735 52 23 81</code>", parse_mode="HTML")
-        return NC_MEAL_0 + idx
-    meal_defs = ctx.user_data["meal_defs"]
-    name, time = meal_defs[idx]
-    ctx.user_data["meals"].append({"name": name, "time": time, "kcal": kcal, "p": p, "f": f, "c": c})
-    if idx + 1 < len(meal_defs):
-        n, t = meal_defs[idx + 1]
-        await update.message.reply_text(f"<b>{n}</b> ({t})\n<code>ккал білок жир вуглеводи</code>", parse_mode="HTML")
-        return next_state
-    return await _finish_newclient(update, ctx)
-
-async def _finish_newclient(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    display_name = ctx.user_data["display_name"]
-    slug         = ctx.user_data["slug"]
-    client = {
-        "slug":         slug,
-        "name":         slug,
-        "display_name": display_name,
-        "telegram_id":  ctx.user_data.get("telegram_id"),
-        "daily":        ctx.user_data["daily"],
-        "steps":        ctx.user_data["steps"],
-        "meals":        ctx.user_data["meals"],
-    }
-    _save_client(client)
-    invite = _build_invite_link(slug)
-    d = client["daily"]
-    meals_text = "\n".join(
-        f"  {m['name']}: {m['kcal']} ккал | Б{m['p']} Ж{m['f']} В{m['c']}"
-        for m in client["meals"]
-    )
-    await update.message.reply_text(
-        f"✅ <b>{display_name}</b> створено!\n\n"
-        f"КБЖВ: {d['kcal']} ккал | Б{d['protein']} Ж{d['fat']} В{d['carbs']}г\n"
-        f"Кроки: {client['steps']}\n\n"
-        f"Прийоми:\n{meals_text}\n\n"
-        f"Invite для клієнта:\n<code>{invite}</code>",
-        parse_mode="HTML",
-    )
-    ctx.user_data.clear()
-    return ConversationHandler.END
-
-async def nc_meal_0(u, c): return await _nc_meal(u, c, 0, NC_MEAL_1)
-async def nc_meal_1(u, c): return await _nc_meal(u, c, 1, NC_MEAL_2)
-async def nc_meal_2(u, c): return await _nc_meal(u, c, 2, NC_MEAL_3)
-async def nc_meal_3(u, c): return await _nc_meal(u, c, 3, NC_MEAL_4)
-async def nc_meal_4(u, c): return await _nc_meal(u, c, 4, ConversationHandler.END)
-
-async def nc_cancel(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    ctx.user_data.clear()
-    await update.message.reply_text("Скасовано.", reply_markup=ADMIN_KB)
-    return ConversationHandler.END
-
-# ── /fast wizard ──────────────────────────────────────────────────────────────
-
-async def cmd_fast(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    if not _is_owner(update):
-        return ConversationHandler.END
-    ctx.user_data.clear()
-    await update.message.reply_text(
-        "➕ <b>Новий клієнт</b>\n\nКрок 1: Ім'я клієнта:", parse_mode="HTML"
-    )
-    return FAST_NAME
-
-async def fast_name(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    ctx.user_data["display_name"] = update.message.text.strip()
-    ctx.user_data["slug"] = re.sub(r"[^a-zA-Z0-9_]", "_", ctx.user_data["display_name"].lower())
-    await update.message.reply_text(
-        "Крок 2: Telegram ID клієнта?\n<i>Введи 0 якщо не знаєш</i>", parse_mode="HTML"
-    )
-    return FAST_TG_ID
-
-async def fast_tg_id(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    try:
-        tg_id = int(update.message.text.strip())
-    except ValueError:
-        tg_id = 0
-    ctx.user_data["telegram_id"] = tg_id or None
-    await update.message.reply_text(
-        "Крок 3: Вставте повний текст варіантів з підсумком.\n\n"
-        "<b>Формат:</b>\n"
-        "<code>СНІДАНОК\n---\nВаріант 1: Назва\nінгредієнт\nРазом: 550 ккал | 45Б / 18Ж / 53В\n---\n\n"
-        "ОБІД\n---\n...\n\n"
-        "ПІДСУМОК (ДЛЯ ВАРІАНТІВ №1):\n"
-        "Калорії: 2400 ккал | Б: 188 г | Ж: 80 г | В: 227 г</code>",
-        parse_mode="HTML",
-    )
-    return FAST_RATION
-
-async def fast_steps(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    pass  # не використовується
-
-async def fast_ration(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    incoming = update.message.text.strip()
-    prev = ctx.user_data.get("_ration_buf", "")
-    # Парсимо тільки коли надіслано "ГОТОВО"
-    if incoming.upper() == "ГОТОВО":
-        if not prev:
-            await update.message.reply_text("⚠️ Спочатку надішли текст плану, потім ГОТОВО.")
-            return FAST_RATION
-        text = prev
-        ctx.user_data.pop("_ration_buf", None)
-    else:
-        combined = (prev + "\n" + incoming).strip() if prev else incoming
-        ctx.user_data["_ration_buf"] = combined
-        await update.message.reply_text(
-            "⏳ Отримав частину. Надішли наступну або напиши <b>ГОТОВО</b> щоб зберегти.",
-            parse_mode="HTML",
-        )
-        return FAST_RATION
-    result = _parse_variants_text(text)
-    if not result:
-        await update.message.reply_text(
-            "❌ Не вдалося розпізнати варіанти. Перевір формат і спробуй ще раз або /cancel",
-            parse_mode="HTML",
-        )
-        return FAST_RATION
-
-    display_name = ctx.user_data["display_name"]
-    slug         = ctx.user_data["slug"]
-
-    # Підтягуємо steps/note/photo з глобальної бази по назві,
-    # якщо не знайдено — беремо фото по позиції
-    global_db = _load_variants()
-    global_by_name = {}
-    for mt_list in global_db.values():
-        for gv in mt_list:
-            global_by_name[gv["name"].strip().lower()] = gv
-    global_photos_by_mt: dict[str, list[str]] = {}
-    for mt_key_g, mt_list in global_db.items():
-        global_photos_by_mt[mt_key_g] = [gv.get("photo") for gv in mt_list]
-    for mt_key, var_list in result["variants"].items():
-        base_mt = mt_key.split("_")[0]
-        position_photos = global_photos_by_mt.get(base_mt, [])
-        for i, v in enumerate(var_list):
-            gv = global_by_name.get(v["name"].strip().lower())
-            if gv:
-                if gv.get("steps"): v["steps"] = gv["steps"]
-                if gv.get("note"):  v["note"]  = gv["note"]
-                if gv.get("photo"): v["photo"]  = gv["photo"]
-            if not v.get("photo") and i < len(position_photos) and position_photos[i]:
-                v["photo"] = position_photos[i]
-
-    # Обід №2 завжди = копія Обід №1
-    rv = result["variants"]
-    if "обід №1" in rv and rv["обід №1"]:
-        rv["обід №2"] = rv["обід №1"]
-
-    # Будуємо meals з meals_order
-    new_meals = []
-    for i, mo in enumerate(result["meals_order"]):
-        n = len(result["meals_order"])
-        time = MEAL_DEFAULTS[n][i][1] if n in MEAL_DEFAULTS and i < len(MEAL_DEFAULTS[n]) else ""
-        new_meals.append({
-            "name": mo["label"], "time": time,
-            "kcal": mo["kcal"], "p": mo["p"], "f": mo["f"], "c": mo["c"],
-        })
-
-    daily = result["daily"] or {
-        "kcal":    sum(m["kcal"] for m in new_meals),
-        "protein": sum(m["p"]    for m in new_meals),
-        "fat":     sum(m["f"]    for m in new_meals),
-        "carbs":   sum(m["c"]    for m in new_meals),
-    }
-
-    client = {
-        "slug":         slug,
-        "name":         slug,
-        "display_name": display_name,
-        "telegram_id":  ctx.user_data.get("telegram_id"),
-        "daily":        daily,
-        "steps":        10000,
-        "meals":        new_meals,
-        "variants":     result["variants"],
-    }
-    _save_client(client, push=True)
-    invite = _build_invite_link(slug)
-    d = client["daily"]
-    meals_text = "\n".join(
-        f"  {m['name']}: {m['kcal']} ккал | Б{m['p']} Ж{m['f']} В{m['c']}"
-        for m in new_meals
-    )
-    total_vars = sum(len(v) for v in result["variants"].values())
-    await update.message.reply_text(
-        f"✅ <b>{display_name}</b> створено!\n\n"
-        f"КБЖВ: {d['kcal']} ккал | Б{d['protein']} Ж{d['fat']} В{d['carbs']}г\n"
-        f"Прийоми:\n{meals_text}\n"
-        f"Варіантів: {total_vars}\n\n"
-        f"Invite для клієнта:\n<code>{invite}</code>",
-        parse_mode="HTML",
-    )
-    ctx.user_data.clear()
-    return ConversationHandler.END
-
-# ── Кнопки клавіатури ─────────────────────────────────────────────────────────
-
-async def handle_menu_buttons(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    if not _is_owner(update):
-        return
-    text = update.message.text
-    if text == "👥 Клієнти":
-        return await cmd_clients(update, ctx)
-    elif text == "📤 Надіслати план":
-        return await cmd_send(update, ctx)
-    elif text == "✏️ Редагувати":
-        return await cmd_edit(update, ctx)
-    elif text == "🍽 Варіанти страв":
-        return await cmd_variants_menu(update, ctx)
 
 # ── Фото варіанту ────────────────────────────────────────────────────────────
 
@@ -2129,6 +1855,7 @@ async def _daily_expiry_check(ctx: ContextTypes.DEFAULT_TYPE):
             OWNER_ID,
             "⏰ <b>Нагадування про терміни доступу:</b>\n\n" + "\n".join(lines),
             parse_mode="HTML",
+            reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🔔 Відкрити «Увага»", callback_data="attn")]]),
         )
 
 
@@ -2139,6 +1866,18 @@ async def _refresh_menu_buttons(ctx: ContextTypes.DEFAULT_TYPE):
         has_access, _ = _access_status(c)
         if c.get("telegram_id") and has_access and c.get("meals"):
             await _set_menu_button(ctx.bot, c["telegram_id"], _build_url(c), label=_t(c, "btn_plan_menu"))
+
+async def _set_commands(app):
+    """Меню команд: тренеру — свої, клієнтам — порожнє (у них кнопка «Мій план»)."""
+    try:
+        await app.bot.set_my_commands([], scope=BotCommandScopeDefault())
+        await app.bot.set_my_commands(
+            [BotCommand("start", "Головне меню"), BotCommand("clients", "Список клієнтів"),
+             BotCommand("cancel", "Скасувати введення")],
+            scope=BotCommandScopeChat(OWNER_ID),
+        )
+    except Exception as e:
+        logger.warning("set_my_commands: %s", e)
 
 def _verify_init_data(init_data: str) -> int | None:
     """Перевіряє підпис Telegram WebApp initData. Повертає Telegram ID або None.
@@ -2162,10 +1901,18 @@ def _verify_init_data(init_data: str) -> int | None:
     except (KeyError, ValueError, TypeError):
         return None
 
-def _plan_response(init_data: str) -> tuple[int, dict]:
+def _plan_response(init_data: str, preview: str = "") -> tuple[int, dict]:
     tg_id = _verify_init_data(init_data)
     if tg_id is None:
         return 401, {"error": "unauthorized"}
+    if preview and tg_id == OWNER_ID:
+        # Тренер дивиться план клієнта «очима клієнта» (навіть якщо доступ закритий)
+        client = _get_client_by_slug(preview)
+        if not client:
+            return 404, {"error": "no_client"}
+        if not client.get("meals"):
+            return 404, {"error": "not_ready", "lang": client.get("lang", "uk")}
+        return 200, _public_plan(client)
     client = _get_client_by_tg_id(tg_id)
     if not client:
         return 404, {"error": "no_client"}
@@ -2182,7 +1929,7 @@ def _start_dummy_server():
     class Handler(BaseHTTPRequestHandler):
         def _cors(self):
             self.send_header("Access-Control-Allow-Origin", ALLOWED_ORIGIN)
-            self.send_header("Access-Control-Allow-Headers", "X-Telegram-Init-Data")
+            self.send_header("Access-Control-Allow-Headers", "X-Telegram-Init-Data, X-Preview-Client")
             self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
             self.send_header("Vary", "Origin")
         def do_OPTIONS(self):
@@ -2192,7 +1939,8 @@ def _start_dummy_server():
         def do_GET(self):
             if urlparse(self.path).path == "/api/plan":
                 try:
-                    status, payload = _plan_response(self.headers.get("X-Telegram-Init-Data", ""))
+                    status, payload = _plan_response(self.headers.get("X-Telegram-Init-Data", ""),
+                                                     self.headers.get("X-Preview-Client", ""))
                 except Exception as e:
                     logger.error("api/plan: %s", e)
                     status, payload = 500, {"error": "server"}
@@ -2245,55 +1993,18 @@ def main():
     )
     app.add_error_handler(_error_handler)
 
-    nc_conv = ConversationHandler(
-        entry_points=[CommandHandler("newclient", cmd_newclient)],
-        states={
-            NC_NAME:        [MessageHandler(filters.TEXT & ~filters.COMMAND, nc_name)],
-            NC_TG_ID:       [MessageHandler(filters.TEXT & ~filters.COMMAND, nc_tg_id)],
-            NC_MEALS_COUNT: [MessageHandler(filters.TEXT & ~filters.COMMAND, nc_meals_count)],
-            NC_DAILY:       [MessageHandler(filters.TEXT & ~filters.COMMAND, nc_daily)],
-            NC_STEPS:       [MessageHandler(filters.TEXT & ~filters.COMMAND, nc_steps)],
-            NC_MEAL_0:      [MessageHandler(filters.TEXT & ~filters.COMMAND, nc_meal_0)],
-            NC_MEAL_1:      [MessageHandler(filters.TEXT & ~filters.COMMAND, nc_meal_1)],
-            NC_MEAL_2:      [MessageHandler(filters.TEXT & ~filters.COMMAND, nc_meal_2)],
-            NC_MEAL_3:      [MessageHandler(filters.TEXT & ~filters.COMMAND, nc_meal_3)],
-            NC_MEAL_4:      [MessageHandler(filters.TEXT & ~filters.COMMAND, nc_meal_4)],
-        },
-        fallbacks=[CommandHandler("cancel", nc_cancel)],
-        per_chat=True, per_message=False,
-    )
-
-    fast_conv = ConversationHandler(
-        entry_points=[
-            CommandHandler("fast", cmd_fast),
-            MessageHandler(filters.TEXT & filters.Regex(r"^➕ Новий клієнт$"), cmd_fast),
-        ],
-        states={
-            FAST_NAME:  [MessageHandler(filters.TEXT & ~filters.COMMAND, fast_name)],
-            FAST_TG_ID: [MessageHandler(filters.TEXT & ~filters.COMMAND, fast_tg_id)],
-            FAST_RATION:[MessageHandler(filters.TEXT & ~filters.COMMAND, fast_ration)],
-        },
-        fallbacks=[CommandHandler("cancel", nc_cancel)],
-        per_chat=True, per_message=False,
-    )
-
-    app.add_handler(CommandHandler("start",     cmd_start))
-    app.add_handler(CommandHandler("myid",      cmd_myid))
-    app.add_handler(CommandHandler("setid",     cmd_setid))
-    app.add_handler(CommandHandler("clients",   cmd_clients))
-    app.add_handler(CommandHandler("send",      cmd_send))
-    app.add_handler(CommandHandler("edit",      cmd_edit))
-
-    app.add_handler(nc_conv)
-    app.add_handler(fast_conv)
+    app.add_handler(CommandHandler("start",   cmd_start))
+    app.add_handler(CommandHandler("myid",    cmd_myid))
+    app.add_handler(CommandHandler("clients", cmd_clients))
+    app.add_handler(CommandHandler("cancel",  cmd_cancel))
     app.add_handler(CallbackQueryHandler(cb_handler))
-
-    menu_filter = filters.TEXT & filters.Regex(
-        r"^(👥 Клієнти|📤 Надіслати план|✏️ Редагувати|🍽 Варіанти страв)$"
-    )
-    app.add_handler(MessageHandler(menu_filter, handle_menu_buttons))
+    app.add_handler(MessageHandler(
+        filters.TEXT & filters.Regex("^(" + "|".join(re.escape(b) for b in ADMIN_BUTTONS) + ")$"),
+        admin_menu_button,
+    ))
     app.add_handler(MessageHandler(filters.PHOTO, handle_photo))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text))
+    app.post_init = _set_commands
 
     # Щоденна перевірка термінів о 09:00
     app.job_queue.run_daily(
