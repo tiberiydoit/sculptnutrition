@@ -110,6 +110,66 @@
   .sheet-close svg { width: 14px; height: 14px; }
   .chev-r { color: var(--muted); flex: none; }
 
+  /* Вага */
+  .w-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .w-val { font-size: 32px; font-weight: 700; letter-spacing: -0.6px; line-height: 1; }
+  .w-val small { font-size: 14px; color: var(--muted); font-weight: 500; }
+  .w-date { font-size: 13px; margin-top: 4px; }
+  .w-empty { color: var(--text2); font-size: 14px; margin-bottom: 12px; }
+  .w-avg { font-size: 14px; margin-top: 8px; }
+  .w-avg .good { color: var(--accent); font-weight: 600; }
+  .spark { width: 100%; height: 56px; margin-top: 12px; display: block; }
+  .pill-btn { flex: none; background: var(--accent-dim); color: var(--accent); border: 0; border-radius: 100px; font: inherit; font-size: 14px;
+              font-weight: 600; padding: 8px 14px; cursor: pointer; }
+  .w-input { display: flex; align-items: baseline; gap: 8px; background: var(--card); border-radius: 16px; padding: 14px 18px; }
+  .w-input input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--text); font: inherit; font-size: 34px; font-weight: 700; }
+  .w-input span { color: var(--muted); font-size: 17px; }
+  .main-btn { width: 100%; background: var(--accent); color: #fff; border: 0; border-radius: 14px; font: inherit; font-size: 16px; font-weight: 600; padding: 13px; cursor: pointer; }
+  .text-btn { display: block; margin: 12px auto 0; background: none; border: 0; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; padding: 6px 10px; }
+  /* Вибір страви на сьогодні */
+  .pick-btn { margin-top: 10px; width: 100%; border: 1px solid var(--card2); background: none; color: var(--text); border-radius: 12px; font: inherit;
+              font-size: 14px; font-weight: 600; padding: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .pick-btn svg { width: 14px; height: 14px; }
+  .pick-btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .meal-sub .picked { color: var(--accent); }
+  /* Нагадування */
+  .toggle-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 15px; }
+  .toggle-row:last-child { border-bottom: 0; }
+  .toggle-row > div { flex: 1; }
+  .toggle-row .muted { font-size: 12px; }
+  .toggle-row input { display: none; }
+  .switch { flex: none; width: 46px; height: 28px; border-radius: 28px; background: var(--card2); position: relative; transition: background .2s; }
+  .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .toggle-row input:checked + .switch { background: var(--accent); }
+  .toggle-row input:checked + .switch::after { transform: translateX(18px); }
+  .rem-state { color: var(--muted); font-size: 13px; margin-left: auto; white-space: nowrap; }
+  /* Покупки */
+  .segs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: var(--card); border-radius: 14px; padding: 4px; }
+  .seg { background: none; border: 0; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; padding: 8px; border-radius: 10px; cursor: pointer; }
+  .seg.on { background: var(--card2); color: var(--text); }
+  .shop-meal { padding: 12px 14px; }
+  .shop-meal + .shop-meal { margin-top: 8px; }
+  .shop-meal-name { font-size: 14px; font-weight: 600; }
+  .shop-meal .tags { margin-top: 8px; }
+  .tag { border: 0; font-family: inherit; cursor: pointer; }
+  .tag.on { background: var(--accent-dim); color: var(--accent); }
+  .shop-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 15px; }
+  .shop-row:last-child { border-bottom: 0; }
+  .shop-row input { display: none; }
+  .shop-row .box { flex: none; width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--card2); display: grid; place-items: center; color: transparent; }
+  .shop-row .box svg { width: 13px; height: 13px; }
+  .shop-row.done .box { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .shop-row .s-name { flex: 1; }
+  .shop-row .s-qty { color: var(--muted); white-space: nowrap; font-size: 14px; }
+  .shop-row.done .s-name, .shop-row.done .s-qty { color: var(--muted); text-decoration: line-through; }
+  .shop-how { color: var(--muted); font-size: 12px; margin: 0 8px 8px; }
+  /* Друга шторка + тост */
+  .overlay2 { z-index: 60; }
+  .sheet2 { z-index: 61; padding-bottom: calc(28px + var(--bottom-inset)); }
+  .toast { position: fixed; left: 50%; bottom: calc(var(--nav-h) + 30px + var(--bottom-inset)); transform: translate(-50%, 20px); opacity: 0; z-index: 80;
+           background: rgba(46,45,52,0.96); color: var(--text); padding: 10px 16px; border-radius: 14px; font-size: 14px; transition: all .25s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
   /* Шторка зі стравами */
   .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 50; opacity: 0; pointer-events: none; transition: opacity .25s; }
   .overlay.open { opacity: 1; pointer-events: auto; }
@@ -192,7 +252,7 @@
   .nav { position: fixed; left: 20px; right: 20px; bottom: calc(8px + var(--bottom-inset)); z-index: 40; max-width: 608px; margin: 0 auto;
          background: rgba(40,40,46,0.42); backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%);
          border: 1px solid rgba(255,255,255,0.09); border-radius: 32px; padding: 6px; box-shadow: 0 10px 30px rgba(0,0,0,0.30); }
-  .nav-inner { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .nav-inner { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
   .nav button { height: 46px; background: none; border: 0; border-radius: 26px; color: var(--muted); cursor: pointer;
                 display: flex; align-items: center; justify-content: center; gap: 8px; font: inherit; font-size: 15px; font-weight: 600; }
   .nav button svg { width: 22px; height: 22px; }
@@ -238,6 +298,11 @@
         </div>
       </div>
 
+      <div class="section" id="weightSection">
+        <div class="section-title"><span id="tWeight"></span></div>
+        <div class="card" id="weightCard"></div>
+      </div>
+
       <div class="section">
         <div class="section-title"><span id="tMeals"></span></div>
         <div class="card">
@@ -251,6 +316,9 @@
         <div class="card how" id="how">
           <button class="row-btn" onclick="toggleHow()"><span class="ico" id="howIco"></span><span style="font-weight:600" id="tHowTitle"></span><span class="chev" id="howChev"></span></button>
           <div class="how-body" id="howBody"></div>
+        </div>
+        <div class="card how" id="remRow" style="margin-top:8px">
+          <button class="row-btn" onclick="openReminders()"><span class="ico" id="remIco"></span><span style="font-weight:600" id="tRem"></span><span class="rem-state" id="remState"></span><span class="chev" id="remChev"></span></button>
         </div>
       </div>
     </section>
@@ -283,6 +351,22 @@
       </div>
     </section>
 
+    <!-- ── Покупки ── -->
+    <section id="tab-shop" class="hidden">
+      <h1 class="hello" id="tShop"></h1>
+      <p class="sub" id="tShopSub"></p>
+      <div class="section"><div class="segs" id="shopDays"></div></div>
+      <div class="section">
+        <div class="section-title" id="tShopWhat"></div>
+        <div id="shopSel"></div>
+      </div>
+      <div class="section">
+        <div class="section-title" id="tShopList"></div>
+        <div class="shop-how" id="shopHow"></div>
+        <div id="shopList"></div>
+      </div>
+    </section>
+
     <!-- ── Питання ── -->
     <section id="tab-faq" class="hidden">
       <h1 class="hello" id="tFaqTitle"></h1>
@@ -296,11 +380,19 @@
 <nav class="nav hidden" id="nav">
   <div class="nav-inner">
     <button class="active" data-tab="plan" onclick="showTab('plan')" id="nPlan"></button>
+    <button data-tab="shop" onclick="showTab('shop')" id="nShop"></button>
     <button data-tab="rules" onclick="showTab('rules')" id="nRules"></button>
     <button data-tab="faq" onclick="showTab('faq')" id="nFaq"></button>
   </div>
 </nav>
 
+<div class="overlay overlay2" id="overlay2" onclick="closeSheet2()"></div>
+<div class="sheet sheet2" id="sheet2">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head"><div class="sheet-title" id="s2Title"></div><button class="sheet-close" onclick="closeSheet2()" id="s2Close"></button></div>
+  <div id="s2Body"></div>
+</div>
+<div class="toast" id="toast"></div>
 <div class="overlay" id="overlay" onclick="closeSheet()"></div>
 <div class="sheet" id="sheet">
   <div class="sheet-handle"></div>
@@ -491,24 +583,6 @@ function showSplash(kind) {
 }
 
 // ── Відмітки «з'їв» на сьогодні (тільки на телефоні клієнта) ─────────────
-const todayKey = () => 'sn-done-' + new Date().toISOString().slice(0, 10);
-function loadDone() { try { return JSON.parse(localStorage.getItem(todayKey()) || '[]'); } catch (e) { return []; } }
-function saveDone(arr) {
-  try {
-    Object.keys(localStorage).filter(k => k.startsWith('sn-done-') && k !== todayKey()).forEach(k => localStorage.removeItem(k));
-    localStorage.setItem(todayKey(), JSON.stringify(arr));
-  } catch (e) {}
-}
-function toggleDone(i, ev) {
-  ev.stopPropagation();
-  const done = loadDone();
-  const at = done.indexOf(i);
-  if (at >= 0) done.splice(at, 1); else done.push(i);
-  saveDone(done);
-  if (window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.impactOccurred('light');
-  renderMeals();
-}
-
 // ── Іконки (лінійні, як у Sculpt Diary) ───────────────────────────────────
 const SV = (d, w = 1.8) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const ICON = {
@@ -520,6 +594,8 @@ const ICON = {
   plan: SV('<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2 1-3 4-3 7h3"/>'),
   rules: SV('<path d="M4 19.5V5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2Zm0 0A2 2 0 0 0 6 22h14"/>'),
   faq: SV('<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.9.8c0 1.7-2.4 2.2-2.4 3.7M12 17h.01"/>'),
+  cart: SV('<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2.5l2.2 11h11l2-8H6.3"/>'),
+  bell: SV('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16Z"/><path d="M10 20a2 2 0 0 0 4 0"/>'),
   clock: SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
   bulb: SV('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/>'),
   chev: SV('<path d="M9 6l6 6-6 6"/>', 2.2),
@@ -534,6 +610,284 @@ const X = {
         variant: 'Вариант', locale: 'ru-RU' },
 };
 const x = () => X[LANG];
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  Щоденні дані: вага, «Мій день», покупки, нагадування
+// ═══════════════════════════════════════════════════════════════════════════
+const Y = {
+  uk: {
+    weight: 'Вага', addWeight: 'Записати вагу', editWeight: 'Змінити', kg: 'кг',
+    wEmpty: 'Записуй вагу 3–7 разів на тиждень — зранку, натщесерце. Я рахуватиму середню за тиждень: так видно реальну динаміку, а не коливання води.',
+    wAvg: 'Середня за тиждень', wPrev: 'від минулого тижня', wToday: 'Вага сьогодні', wSave: 'Зберегти', wDelete: 'Видалити запис',
+    wHint: 'Зважуйся зранку після туалету, до їжі й води.', wBad: 'Введи вагу, наприклад 72,4',
+    eatenOf: (a, b) => `${a} з ${b} ккал`, mealsDone: (d, n) => `${d} з ${n} прийомів`,
+    pickToday: 'Обрати на сьогодні', picked: 'Обрано на сьогодні',
+    shop: 'Покупки', shopSub: 'Список продуктів на кілька днів за стравами, які ти обереш.', days: 'днів',
+    shopWhat: 'Що будеш їсти', shopList: 'Список', shopReset: 'Зняти всі галочки', shopFree: 'За смаком (без грамовки)',
+    shopHow: n => `Кожен прийом × ${n} дн. Якщо обрано кілька страв — вони чергуються порівну.`,
+    shopEmpty: 'Обери хоча б одну страву вище.',
+    rem: 'Нагадування', remSub: 'Бот надсилатиме повідомлення в Telegram.', remMeals: 'Про прийоми їжі', remMealsSub: 'за часом у твоєму плані',
+    remWeigh: 'Зважитися зранку', remWeighSub: 'щодня о 08:00, якщо ще не записав', remShop: 'Закупитися на тиждень', remShopSub: 'у неділю о 10:00',
+    remOff: 'вимкнено', remOn: n => `увімкнено: ${n}`, saved: 'Збережено', offline: 'Немає зв\'язку — спробуй ще раз', nShop: 'Покупки',
+  },
+  ru: {
+    weight: 'Вес', addWeight: 'Записать вес', editWeight: 'Изменить', kg: 'кг',
+    wEmpty: 'Записывай вес 3–7 раз в неделю — утром, натощак. Я буду считать среднее за неделю: так видна реальная динамика, а не колебания воды.',
+    wAvg: 'Среднее за неделю', wPrev: 'от прошлой недели', wToday: 'Вес сегодня', wSave: 'Сохранить', wDelete: 'Удалить запись',
+    wHint: 'Взвешивайся утром после туалета, до еды и воды.', wBad: 'Введи вес, например 72,4',
+    eatenOf: (a, b) => `${a} из ${b} ккал`, mealsDone: (d, n) => `${d} из ${n} приёмов`,
+    pickToday: 'Выбрать на сегодня', picked: 'Выбрано на сегодня',
+    shop: 'Покупки', shopSub: 'Список продуктов на несколько дней по блюдам, которые ты выберешь.', days: 'дней',
+    shopWhat: 'Что будешь есть', shopList: 'Список', shopReset: 'Снять все галочки', shopFree: 'По вкусу (без граммовки)',
+    shopHow: n => `Каждый приём × ${n} дн. Если выбрано несколько блюд — они чередуются поровну.`,
+    shopEmpty: 'Выбери хотя бы одно блюдо выше.',
+    rem: 'Напоминания', remSub: 'Бот будет присылать сообщения в Telegram.', remMeals: 'О приёмах пищи', remMealsSub: 'по времени в твоём плане',
+    remWeigh: 'Взвеситься утром', remWeighSub: 'каждый день в 08:00, если ещё не записал', remShop: 'Закупиться на неделю', remShopSub: 'в воскресенье в 10:00',
+    remOff: 'выключены', remOn: n => `включено: ${n}`, saved: 'Сохранено', offline: 'Нет связи — попробуй ещё раз', nShop: 'Покупки',
+  },
+};
+const y = () => Y[LANG];
+let TRACK = { weights: [], days: {}, reminders: {}, readonly: true, ok: false };
+let API = null, INIT = '';
+const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const fmtKg = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', LANG === 'ru' ? ',' : ',');
+function toast(msg) {
+  let el = $('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 1800);
+}
+async function post(op) {
+  if (TRACK.readonly || !API) return false;
+  try {
+    const r = await fetch(API + '/api/track', { method: 'POST', headers: { 'X-Telegram-Init-Data': INIT, 'Content-Type': 'application/json' }, body: JSON.stringify(op) });
+    const body = await r.json().catch(() => ({}));
+    if (r.ok && body.track) { TRACK = body.track; return true; }
+  } catch (e) {}
+  toast(y().offline);
+  return false;
+}
+
+// ── «Мій день» ────────────────────────────────────────────────────────────
+function today() {
+  const d = TRACK.days[localDay()] || { picks: {}, done: [] };
+  return { picks: { ...(d.picks || {}) }, done: [...(d.done || [])] };
+}
+let _dayTimer = null;
+function saveDay(d) {
+  TRACK.days[localDay()] = d;
+  try { localStorage.setItem('sn-day-' + localDay(), JSON.stringify(d)); } catch (e) {}
+  clearTimeout(_dayTimer);
+  _dayTimer = setTimeout(() => post({ op: 'day', day: localDay(), picks: d.picks, done: d.done }), 500);
+}
+function pickedVariant(i) {
+  const k = today().picks[String(i)];
+  const vs = variantsFor(i);
+  return (k != null && vs[k]) ? vs[k] : null;
+}
+function toggleDone(i, ev) {
+  ev.stopPropagation();
+  if (TRACK.readonly) return;
+  const d = today(), at = d.done.indexOf(i);
+  if (at >= 0) d.done.splice(at, 1); else d.done.push(i);
+  saveDay(d);
+  if (window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.impactOccurred?.('light');
+  renderMeals();
+}
+function pickVariant(i, k, ev) {
+  ev.stopPropagation();
+  if (TRACK.readonly) return;
+  const d = today();
+  if (d.picks[String(i)] === k) delete d.picks[String(i)]; else d.picks[String(i)] = k;
+  saveDay(d);
+  if (window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.selectionChanged?.();
+  renderMeals();
+  if (openIdx === i) $('sVariants').innerHTML = variantsFor(i).map((v, kk) => variantHTML(v, kk, i)).join('');
+}
+
+// ── Вага ──────────────────────────────────────────────────────────────────
+function weekAvg(offsetWeeks) {
+  const end = new Date(); end.setHours(0, 0, 0, 0); end.setDate(end.getDate() - 7 * offsetWeeks);
+  const start = new Date(end); start.setDate(start.getDate() - 6);
+  const xs = TRACK.weights.filter(w => { const d = new Date(w.day + 'T00:00:00'); return d >= start && d <= end; }).map(w => w.kg);
+  return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+}
+function sparkline(points) {
+  if (points.length < 2) return '';
+  const W = 300, H = 56, pad = 4;
+  const ys = points.map(p => p.kg), min = Math.min(...ys), max = Math.max(...ys), span = Math.max(max - min, 0.6);
+  const t0 = new Date(points[0].day).getTime(), t1 = new Date(points[points.length - 1].day).getTime(), ts = Math.max(t1 - t0, 1);
+  const xy = points.map(p => [pad + (W - 2 * pad) * (new Date(p.day).getTime() - t0) / ts, pad + (H - 2 * pad) * (1 - (p.kg - min) / span)]);
+  const d = xy.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ');
+  const last = xy[xy.length - 1];
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="${last[0]}" cy="${last[1]}" r="3.5" fill="var(--accent)"/></svg>`;
+}
+function renderWeight() {
+  const L = y(), ws = TRACK.weights || [];
+  $('weightSection').classList.toggle('hidden', !ws.length && TRACK.readonly);
+  $('tWeight').textContent = L.weight;
+  const btn = TRACK.readonly ? '' : `<button class="pill-btn" onclick="openWeight()">${ws.length && ws[ws.length - 1].day === localDay() ? L.editWeight : '+ ' + L.addWeight}</button>`;
+  if (!ws.length) {
+    $('weightCard').innerHTML = `<div class="w-empty">${L.wEmpty}</div>${btn}`;
+    return;
+  }
+  const last = ws[ws.length - 1], a0 = weekAvg(0), a1 = weekAvg(1);
+  const delta = (a0 != null && a1 != null) ? a0 - a1 : null;
+  const dstr = delta == null ? '' : `<span class="${delta <= 0 ? 'good' : ''}">${delta > 0 ? '+' : ''}${fmtKg(delta)} ${L.kg}</span> ${L.wPrev}`;
+  const recent = ws.filter(w => (Date.now() - new Date(w.day).getTime()) < 45 * 864e5);
+  const lastDate = new Date(last.day + 'T00:00:00').toLocaleDateString(x().locale, { day: 'numeric', month: 'long' });
+  $('weightCard').innerHTML = `
+    <div class="w-top"><div><div class="w-val">${fmtKg(last.kg)}<small> ${L.kg}</small></div><div class="muted w-date">${lastDate}</div></div>${btn}</div>
+    ${sparkline(recent)}
+    <div class="w-avg">${a0 != null ? `${L.wAvg}: <b>${fmtKg(a0)} ${L.kg}</b>` : ''}${dstr ? `<div class="muted">${dstr}</div>` : ''}</div>`;
+}
+function openWeight() {
+  const L = y(), ws = TRACK.weights || [], todayW = ws.find(w => w.day === localDay());
+  const val = todayW ? todayW.kg : (ws.length ? ws[ws.length - 1].kg : '');
+  openSheet2(L.wToday, `
+    <div class="w-input"><input id="wIn" type="text" inputmode="decimal" autocomplete="off" value="${val === '' ? '' : fmtKg(val)}"><span>${L.kg}</span></div>
+    <div class="muted" style="font-size:13px;margin:8px 2px 16px">${L.wHint}</div>
+    <button class="main-btn" onclick="saveWeight()">${L.wSave}</button>
+    ${todayW ? `<button class="text-btn" onclick="saveWeight(true)">${L.wDelete}</button>` : ''}`);
+  setTimeout(() => { const i = $('wIn'); i.focus(); i.select(); }, 250);
+}
+async function saveWeight(del) {
+  const L = y();
+  let kg = null;
+  if (!del) {
+    kg = parseFloat(String($('wIn').value).replace(',', '.'));
+    if (!(kg >= 25 && kg <= 350)) { toast(L.wBad); return; }
+  }
+  const ok = await post({ op: 'weight', day: localDay(), kg });
+  if (ok) { closeSheet2(); renderWeight(); toast(L.saved); }
+}
+
+// ── Нагадування ───────────────────────────────────────────────────────────
+function renderRemRow() {
+  const L = y(), r = TRACK.reminders || {}, n = ['meals', 'weigh', 'shop'].filter(k => r[k]).length;
+  $('remRow').classList.toggle('hidden', !!TRACK.readonly);
+  $('remIco').innerHTML = ICON.bell; $('remChev').innerHTML = ICON.chev;
+  $('tRem').textContent = L.rem;
+  $('remState').textContent = n ? L.remOn(n) : L.remOff;
+}
+function openReminders() {
+  const L = y(), r = TRACK.reminders || {};
+  const row = (k, t, s) => `<label class="toggle-row"><div><div>${t}</div><div class="muted">${s}</div></div>
+      <input type="checkbox" ${r[k] ? 'checked' : ''} onchange="setReminder('${k}', this.checked)"><span class="switch"></span></label>`;
+  openSheet2(L.rem, `<div class="muted" style="font-size:13px;margin:0 2px 12px">${L.remSub}</div>
+    <div class="card" style="padding:4px 16px">${row('meals', L.remMeals, L.remMealsSub)}${row('weigh', L.remWeigh, L.remWeighSub)}${row('shop', L.remShop, L.remShopSub)}</div>`);
+}
+async function setReminder(k, on) {
+  const r = { ...(TRACK.reminders || {}), [k]: on };
+  TRACK.reminders = r;
+  renderRemRow();
+  await post({ op: 'reminders', reminders: r });
+  renderRemRow();
+}
+
+// ── Друга шторка (вага, нагадування) ──────────────────────────────────────
+function openSheet2(title, html) {
+  $('s2Title').textContent = title; $('s2Body').innerHTML = html; $('s2Close').innerHTML = ICON.close;
+  $('overlay2').classList.add('open'); $('sheet2').classList.add('open');
+  if (window.Telegram?.WebApp?.BackButton) Telegram.WebApp.BackButton.show();
+}
+function closeSheet2() {
+  $('overlay2').classList.remove('open'); $('sheet2').classList.remove('open');
+  if (openIdx == null && window.Telegram?.WebApp?.BackButton) Telegram.WebApp.BackButton.hide();
+}
+
+// ── Покупки ───────────────────────────────────────────────────────────────
+const SHOP_KEY = 'sn-shop';
+function shopState() {
+  let s = null; try { s = JSON.parse(localStorage.getItem(SHOP_KEY) || 'null'); } catch (e) {}
+  s = s || {};
+  s.days = [3, 5, 7].includes(s.days) ? s.days : 7;
+  s.sel = s.sel || {}; s.checked = s.checked || {};
+  MEALS.forEach((m, i) => {
+    const vs = variantsFor(i);
+    const cur = (s.sel[i] || []).filter(k => k < vs.length);
+    s.sel[i] = cur.length ? cur : (vs.length ? [pickedVariant(i) ? today().picks[String(i)] : 0] : []);
+  });
+  return s;
+}
+function saveShop(s) { try { localStorage.setItem(SHOP_KEY, JSON.stringify(s)); } catch (e) {} }
+function parseIngredient(raw) {
+  // «110г вівсяної крупи», «2 яйця + 1 білок», «1.5 банана (~180г)», «Овочі» → [{name, qty, unit}]
+  const out = [];
+  String(raw).split(/\s\+\s/).forEach(part => {
+    let p = part.trim(); if (!p) return;
+    const paren = p.match(/\(\s*~?\s*(\d+(?:[.,]\d+)?)\s*(г|гр|g|мл|ml)\s*\)/i);
+    let name = p.replace(/\(.*?\)/g, '').trim();
+    let m = name.match(/^(\d+(?:[.,]\d+)?)\s*(кг|kg|г|гр|g|мл|ml|л|l|шт\.?|штук[иа]?|ст\.?\s*л\.?|ч\.?\s*л\.?)?\s*(.*)$/i);
+    if (paren && m) { out.push({ name: m[3] || name, qty: parseFloat(paren[1].replace(',', '.')), unit: /мл|ml/i.test(paren[2]) ? 'мл' : 'г' }); return; }
+    if (!m || !m[3]) { out.push({ name, qty: null, unit: '' }); return; }
+    let qty = parseFloat(m[1].replace(',', '.')), u = (m[2] || '').toLowerCase().replace(/\s|\./g, '');
+    let unit = 'шт';
+    if (/^(г|гр|g)$/.test(u)) unit = 'г';
+    else if (/^(кг|kg)$/.test(u)) { unit = 'г'; qty *= 1000; }
+    else if (/^(мл|ml)$/.test(u)) unit = 'мл';
+    else if (/^(л|l)$/.test(u)) { unit = 'мл'; qty *= 1000; }
+    else if (/^стл$/.test(u)) unit = 'ст. л.';
+    else if (/^чл$/.test(u)) unit = 'ч. л.';
+    out.push({ name: m[3].trim(), qty, unit });
+  });
+  return out;
+}
+const normName = n => {
+  // «банан» / «банана», «яйце» / «яйця» → один рядок (відкидаємо закінчення)
+  const w = n.toLowerCase().replace(/[«»"']/g, '').replace(/\s+/g, ' ').trim();
+  return w.length > 4 ? w.replace(/[аяиіїуюео]$/, '') : w;
+};
+const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+function fmtQty(q, unit) {
+  if (unit === 'г' && q >= 1000) return (Math.round(q / 100) / 10).toString().replace('.', ',') + ' кг';
+  if (unit === 'мл' && q >= 1000) return (Math.round(q / 100) / 10).toString().replace('.', ',') + ' л';
+  const r = unit === 'шт' ? Math.ceil(q * 2) / 2 : Math.round(q / 5) * 5 || Math.round(q);
+  return String(r).replace('.', ',') + ' ' + unit;
+}
+function buildShopList(s) {
+  const items = {}, free = {};
+  MEALS.forEach((m, i) => {
+    const vs = variantsFor(i), sel = s.sel[i] || [];
+    if (!sel.length) return;
+    const share = s.days / sel.length;
+    sel.forEach(k => (vs[k]?.ingredients || []).forEach(raw => {
+      const txt = typeof raw === 'object' ? raw.name : raw;
+      parseIngredient(txt).forEach(it => {
+        const key = normName(it.name) + '|' + it.unit;
+        if (it.qty == null) { free[normName(it.name)] = it.name; return; }
+        items[key] = items[key] || { name: it.name, unit: it.unit, qty: 0 };
+        items[key].qty += it.qty * share;
+      });
+    }));
+  });
+  return { items: Object.entries(items).sort((a, b) => a[1].name.localeCompare(b[1].name, 'uk')), free: Object.values(free) };
+}
+function renderShop() {
+  const L = y(), s = shopState();
+  $('tShop').textContent = L.shop; $('tShopSub').textContent = L.shopSub;
+  $('shopDays').innerHTML = [3, 5, 7].map(d => `<button class="seg ${s.days === d ? 'on' : ''}" onclick="setShopDays(${d})">${d} ${L.days}</button>`).join('');
+  $('tShopWhat').textContent = L.shopWhat;
+  $('shopSel').innerHTML = MEALS.map((m, i) => {
+    const vs = variantsFor(i); if (!vs.length) return '';
+    return `<div class="card shop-meal"><div class="shop-meal-name">${esc(mealLabel(m.name))}</div><div class="tags">${
+      vs.map((v, k) => `<button class="tag ${s.sel[i].includes(k) ? 'on' : ''}" onclick="toggleShopSel(${i},${k})">${esc(v.name)}</button>`).join('')}</div></div>`;
+  }).join('');
+  $('tShopList').textContent = L.shopList; $('shopHow').textContent = L.shopHow(s.days);
+  const { items, free } = buildShopList(s);
+  if (!items.length && !free.length) { $('shopList').innerHTML = `<div class="empty">${L.shopEmpty}</div>`; return; }
+  const row = (key, label, qty) => `<label class="shop-row ${s.checked[key] ? 'done' : ''}"><input type="checkbox" ${s.checked[key] ? 'checked' : ''} onchange="toggleShopCheck('${encodeURIComponent(key)}')"><span class="box">${ICON.check}</span><span class="s-name">${esc(label)}</span><span class="s-qty">${qty}</span></label>`;
+  $('shopList').innerHTML = `<div class="card" style="padding:4px 16px">${items.map(([key, it]) => row(key, cap(it.name), fmtQty(it.qty, it.unit))).join('')}</div>`
+    + (free.length ? `<div class="section-title" style="margin-top:14px">${L.shopFree}</div><div class="card" style="padding:4px 16px">${free.map(n => row('free|' + normName(n), cap(n), '')).join('')}</div>` : '')
+    + `<button class="text-btn" onclick="resetShopChecks()">${L.shopReset}</button>`;
+}
+function setShopDays(d) { const s = shopState(); s.days = d; saveShop(s); renderShop(); }
+function toggleShopSel(i, k) {
+  const s = shopState(), a = s.sel[i], at = a.indexOf(k);
+  if (at >= 0) { if (a.length > 1) a.splice(at, 1); } else a.push(k);
+  saveShop(s); renderShop();
+}
+function toggleShopCheck(enc) { const s = shopState(), key = decodeURIComponent(enc); s.checked[key] = !s.checked[key]; saveShop(s); renderShop(); }
+function resetShopChecks() { const s = shopState(); s.checked = {}; saveShop(s); renderShop(); }
 
 // ── Рендер ────────────────────────────────────────────────────────────────
 function renderStatic() {
@@ -563,7 +917,7 @@ function renderStatic() {
       <button class="row-btn" onclick="toggleFaq(${i})"><span>${q}</span><span class="chev">${ICON.chev}</span></button>
       <div class="faq-a">${a}</div>
     </div>`).join('');
-  $('nPlan').innerHTML = ICON.plan; $('nRules').innerHTML = ICON.rules; $('nFaq').innerHTML = ICON.faq;
+  $('nPlan').innerHTML = ICON.plan; $('nShop').innerHTML = ICON.cart; $('nRules').innerHTML = ICON.rules; $('nFaq').innerHTML = ICON.faq;
   $('nPlan').setAttribute('aria-label', L.nPlan); $('nRules').setAttribute('aria-label', L.nRules); $('nFaq').setAttribute('aria-label', L.nFaq);
   $('sClose').innerHTML = ICON.close;
   $('previewBanner').textContent = L.preview;
@@ -596,18 +950,22 @@ function variantsFor(i) {
 }
 
 function renderMeals() {
-  const L = t(), done = loadDone().filter(i => i < MEALS.length), n = MEALS.length;
+  const L = t(), d = today(), n = MEALS.length, done = d.done.filter(i => i < n);
+  let eaten = 0;
   $('meals').innerHTML = MEALS.map((m, i) => {
-    const isDone = done.includes(i), nv = variantsFor(i).length;
-    const sub = [m.time, `${m.kcal} ${L.kcal}`, nv ? null : L.noVariants].filter(Boolean).join(' · ');
+    const isDone = done.includes(i), nv = variantsFor(i).length, pv = pickedVariant(i);
+    if (isDone) eaten += (pv ? pv.kcal : m.kcal) || 0;
+    const sub = pv ? `<span class="picked">${esc(pv.name)}</span> · ${pv.kcal} ${L.kcal}`
+                   : esc([m.time, `${m.kcal} ${L.kcal}`, nv ? null : L.noVariants].filter(Boolean).join(' · '));
     return `
       <div class="card meal ${isDone ? 'done' : ''}" onclick="openSheet(${i})">
         <span class="ico">${mealIcon(m.name)}</span>
-        <div class="meal-info"><div class="meal-name">${esc(mealLabel(m.name))}</div><div class="meal-sub">${esc(sub)}</div></div>
-        <button class="meal-check" aria-label="${L.mark}" onclick="toggleDone(${i}, event)">${ICON.check}</button>
+        <div class="meal-info"><div class="meal-name">${esc(mealLabel(m.name))}</div><div class="meal-sub">${sub}</div></div>
+        ${TRACK.readonly ? '' : `<button class="meal-check" aria-label="${L.mark}" onclick="toggleDone(${i}, event)">${ICON.check}</button>`}
       </div>`;
   }).join('');
-  $('todayProgress').innerHTML = `${done.length} ${x().of} ${n} <span class="muted">${x().mealsWord(n)} · ${x().eatenToday}</span>`;
+  const target = (PLAN.daily && PLAN.daily.kcal) || MEALS.reduce((a, m) => a + (m.kcal || 0), 0);
+  $('todayProgress').innerHTML = y().eatenOf(`<b>${fmtNum(eaten)}</b>`, fmtNum(target)) + ` <span class="muted">· ${y().mealsDone(done.length, n)}</span>`;
   $('segments').innerHTML = MEALS.map((_, i) => `<i class="${i < done.length ? 'on' : ''}"></i>`).join('');
 }
 
@@ -636,6 +994,9 @@ function variantHTML(v, i, mealIdx) {
         <div class="variant-name">${esc(v.name)}</div>
         ${(v.ingredients || []).length ? `<ul class="ing">${v.ingredients.map(ingredientRow).join('')}</ul>` : ''}
         <div class="v-macros">${mac(L.kcal, v.kcal, '')}${mac(L.prot, v.p, 'г')}${mac(L.fat, v.f, 'г')}${mac(L.carb, v.c, 'г')}</div>
+        ${TRACK.readonly ? '' : (today().picks[String(mealIdx)] === i
+          ? `<button class="pick-btn on" onclick="pickVariant(${mealIdx}, ${i}, event)">${ICON.check} ${y().picked}</button>`
+          : `<button class="pick-btn" onclick="pickVariant(${mealIdx}, ${i}, event)">${y().pickToday}</button>`)}
         ${steps.length || v.note ? `
           <button class="recipe-btn" onclick="toggleRecipe('${id}', this)"><span>${L.recipe}</span><span class="chev">${ICON.chev}</span></button>
           <div class="recipe" id="${id}">
@@ -677,7 +1038,8 @@ function toggleHow() {
   try { localStorage.setItem('sn-how-seen', '1'); } catch (e) {}
 }
 function showTab(name) {
-  ['plan', 'rules', 'faq'].forEach(n => $('tab-' + n).classList.toggle('hidden', n !== name));
+  if (name === 'shop') renderShop();
+  ['plan', 'shop', 'rules', 'faq'].forEach(n => $('tab-' + n).classList.toggle('hidden', n !== name));
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   window.scrollTo(0, 0);
 }
@@ -703,6 +1065,12 @@ function render(plan) {
   $('dP').innerHTML = g(d.protein); $('dF').innerHTML = g(d.fat); $('dC').innerHTML = g(d.carbs);
   let seen = null; try { seen = localStorage.getItem('sn-how-seen'); } catch (e) {}
   $('how').classList.toggle('open', !seen);
+  TRACK = plan.track || { weights: [], days: {}, reminders: {}, readonly: true, ok: false };
+  if (!TRACK.days[localDay()]) {   // запасна копія дня з телефона (якщо сервер був недоступний)
+    try { const loc = JSON.parse(localStorage.getItem('sn-day-' + localDay()) || 'null'); if (loc) TRACK.days[localDay()] = loc; } catch (e) {}
+  }
+  renderWeight();
+  renderRemRow();
   renderMeals();
   renderPrinciples();
   $('splash').classList.add('hidden');
@@ -742,7 +1110,7 @@ function apiBase() {
       try { tg.disableVerticalSwipes(); } catch (e) {}
       syncFs();
     }
-    if (tg.BackButton) tg.BackButton.onClick(closeSheet);
+    if (tg.BackButton) tg.BackButton.onClick(() => { if ($('sheet2').classList.contains('open')) closeSheet2(); else closeSheet(); });
     // Мова екрана завантаження: з посилання бота → з минулого відкриття → з Telegram
     const qLang = new URLSearchParams(location.search).get('lang');
     let saved = null; try { saved = localStorage.getItem('sn-lang'); } catch (e) {}
@@ -754,6 +1122,7 @@ function apiBase() {
   const api = apiBase();
   if (!initData || !api) { showSplash('open_in_tg'); return; }
   showSplash('loading');
+  API = api; INIT = initData;
   const headers = { 'X-Telegram-Init-Data': initData };
   const preview = new URLSearchParams(location.search).get('preview');
   if (preview) headers['X-Preview-Client'] = preview;  // тренер дивиться план клієнта (бот перевіряє, що це тренер)
