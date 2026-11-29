@@ -743,8 +743,11 @@ function apiBase() {
       syncFs();
     }
     if (tg.BackButton) tg.BackButton.onClick(closeSheet);
+    // Мова екрана завантаження: з посилання бота → з минулого відкриття → з Telegram
+    const qLang = new URLSearchParams(location.search).get('lang');
+    let saved = null; try { saved = localStorage.getItem('sn-lang'); } catch (e) {}
     const code = tg.initDataUnsafe?.user?.language_code;
-    if (code === 'ru') LANG = 'ru';   // поки план не завантажився — мова з Telegram
+    LANG = (qLang === 'ru' || qLang === 'uk') ? qLang : (saved === 'ru' || saved === 'uk') ? saved : (code === 'ru' ? 'ru' : 'uk');
   }
   renderStatic();
   const initData = (tg && tg.initData) || '';
@@ -757,7 +760,10 @@ function apiBase() {
   fetch(api + '/api/plan', { headers, cache: 'no-store' })
     .then(r => r.json().catch(() => ({})).then(body => ({ status: r.status, body })))
     .then(({ status, body }) => {
-      if (body && body.lang) LANG = body.lang === 'ru' ? 'ru' : 'uk';
+      if (body && body.lang) {
+        LANG = body.lang === 'ru' ? 'ru' : 'uk';
+        if (!preview) { try { localStorage.setItem('sn-lang', LANG); } catch (e) {} }
+      }
       if (status === 200) {
         render(body);
         if (preview) $('previewBanner').classList.remove('hidden');
