@@ -205,8 +205,8 @@
   .shop-row.done .s-name, .shop-row.done .s-qty { color: var(--muted); text-decoration: line-through; }
   .shop-how { color: var(--muted); font-size: 12px; margin: 0 8px 8px; }
   /* Друга шторка + тост */
-  .overlay2 { z-index: 60; }
-  .sheet2 { z-index: 61; padding-bottom: calc(28px + var(--bottom-inset)); }
+  .overlay.overlay2 { z-index: 60; }
+  .sheet.sheet2 { z-index: 61; padding-bottom: calc(28px + var(--bottom-inset)); }
   .toast { position: fixed; left: 50%; bottom: calc(var(--nav-h) + 30px + var(--bottom-inset)); transform: translate(-50%, 20px); opacity: 0; z-index: 80;
            background: rgba(46,45,52,0.96); color: var(--text); padding: 10px 16px; border-radius: 14px; font-size: 14px; transition: all .25s; pointer-events: none; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -220,7 +220,7 @@
            padding: 6px 16px calc(20px + var(--bottom-inset)); overscroll-behavior: contain; }
   .sheet.open { transform: translateY(0); }
   .sheet-handle { width: 38px; height: 5px; border-radius: 5px; background: var(--card2); margin: 4px auto 10px; }
-  .sheet-head { display: flex; align-items: center; gap: 12px; position: sticky; top: -6px; background: var(--bg); padding: 6px 0 10px; z-index: 2; }
+  .sheet-head { display: flex; align-items: center; gap: 12px; position: sticky; top: -6px; background: var(--bg); margin: 0 -16px; padding: 6px 16px 10px; z-index: 5; }
   .sheet-title { font-size: 19px; font-weight: 700; }
   .sheet-close { margin-left: auto; width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--card); color: var(--text);
                  cursor: pointer; display: grid; place-items: center; }
@@ -738,7 +738,9 @@ function fitRecipe(recipe, target, PRODUCTS) {
   const LAMBDA = 0.002, LO = 0.35, HI = 3.5;
   const x = { protein: 1, carb: 1, fat: 1 };
   for (let it = 0; it < 200; it++) {
+    let moved = 0;
     keys.forEach(g => {
+      const before = x[g];
       let num = LAMBDA, den = LAMBDA;
       ['p', 'f', 'c', 'k'].forEach(m => {
         let rest = fixed[m];
@@ -748,7 +750,9 @@ function fitRecipe(recipe, target, PRODUCTS) {
         den += w * groups[g][m] ** 2;
       });
       x[g] = Math.min(HI, Math.max(LO, num / den));
+      moved = Math.max(moved, Math.abs(x[g] - before));
     });
+    if (moved < 1e-4) break;   // зійшлося — далі рахувати немає сенсу
   }
   // Грами після масштабу, з округленням: штуки — цілі, протеїн/олія — до 5/1 г, решта — до 5 г
   const items = (recipe.ingredients || []).map(it => {
@@ -813,11 +817,18 @@ const RCATS = [
   ['toast',  'Тости',          'Тосты',           /тост|сэндвич|сендвіч|пита|піта|хліб|хлеб/i],
   ['soup',   'Супи',           'Супы',            /суп/i],
 ];
+function photoFor(v) {
+  if (v.photo) return v.photo;
+  if (VARIANT_PHOTOS[v.name]) return VARIANT_PHOTOS[v.name];
+  const n = (v.name || '').trim().toLowerCase();
+  const r = (LIB.recipes || []).find(r => r.photo && r.name.trim().toLowerCase() === n);
+  return r ? r.photo : null;
+}
 function recipeCats(name) { return RCATS.filter(c => c[3].test(name)).map(c => c[0]); }
 let _libQuery = '', _libCat = 'all';
 function dishCard(v, i, pick, idx) {
   const on = today().picks[String(i)] === pick;
-  const ph = v.photo || VARIANT_PHOTOS[v.name];
+  const ph = photoFor(v);
   const pk = typeof pick === 'string' ? `'${pick}'` : pick;
   return `<div class="rcard ${on ? 'on' : ''}" onclick="openDish(${i}, ${pk})">
     <div class="rph">${ph ? `<img src="${esc(ph)}" alt="" loading="lazy" onerror="this.remove()">` : mealIcon(MEALS[i].name)}</div>
@@ -1199,7 +1210,7 @@ function ingredientRow(it) {
 
 function variantHTML(v, i, mealIdx, pick = i, label = null) {
   const L = t();
-  const photo = v.photo || VARIANT_PHOTOS[v.name] || null;
+  const photo = photoFor(v);
   const contain = photo && /\.(png|webp)$/i.test(photo);
   const photoHTML = photo
     ? `<div class="variant-photo ${contain ? 'contain' : ''}"><img src="${esc(photo)}" alt="" loading="lazy" onerror="this.onerror=null;this.parentNode.remove()"></div>`
