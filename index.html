@@ -416,6 +416,33 @@
   .wkr-bar i { display: block; height: 100%; border-radius: 6px; } .wkr-bar i.ok { background: #4cc38a; } .wkr-bar i.mid { background: #e8b94a; } .wkr-bar i.bad { background: #ef6b6b; }
   .wkr-w { text-align: right; font-weight: 600; } .wkr-w small { font-weight: 500; font-size: 12px; }
   .wk-hint { font-size: 12.5px; margin: 8px 4px 0; }
+  .ph-chip.ok { background: rgba(76,195,138,.14); color: #4cc38a; }
+  /* кабінет тренера */
+  .coach-tag { font-size: 10px; letter-spacing: 1px; color: var(--muted); margin-left: 8px; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; vertical-align: middle; }
+  .stat-grid.four { grid-template-columns: repeat(2, 1fr); }
+  .c-search { margin-top: 12px; width: 100%; }
+  .c-sort { margin: 10px 0; display: flex; gap: 6px; overflow-x: auto; }
+  .c-list { padding: 2px 0; }
+  .cr { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; border-top: 1px solid var(--line); }
+  .cr:first-child { border-top: 0; } .cr.quiet { opacity: .55; }
+  .cr-av { position: relative; flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--card2); display: grid; place-items: center; font-weight: 700; font-size: 16px; }
+  .cr-av i { position: absolute; right: -4px; bottom: -4px; font-style: normal; font-size: 11px; }
+  .cr-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .cr-main b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cr-sub { font-size: 12.5px; color: var(--muted); }
+  .cr-stats { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 12.5px; }
+  .cr-bar { width: 64px; height: 5px; border-radius: 5px; background: var(--card2); overflow: hidden; }
+  .cr-bar i { display: block; height: 100%; } .cr-bar i.ok { background: #4cc38a; } .cr-bar i.mid { background: #e8b94a; } .cr-bar i.bad { background: #ef6b6b; }
+  .cr-p { color: var(--muted); } .cr-ph { color: var(--accent); } .cr-w { margin-left: auto; font-weight: 600; } .cr-w small { font-weight: 500; }
+  .cr .chev { flex: none; color: var(--muted); width: 16px; } .cr .chev svg { width: 16px; height: 16px; }
+  .coach-bar { position: sticky; top: calc(var(--top-inset) + 4px); z-index: 30; display: flex; align-items: center; gap: 8px; background: rgba(33,33,38,.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-radius: 16px; padding: 6px 6px 6px 4px; margin: 6px 0 12px; }
+  .cb-back { display: flex; align-items: center; gap: 2px; border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; padding: 6px 8px; }
+  .cb-back svg { width: 16px; height: 16px; transform: rotate(180deg); }
+  .cb-name { flex: 1; min-width: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
+  .cb-btn { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--card2); font-size: 17px; }
+  .note-in { width: 100%; margin-top: 12px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font: inherit; resize: vertical; }
+
 
   .ing-r { display: flex; align-items: center; gap: 8px; flex: none; }
   .swap-btn { border: 0; background: var(--card2); color: var(--accent); border-radius: 8px; font: inherit; font-size: 13px; font-weight: 700; padding: 3px 9px; cursor: pointer; }
@@ -459,8 +486,16 @@
     <p id="splashBody"></p>
   </div>
 
+  <div id="coach" class="hidden">
+    <div class="brand">SCULPT<b>NUTRITION</b> <span class="coach-tag">тренер</span></div>
+    <h1 class="hello">Кабінет тренера</h1>
+    <p class="sub" id="coachSub"></p>
+    <div id="coachBody"></div>
+  </div>
+
   <div id="main" class="hidden">
     <div class="brand">SCULPT<b>NUTRITION</b></div>
+    <div id="coachBar" class="coach-bar hidden"></div>
     <div id="previewBanner" class="preview-banner hidden"></div>
 
     <!-- ── План ── -->
@@ -864,7 +899,7 @@ const Y = {
     wTitle: 'Вага', r30: '30 днів', r90: '90 днів', rAll: 'Усе', wNeed: 'Записуй вагу хоча б раз на кілька днів — тут з\'явиться графік.',
     wSince: (a, b) => `${a} → ${b} кг`, weeksTitle: 'Тиждень за тижнем', thisWeek: 'Цей тиждень',
     weeksHint: 'Ліворуч — скільки днів тижня закрито по плану, праворуч — середня вага і зміна. Видно, як дисципліна перетворюється на результат.',
-    addPhoto: 'Фото', snackPhoto: 'Сфотографуй тарілку — збережу в щоденник 📸', snackBtn: 'Додати', photoRetake: '📸 Переробити фото',
+    photoDone: 'Фото', addPhoto: 'Фото', snackPhoto: 'Сфотографуй тарілку — збережу в щоденник 📸', snackBtn: 'Додати', photoRetake: '📸 Переробити фото',
     mac_ok: '🟢 Б/Ж/В по плану', mac_mid: '🟡 Трохи відхиляєшся від плану', mac_bad: '🔴 Сильне відхилення від плану',
     weekHow: 'Який тиждень плануємо?', weekThis: 'Цей тиждень', weekNext: 'Наступний', dayForms: ['день', 'дні', 'днів'],
     pinOff: '📌 Їсти це щодня', pinOn: '📌 Їм щодня · відкріпити', pinnedLbl: '📌 щодня', sameLbl: 'як перший обід',
@@ -926,7 +961,7 @@ const Y = {
     wTitle: 'Вес', r30: '30 дней', r90: '90 дней', rAll: 'Всё', wNeed: 'Записывай вес хотя бы раз в несколько дней — здесь появится график.',
     wSince: (a, b) => `${a} → ${b} кг`, weeksTitle: 'Неделя за неделей', thisWeek: 'Эта неделя',
     weeksHint: 'Слева — сколько дней недели закрыто по плану, справа — средний вес и изменение. Видно, как дисциплина превращается в результат.',
-    addPhoto: 'Фото', snackPhoto: 'Сфотографируй тарелку — сохраню в дневник 📸', snackBtn: 'Добавить', photoRetake: '📸 Переснять фото',
+    photoDone: 'Фото', addPhoto: 'Фото', snackPhoto: 'Сфотографируй тарелку — сохраню в дневник 📸', snackBtn: 'Добавить', photoRetake: '📸 Переснять фото',
     mac_ok: '🟢 Б/Ж/У по плану', mac_mid: '🟡 Немного отклоняешься от плана', mac_bad: '🔴 Сильное отклонение от плана',
     weekHow: 'Какую неделю планируем?', weekThis: 'Эта неделя', weekNext: 'Следующая', dayForms: ['день', 'дня', 'дней'],
     pinOff: '📌 Есть это каждый день', pinOn: '📌 Ем каждый день · открепить', pinnedLbl: '📌 каждый день', sameLbl: 'как первый обед',
@@ -1508,7 +1543,7 @@ function showTab(name) {
 // ═══════════════════════════════════════════════════════════════════════════
 //  «Твій день», тиждень, заміни продуктів, поза домом, фото, режим готування
 // ═══════════════════════════════════════════════════════════════════════════
-let DEMO = false, KVP = '', PREVIEW = '';
+let DEMO = false, KVP = '', PREVIEW = '', COACH = false;
 const canEdit = () => !TRACK.readonly || DEMO;
 // Сховище: телефон + хмара Telegram (щоб улюблене й меню тижня були на всіх пристроях)
 const KV = {
@@ -2234,12 +2269,12 @@ function renderMeals() {
     if (sugg && !isDone) pending++;
     const head = `${esc(mealLabel(m.name))}${m.time ? ` · ${esc(m.time)}` : ''}`;
     const body = v
-      ? `<div class="meal-dish">${esc(vname(v))}</div><div class="meal-sub">${sugg && !isDone ? `<span class="sugg">${stateLabel(p.state)}</span> · ` : ''}${v.kcal} ${L.kcal}${isDone && canPhoto() && !dayPhotos(localDay())[String(i)] ? ` <button class="ph-chip" onclick="event.stopPropagation(); photoPick(${i})">📸 ${Yl.addPhoto}</button>` : ''}</div>`
+      ? `<div class="meal-dish">${esc(vname(v))}</div><div class="meal-sub">${sugg && !isDone ? `<span class="sugg">${stateLabel(p.state)}</span> · ` : ''}${v.kcal} ${L.kcal}${dayPhotos(localDay())[String(i)] ? ` <span class="ph-chip ok">✓ ${Yl.photoDone}</span>` : isDone && canPhoto() ? ` <button class="ph-chip" onclick="event.stopPropagation(); photoPick(${i})">📸 ${Yl.addPhoto}</button>` : ''}</div>`
       : `<div class="meal-sub">${m.kcal} ${L.kcal} · ${L.noVariants}</div>`;
     const canSwap = canEdit() && v && !v.out && !isDone && optsFor(i).length > 1;
     return `
       <div class="card meal ${isDone ? 'done' : ''} ${sugg && !isDone ? 'is-sugg' : ''}" onclick="openSheet(${i})">
-        ${dayPhotos(localDay())[String(i)] ? ownThumb(localDay(), i) : thumbHTML(v, m)}
+        ${thumbHTML(v, m)}
         <div class="meal-info"><div class="meal-name">${head}</div>${body}</div>
         ${canSwap ? `<button class="meal-swap" aria-label="${Yl.another}" onclick="reroll(${i}, event)">${ICON.shuffle}</button>` : ''}
         ${canEdit() ? `<button class="meal-check" aria-label="${L.mark}" onclick="toggleDone(${i}, event)">${ICON.check}</button>` : ''}
@@ -2415,6 +2450,143 @@ function render(plan) {
   if (open === 'progress') showTab('prog');
 }
 
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  Кабінет тренера: усі клієнти, статистика, архів, перегляд клієнта
+// ═══════════════════════════════════════════════════════════════════════════
+let CD = null, _cSeg = 'act', _cSort = 'act', _cQ = '';
+async function loadCoach(silent) {
+  try {
+    const r = await fetch(API + '/api/coach', { headers: { 'X-Telegram-Init-Data': INIT }, cache: 'no-store' });
+    if (!r.ok) throw 0;
+    CD = await r.json();
+  } catch (e) { if (!silent) showSplash('error'); return; }
+  if (!silent || !$('coach').classList.contains('hidden')) showCoach();
+}
+function showCoach() {
+  $('splash').classList.add('hidden'); $('main').classList.add('hidden');
+  $('nav').classList.add('hidden'); $('navFade').classList.add('hidden');
+  $('coach').classList.remove('hidden');
+  document.title = 'Кабінет тренера';
+  renderCoach();
+}
+function agoText(day) {
+  if (!day) return 'ще не відмічався';
+  const n = Math.round((new Date(CD.today) - new Date(day)) / 864e5);
+  return n <= 0 ? 'сьогодні' : n === 1 ? 'вчора' : `${n} ${plural(n, 'день', 'дні', 'днів')} тому`;
+}
+function coachRow(c) {
+  const w = c.w_last ? `⚖️ ${fmtKg(c.w_last.kg)}${c.w_delta != null ? ` <small class="${c.w_delta <= 0 ? 'down' : 'up'}">${c.w_delta > 0 ? '+' : ''}${fmtKg(c.w_delta)}</small>` : ''}` : '';
+  const quiet = c.plan && c.tg && (!c.last || (new Date(CD.today) - new Date(c.last)) / 864e5 >= 3);
+  const lv = c.full7 >= 5 ? 'ok' : c.full7 >= 3 ? 'mid' : 'bad';
+  const stats = c.plan ? `<div class="cr-bar"><i class="${lv}" style="width:${(c.full7 / 7 * 100).toFixed(0)}%"></i></div><span class="cr-p">${c.full7}/7</span>` : '';
+  const sub = !c.plan ? 'без плану' : !c.tg ? 'ще не відкрив бота' : !c.access ? c.status : `${agoText(c.last)}${c.today_done ? ` · сьогодні ${c.today_done}/${c.meals}` : ''}`;
+  return `<button class="cr ${quiet ? 'quiet' : ''}" onclick="openClient('${esc(c.slug)}')">
+    <span class="cr-av">${esc((c.name.replace(/^@/, '')[0] || '?').toUpperCase())}<i>${c.archived ? '🗄' : c.icon}</i></span>
+    <span class="cr-main"><b>${esc(c.name)}</b><span class="cr-sub">${esc(sub)}${c.stall ? ' · ⚠️ вага стоїть' : ''}</span>
+      ${c.plan ? `<span class="cr-stats">${stats}${c.photos7 ? `<span class="cr-ph">📸 ${c.photos7}</span>` : ''}<span class="cr-w">${w}</span></span>` : ''}</span>
+    <span class="chev">${ICON.chev}</span></button>`;
+}
+function renderCoach() {
+  const all = CD.clients, act = all.filter(c => !c.archived), arch = all.filter(c => c.archived);
+  const live = act.filter(c => c.plan && c.tg && c.access);
+  const todayN = live.filter(c => c.today_done || c.last === CD.today).length;
+  const photos = live.reduce((a, c) => a + c.photos7, 0);
+  const attn = act.filter(c => c.icon !== '🟢').length;
+  const avg = live.length ? Math.round(live.reduce((a, c) => a + c.full7, 0) / live.length * 10) / 10 : 0;
+  $('coachSub').textContent = cap(new Date(CD.today + 'T12:00:00').toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' }));
+  $('coachBody').innerHTML = `
+    <div class="stat-grid four">
+      <div class="card stat"><b>${act.length}</b><span>активних клієнтів</span></div>
+      <div class="card stat"><b>${todayN}<small>/${live.length}</small></b><span>відмітились сьогодні</span></div>
+      <div class="card stat"><b>${avg}<small>/7</small></b><span>днів по плану в середньому</span></div>
+      <div class="card stat"><b>${photos}</b><span>фото за тиждень</span></div>
+    </div>
+    ${CD.photo_channel ? '' : `<div class="card tip" style="margin-top:10px">📸 Підключи канал для фото: створи приватний канал у Telegram і додай туди бота адміністратором — фото клієнтів зберігатимуться там надійно.</div>`}
+    <div class="section">
+      <div class="segs">${[['act', `Активні · ${act.length}`], ['arch', `🗄 Архів · ${arch.length}`]].map(([k, t]) => `<button class="seg ${_cSeg === k ? 'on' : ''}" onclick="_cSeg='${k}'; renderCoach()">${t}</button>`).join('')}</div>
+      <input class="lib-search c-search" id="cQ" placeholder="Пошук клієнта…" value="${esc(_cQ)}" oninput="_cQ=this.value.trim().toLowerCase(); $('cList').innerHTML = coachListHTML()">
+      <div class="chips c-sort">${[['act', 'За активністю'], ['lag', 'Хто відстає'], ['attn', `Увага · ${attn}`], ['name', 'За ім\'ям']].map(([k, t]) => `<button class="fchip ${_cSort === k ? 'on' : ''}" onclick="_cSort='${k}'; renderCoach()">${t}</button>`).join('')}</div>
+      <div class="card c-list" id="cList">${coachListHTML()}</div>
+      <div class="muted wk-hint">Смужка — скільки днів з останніх 7 закрито по плану. 📸 — фото тарілок за тиждень. Ті, хто не відмічався 3+ дні, трохи притушені.</div>
+    </div>`;
+}
+function coachListHTML() {
+  let list = CD.clients.filter(c => (_cSeg === 'arch') === !!c.archived).filter(c => !_cQ || (c.name + ' ' + c.full_name).toLowerCase().includes(_cQ));
+  const lastKey = c => c.last || '0000';
+  if (_cSort === 'act') list = list.slice().sort((a, b) => (b.plan && b.tg) - (a.plan && a.tg) || lastKey(b).localeCompare(lastKey(a)));
+  else if (_cSort === 'lag') list = list.slice().sort((a, b) => (b.plan && b.tg) - (a.plan && a.tg) || a.full7 - b.full7 || lastKey(a).localeCompare(lastKey(b)));
+  else if (_cSort === 'attn') list = list.filter(c => c.icon !== '🟢');
+  return list.length ? list.map(coachRow).join('') : '<div class="empty">Нікого не знайдено</div>';
+}
+function resetClientState() {
+  _optCache = {}; Object.keys(_fitCache).forEach(k => delete _fitCache[k]); Object.keys(_phCache).forEach(k => delete _phCache[k]);
+  _calMonth = null; _calSel = null; openIdx = null; COOK = null;
+  try { closeSheet(); closeSheet2(); } catch (e) {}
+}
+async function openClient(slug) {
+  const c = CD.clients.find(x => x.slug === slug);
+  if (!c.plan) { toast('У клієнта ще немає плану — завантаж його в боті'); return; }
+  haptic('sel'); toast('Відкриваю…');
+  try {
+    const r = await fetch(API + '/api/plan', { headers: { 'X-Telegram-Init-Data': INIT, 'X-Preview-Client': slug }, cache: 'no-store' });
+    const body = await r.json();
+    if (!r.ok) throw 0;
+    resetClientState();
+    DEMO = true; PREVIEW = slug; KVP = 'pv-' + slug + '-';
+    $('coach').classList.add('hidden');
+    render(body);
+    renderCoachBar(c);
+    showTab('prog');
+    if (window.Telegram?.WebApp?.BackButton) Telegram.WebApp.BackButton.show();
+  } catch (e) { toast('Не вдалося відкрити клієнта'); }
+}
+function renderCoachBar(c) {
+  $('previewBanner').classList.add('hidden');
+  $('coachBar').classList.remove('hidden');
+  $('coachBar').innerHTML = `<button class="cb-back" onclick="backToCoach()">${ICON.chev}<span>Клієнти</span></button>
+    <b class="cb-name">${esc(c.name)}</b>
+    <button class="cb-btn" onclick="openNoteSheet('${esc(c.slug)}')">💬</button>
+    <button class="cb-btn" onclick="toggleArchive('${esc(c.slug)}')">${c.archived ? '↩️' : '🗄'}</button>`;
+}
+function backToCoach() {
+  resetClientState();
+  $('coachBar').classList.add('hidden');
+  DEMO = false; PREVIEW = '';
+  showCoach(); window.scrollTo(0, 0);
+  loadCoach(true);
+}
+async function coachPost(op) {
+  try {
+    const r = await fetch(API + '/api/coach', { method: 'POST', headers: { 'X-Telegram-Init-Data': INIT, 'Content-Type': 'application/json' }, body: JSON.stringify(op) });
+    return r.ok;
+  } catch (e) { return false; }
+}
+async function toggleArchive(slug) {
+  const c = CD.clients.find(x => x.slug === slug), on = !c.archived;
+  const go = async () => {
+    if (!(await coachPost({ op: 'archive', slug, on }))) { toast('Не вдалося — спробуй ще раз'); return; }
+    c.archived = on; haptic('success');
+    toast(on ? '🗄 Перенесено в архів' : '↩️ Повернуто до активних');
+    renderCoachBar(c);
+  };
+  const msg = on ? `Перенести ${c.name} в архів? Не буде в списку активних і нагадувань. Дані збережуться.` : `Повернути ${c.name} до активних?`;
+  const tg = window.Telegram?.WebApp;
+  if (tg?.showConfirm && tg.isVersionAtLeast?.('6.2')) tg.showConfirm(msg, ok => { if (ok) go(); }); else if (confirm(msg)) go();
+}
+function openNoteSheet(slug) {
+  const c = CD.clients.find(x => x.slug === slug);
+  openSheet2('💬 Коментар · ' + c.name, `<div class="muted" style="font-size:13px;margin:0 2px 12px">Клієнт отримає повідомлення в боті й побачить його карткою в застосунку.</div>
+    <div class="card" style="padding:4px 16px">${(CD.quick || []).map((q, k) => `<button class="swap-row" onclick="sendNote('${esc(slug)}', CD.quick[${k}])"><span>${esc(q)}</span></button>`).join('')}</div>
+    <textarea id="noteIn" class="note-in" rows="3" placeholder="Або напиши свій текст…"></textarea>
+    <button class="main-btn" style="margin-top:10px" onclick="sendNote('${esc(slug)}', $('noteIn').value)">Надіслати</button>`);
+}
+async function sendNote(slug, text) {
+  text = String(text || '').trim(); if (!text) { toast('Напиши текст'); return; }
+  if (await coachPost({ op: 'note', slug, text })) { closeSheet2(); haptic('success'); toast('Надіслано ✅'); }
+  else toast('Не вдалося надіслати');
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 //  Завантаження плану. План не лежить у відкритому доступі: застосунок
 //  запитує його в бота, а бот перевіряє підпис Telegram і чи активний доступ.
@@ -2446,7 +2618,7 @@ function apiBase() {
       try { tg.disableVerticalSwipes(); } catch (e) {}
       syncFs();
     }
-    if (tg.BackButton) tg.BackButton.onClick(() => { if (COOK) closeCook(); else if ($('sheet2').classList.contains('open')) closeSheet2(); else closeSheet(); });
+    if (tg.BackButton) tg.BackButton.onClick(() => { if (COOK) closeCook(); else if ($('sheet2').classList.contains('open')) closeSheet2(); else if (openIdx != null) closeSheet(); else if (COACH && PREVIEW) backToCoach(); else closeSheet(); });
     // Мова екрана завантаження: з посилання бота → з минулого відкриття → з Telegram
     const qLang = new URLSearchParams(location.search).get('lang');
     let saved = null; try { saved = localStorage.getItem('sn-lang'); } catch (e) {}
@@ -2469,6 +2641,7 @@ function apiBase() {
         LANG = body.lang === 'ru' ? 'ru' : 'uk';
         if (!preview) { try { localStorage.setItem('sn-lang', LANG); } catch (e) {} }
       }
+      if (status === 200 && body.coach) { COACH = true; return loadCoach(); }
       if (status === 200) {
         return KV.sync(SYNC_KEYS).then(() => {
           render(body);
