@@ -1,6 +1,7 @@
 """
 Nutrition plan bot — admin panel for fitness coach.
 """
+import asyncio
 import base64
 import hashlib
 import hmac
@@ -1714,7 +1715,10 @@ def _lib_menu() -> tuple[str, InlineKeyboardMarkup]:
     text = (f"📚 <b>Бібліотека рецептів</b>\n\nРецептів: <b>{len(recs)}</b> · бачать клієнти: <b>{vis}</b>"
             + (f" · ⚠️ перевір: <b>{rev}</b>" if rev else "")
             + "\n\n<i>Клієнт бачить рецепти у своєму прийомі («Ще рецепти») — грами вже підігнані під його КБЖВ.</i>")
+    nph = sum(1 for r in recs if not r.get("photo"))
     rows = [[InlineKeyboardButton("📋 Усі рецепти", callback_data="lb:list:0")]]
+    if nph:
+        rows.append([InlineKeyboardButton(f"📷 Без фото ({nph})", callback_data="lb:nophoto:0")])
     if rev:
         rows.append([InlineKeyboardButton(f"⚠️ Перевірити ({rev})", callback_data="lb:rev:0")])
     rows += [[InlineKeyboardButton("➕ Додати рецепт", callback_data="lb:add"),
@@ -1724,7 +1728,7 @@ def _lib_menu() -> tuple[str, InlineKeyboardMarkup]:
 
 def _lib_list(mode: str, page: int) -> tuple[str, InlineKeyboardMarkup]:
     _, recs = _lib_index()
-    lst = [r for r in recs if mode != "rev" or r.get("review")]
+    lst = [r for r in recs if (mode != "rev" or r.get("review")) and (mode != "nophoto" or not r.get("photo"))]
     lst.sort(key=lambda r: r["name"].lower())
     pages = max(1, (len(lst) + LIB_PAGE - 1) // LIB_PAGE)
     page = max(0, min(page, pages - 1))
@@ -1735,9 +1739,10 @@ def _lib_list(mode: str, page: int) -> tuple[str, InlineKeyboardMarkup]:
                      InlineKeyboardButton(f"{page + 1} / {pages}", callback_data="noop"),
                      InlineKeyboardButton("▶️", callback_data=f"lb:{mode}:{page + 1}") if page < pages - 1 else InlineKeyboardButton(" ", callback_data="noop")])
     rows.append([InlineKeyboardButton("← Бібліотека", callback_data="lb:menu")])
-    title = "⚠️ Рецепти на перевірку" if mode == "rev" else "📋 Усі рецепти"
+    title = {"rev": "⚠️ Рецепти на перевірку", "nophoto": "📷 Рецепти без фото"}.get(mode, "📋 Усі рецепти")
     hint = ("\n\n<i>Тут КБЖВ, пораховане з таблиці продуктів, помітно відрізняється від того, що було в страві. "
-            "Перевір грами або значення продукту — або просто прибери позначку.</i>") if mode == "rev" else ""
+            "Перевір грами або значення продукту — або просто прибери позначку.</i>") if mode == "rev" else (
+        "\n\n<i>Відкрий рецепт → «📷 Додати фото» → надішли фото страви. Клієнти побачать його одразу.</i>" if mode == "nophoto" else "")
     return f"{title} ({len(lst)}){hint}", InlineKeyboardMarkup(rows)
 
 def _lib_card(rid: str) -> tuple[str, InlineKeyboardMarkup] | None:
@@ -1747,7 +1752,8 @@ def _lib_card(rid: str) -> tuple[str, InlineKeyboardMarkup] | None:
         return None
     lines = [f"📚 <b>{html.escape(r['name'])}</b>",
              "Прийоми: " + (", ".join(dict(LIB_MEALS).get(m, m) for m in r.get("meals") or []) or "будь-які"),
-             "Бачать клієнти: " + ("✅ так" if r.get("visible", True) else "🙈 ні"), "", "<b>Базова порція</b> (клієнтам масштабується):"]
+             "Бачать клієнти: " + ("✅ так" if r.get("visible", True) else "🙈 ні"),
+             "Фото: " + ("✅ є" if r.get("photo") else "немає"), "", "<b>Базова порція</b> (клієнтам масштабується):"]
     for it in r.get("ingredients") or []:
         pr = pb.get(it.get("p"))
         if pr and it.get("g"):
@@ -1763,7 +1769,8 @@ def _lib_card(rid: str) -> tuple[str, InlineKeyboardMarkup] | None:
     if r.get("steps"):
         lines.append("\n👨‍🍳 " + " → ".join(html.escape(s) for s in r["steps"][:6])[:600])
     rows = [[InlineKeyboardButton("🙈 Сховати від клієнтів" if r.get("visible", True) else "👁 Показати клієнтам", callback_data=f"lb:vis:{rid}")],
-            [InlineKeyboardButton("🍽 Прийоми", callback_data=f"lb:meals:{rid}")]
+            [InlineKeyboardButton("🍽 Прийоми", callback_data=f"lb:meals:{rid}"),
+             InlineKeyboardButton("📷 Замінити фото" if r.get("photo") else "📷 Додати фото", callback_data=f"lb:photo:{rid}")]
             + ([InlineKeyboardButton("✅ Перевірено", callback_data=f"lb:ok:{rid}")] if r.get("review") else []),
             [InlineKeyboardButton("🗑 Видалити", callback_data=f"lb:del:{rid}"), InlineKeyboardButton("← Список", callback_data="lb:list:0")]]
     return "\n".join(lines)[:4000], InlineKeyboardMarkup(rows)
@@ -1794,7 +1801,7 @@ async def lib_callback(update: Update, ctx, data: str) -> bool:
     if data == "lb:menu":
         _clear_await(ctx)
         text, kb = _lib_menu(); await _reply(update, text, kb); return True
-    if data.startswith("lb:list:") or data.startswith("lb:rev:"):
+    if data.startswith("lb:list:") or data.startswith("lb:rev:") or data.startswith("lb:nophoto:"):
         _, mode, page = data.split(":")
         text, kb = _lib_list(mode, int(page)); await _reply(update, text, kb); return True
     if data == "lb:prods":
@@ -1839,6 +1846,11 @@ async def lib_callback(update: Update, ctx, data: str) -> bool:
         await _reply(update, "Рецепт не знайдено."); return True
     if action == "r":
         card = _lib_card(rid); await _reply(update, *card); return True
+    if action == "photo":
+        _set_await(ctx, "libphoto", rid=rid)
+        await _reply(update, f"📷 Надішли фото страви «{html.escape(r['name'])}» (звичайним фото, не файлом).",
+                     InlineKeyboardMarkup([[InlineKeyboardButton("← Рецепт", callback_data=f"lb:r:{rid}")]]))
+        return True
     if action in ("vis", "ok"):
         if action == "vis":
             r["visible"] = not r.get("visible", True)
@@ -2546,6 +2558,39 @@ async def handle_my_chat_member(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     except Exception as e:
         logger.warning("photo channel setup: %s", e)
 
+async def _lib_photo_upload(update: Update, ctx, rid: str):
+    """Фото рецепта бібліотеки → photos/lib_<id>_<uid>.jpg у репозиторії сайту, посилання — в рецепт."""
+    prods, recs = _load_library(force=True)
+    r = next((x for x in recs if x["id"] == rid), None)
+    if not r:
+        _clear_await(ctx); await update.message.reply_text("Рецепт не знайдено."); return
+    photo = update.message.photo[-1]
+    data = bytes(await (await ctx.bot.get_file(photo.file_id)).download_as_bytearray())
+    path = f"photos/lib_{rid}_{photo.file_unique_id}.jpg"
+    url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{path}"
+    headers = {"Authorization": f"token {GITHUB_TOKEN}", "Accept": "application/vnd.github+json"}
+    try:
+        res = await asyncio.to_thread(_requests.put, url, json={"message": f"recipe photo {rid}", "content": base64.b64encode(data).decode()},
+                                      headers=headers, timeout=30)
+        ok = res.status_code in (200, 201, 422)   # 422 — такий файл уже є
+    except Exception as e:
+        logger.warning("lib photo push: %s", e); ok = False
+    if not ok:
+        await update.message.reply_text("❌ Не вдалося зберегти фото. Спробуй ще раз."); return
+    r["photo"] = path
+    if not _save_library_recipes(recs):
+        await update.message.reply_text("❌ Фото завантажив, але не зміг оновити рецепт. Спробуй ще раз."); return
+    _clear_await(ctx)
+    left = [x for x in recs if not x.get("photo")]
+    left.sort(key=lambda x: x["name"].lower())
+    rows = []
+    if left:
+        rows.append([InlineKeyboardButton(f"📷 Наступний без фото: {left[0]['name'][:30]}", callback_data=f"lb:photo:{left[0]['id']}")])
+    rows.append([InlineKeyboardButton("← Рецепт", callback_data=f"lb:r:{rid}"), InlineKeyboardButton("📚 Бібліотека", callback_data="lb:menu")])
+    await update.message.reply_text(f"✅ Фото додано до «{html.escape(r['name'])}». Клієнти побачать його за 1–2 хв."
+                                    + (f"\nБез фото лишилось: {len(left)}." if left else "\nУсі рецепти з фото 🎉"),
+                                    parse_mode="HTML", reply_markup=InlineKeyboardMarkup(rows))
+
 async def handle_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not _is_owner(update):
         client = _client_or_none(update)
@@ -2571,6 +2616,10 @@ async def handle_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await update.message.reply_text(PHOTO_THANKS[lang].format(meal=meal or "📸"))
         except Exception as e:
             logger.warning("client photo %s: %s", client["slug"], e)
+        return
+    aw = ctx.user_data.get("await") or {}
+    if aw.get("kind") == "libphoto":
+        await _lib_photo_upload(update, ctx, aw.get("rid"))
         return
     if ctx.user_data.get("vg_state") != "askphoto":
         return
