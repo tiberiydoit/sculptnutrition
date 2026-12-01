@@ -946,6 +946,7 @@ def _home_text() -> str:
         "<b>Sculpt Nutrition — тренер</b>\n\n"
         f"Клієнтів: <b>{len(cs)}</b> · з планом: <b>{active}</b> · без плану: <b>{noplan}</b>\n"
         f"Потребують уваги: <b>{attn}</b>" + (f" · в архіві: <b>{arch}</b>" if arch else "") + "\n\n"
+        "<i>📱 Кабінет тренера — кнопка «Кабінет» зліва від поля вводу: клієнти, статистика, фото, архів.</i>\n"
         "<i>Щоб знайти клієнта — просто напиши його ім'я або @username.</i>\n"
         "<i>📚 Рецепти — спільна бібліотека: клієнти бачать її з грамами під свій прийом.</i>\n"
         "<i>Позначки: 🟢 все ок · ⚪ без плану · 🔗 не відкрив бота · 🟡 термін закінчується · ⛔ доступ закрито · ⚠️ помилка в плані</i>"
@@ -2646,6 +2647,8 @@ async def _set_commands(app):
         )
     except Exception as e:
         logger.warning("set_my_commands: %s", e)
+    if PUBLIC_URL and MINI_APP_URL:
+        await _set_menu_button(app.bot, OWNER_ID, f"{MINI_APP_URL}?api={quote(PUBLIC_URL, safe='')}&lang=uk&v={int(_time.time())}", "Кабінет")
 
 def _verify_init_data(init_data: str) -> int | None:
     """Перевіряє підпис Telegram WebApp initData. Повертає Telegram ID або None.
@@ -3338,6 +3341,8 @@ def _plan_response(init_data: str, preview: str = "") -> tuple[int, dict]:
         if not client.get("meals"):
             return 404, {"error": "not_ready", "lang": client.get("lang", "uk")}
         return 200, {**_public_plan(client), "track": _track_for(client, readonly=True), "library": _safe_library()}
+    if tg_id == OWNER_ID:
+        return 200, {"coach": True, "lang": "uk"}
     client = _get_client_by_tg_id(tg_id)
     if not client:
         return 404, {"error": "no_client"}
@@ -3427,6 +3432,74 @@ def _photo_write(init_data: str, body: dict) -> tuple[int, dict]:
         _PHOTO_COUNT.clear()
     return 200, {"ok": True, "track": _track_for(client)}
 
+# ── Кабінет тренера в застосунку ─────────────────────────────────────────────
+def _coach_data() -> dict:
+    today = _today_local()
+    since30 = today - timedelta(days=30)
+    try:
+        ws_all = STORE.all_weights(today - timedelta(days=21))
+        logs_all = STORE._select("day_log", {"day": f"gte.{since30.isoformat()}"}, "client_slug,day,picks,done", "day.asc")
+    except Exception as e:
+        logger.error("coach data: %s", e)
+        ws_all, logs_all = [], []
+    by_w, by_l = {}, {}
+    for w in ws_all:
+        by_w.setdefault(w["client_slug"], []).append(w)
+    for l in logs_all:
+        by_l.setdefault(l["client_slug"], []).append(l)
+    out = []
+    for c in sorted(_all_clients(), key=_sort_key):
+        ws, logs = by_w.get(c["slug"], []), by_l.get(c["slug"], [])
+        st = _client_stats(c, ws, logs, today)
+        recent = [l for l in logs if str(l["day"])[:10] > (today - timedelta(days=7)).isoformat()]
+        photos7 = sum(len(((l.get("picks") or {}).get("ph")) or {}) for l in recent)
+        active_days = [str(l["day"])[:10] for l in logs if l.get("done")] + [str(w["day"])[:10] for w in ws]
+        last = max(active_days) if active_days else None
+        today_log = next((l for l in logs if str(l["day"])[:10] == today.isoformat()), None)
+        has_access, status = _access_status(c)
+        out.append({
+            "slug": c["slug"], "name": _display(c), "full_name": c.get("name") or "",
+            "icon": _status_icon(c), "archived": bool(c.get("archived")), "access": has_access, "status": status,
+            "plan": bool(c.get("meals")), "tg": bool(c.get("telegram_id")), "days_left": _days_left(c),
+            "meals": len(c.get("meals") or []), "kcal": (c.get("daily") or {}).get("kcal"),
+            "full7": st["full_days"], "logged7": st["logged_days"], "photos7": photos7,
+            "w_last": st["last"], "w_avg": st["avg"], "w_delta": st["delta"], "stall": st["stall"],
+            "last": last, "today_done": len((today_log or {}).get("done") or []),
+            "issues": _plan_issues(c)[:3],
+        })
+    return {"clients": out, "today": today.isoformat(), "photo_channel": bool(_settings().get("photo_chat")), "quick": [q[0] for q in QUICK_NOTES]}
+
+def _coach_api(init_data: str, body: dict | None) -> tuple[int, dict]:
+    if _verify_init_data(init_data) != OWNER_ID:
+        return 403, {"error": "forbidden"}
+    if body is None:
+        return 200, _coach_data()
+    op, slug = body.get("op"), str(body.get("slug") or "")
+    client = _get_client_by_slug(slug)
+    if not client:
+        return 404, {"error": "no_client"}
+    if op == "archive":
+        client["archived"] = bool(body.get("on"))
+        _save_client(client)
+    elif op == "note":
+        text = str(body.get("text") or "").strip()[:600]
+        if not text:
+            return 400, {"error": "empty"}
+        client["coach_note"] = {"text": text, "at": _now_local().isoformat(timespec="minutes")}
+        _save_client(client)
+        if client.get("telegram_id"):
+            lang = "ru" if client.get("lang") == "ru" else "uk"
+            kb = {"inline_keyboard": [[{"text": REMIND_TEXTS[lang]["btn"], "web_app": {"url": _build_url(client)}}]]}
+            r = _requests.post(f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+                               json={"chat_id": client["telegram_id"], "text": f"{NOTE_TITLE[lang]}\n{html.escape(text)}",
+                                     "parse_mode": "HTML", "reply_markup": kb}, timeout=20)
+            if r.status_code != 200:
+                logger.warning("coach note via app %s: %s", slug, r.text[:200])
+                return 502, {"error": "telegram"}
+    else:
+        return 400, {"error": "bad_op"}
+    return 200, {"ok": True}
+
 # Показ фото: застосунок просить фото свого дня (або тренер — у режимі перегляду клієнта)
 _TG_PATHS: dict = {}
 _PHOTO_BYTES: dict = {}
@@ -3500,6 +3573,13 @@ def _start_dummy_server():
                 self.end_headers()
                 self.wfile.write(payload)
                 return
+            if u.path == "/api/coach":
+                try:
+                    status, payload = _coach_api(self.headers.get("X-Telegram-Init-Data", ""), None)
+                except Exception as e:
+                    logger.error("api/coach: %s", e)
+                    status, payload = 500, {"error": "server"}
+                return self._json(status, payload)
             if u.path == "/api/plan":
                 try:
                     status, payload = _plan_response(self.headers.get("X-Telegram-Init-Data", ""),
@@ -3528,14 +3608,14 @@ def _start_dummy_server():
             self.wfile.write(body)
         def do_POST(self):
             path = urlparse(self.path).path
-            if path not in ("/api/track", "/api/photo"):
+            if path not in ("/api/track", "/api/photo", "/api/coach"):
                 return self._json(404, {"error": "not_found"})
             try:
                 n = int(self.headers.get("Content-Length") or 0)
                 if n > (3_500_000 if path == "/api/photo" else 20_000):
                     return self._json(413, {"error": "too_large"})
                 body = json.loads(self.rfile.read(n) or b"{}")
-                fn = _photo_write if path == "/api/photo" else _track_write
+                fn = _photo_write if path == "/api/photo" else _coach_api if path == "/api/coach" else _track_write
                 status, payload = fn(self.headers.get("X-Telegram-Init-Data", ""), body if isinstance(body, dict) else {})
             except json.JSONDecodeError:
                 status, payload = 400, {"error": "bad_json"}
