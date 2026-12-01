@@ -1186,6 +1186,43 @@ const RCATS = [
   ['toast',  'Тости',          'Тосты',           /тост|сэндвич|сендвіч|пита|піта|хліб|хлеб/i],
   ['soup',   'Супи',           'Супы',            /суп/i],
 ];
+// Фото рецептів: мініатюра t/… (360px) для карток і списків, стиснуте o/… (800px) для відкритого рецепта.
+// Якщо готової версії ще нема (нове фото з бота) — показуємо оригінал.
+function phUrl(p, kind) {
+  if (!p || !kind || /^(https?:|data:|blob:)/.test(p)) return p;
+  return kind + '/' + p.replace(/\.(png|jpe?g|webp)$/i, '') + '.webp';
+}
+function phImg(p, kind, fail, eager) {
+  return `<img src="${esc(phUrl(p, kind))}" data-orig="${esc(p)}" alt=""${eager ? '' : ' loading="lazy"'} decoding="async" onerror="phErr(this, '${fail}')">`;
+}
+function phErr(img, fail) {
+  const o = img.dataset.orig;
+  if (o && img.getAttribute('src') !== o) { img.src = o; return; }
+  img.onerror = null;
+  if (fail === 'parent') img.parentNode.remove();
+  else { if (fail === 'noimg') img.parentNode.classList.add('noimg'); img.remove(); }
+}
+// Наперед вантажимо фото страв на сьогодні: мініатюри й повні (відкриття рецепта — миттєве)
+const _pre = new Set();
+function preloadPhotos(list) {
+  list.forEach(([p, kind]) => {
+    const u = phUrl(p, kind); if (!u || _pre.has(u)) return;
+    _pre.add(u); const im = new Image(); im.decoding = 'async'; im.src = u;
+  });
+}
+function preloadDay() {
+  try {
+    const plan = planDay(localDay()), first = [], later = [];
+    plan.forEach((x, i) => {
+      const ph = x.v && !x.v.out && photoFor(x.v);
+      if (ph) { first.push([ph, 't']); later.push([ph, 'o']); }
+      optsFor(i).slice(0, 8).forEach(o => { const q = photoFor(o.v); if (q) later.push([q, 't']); });
+    });
+    preloadPhotos(first);
+    try { localStorage.setItem('sn-' + KVP + 'phpre', JSON.stringify(first.concat(later).slice(0, 40))); } catch (e) {}
+    (window.requestIdleCallback || (f => setTimeout(f, 600)))(() => preloadPhotos(later));
+  } catch (e) {}
+}
 function photoFor(v) {
   if (v.photo) return v.photo;
   if (VARIANT_PHOTOS[v.name]) return VARIANT_PHOTOS[v.name];
@@ -1201,7 +1238,7 @@ function dishCard(v, i, pick, idx) {
   const ph = photoFor(v);
   const pk = typeof pick === 'string' ? `'${pick}'` : pick;
   return `<div class="rcard ${on ? 'on' : ''}" onclick="openDish(${i}, ${pk})">
-    <div class="rph">${ph ? `<img src="${esc(ph)}" alt="" loading="lazy" onerror="this.remove()">` : mealIcon(MEALS[i].name)}</div>
+    <div class="rph">${ph ? phImg(ph, 't', 'rm') : mealIcon(MEALS[i].name)}</div>
     <div class="rb"><div class="rn">${esc(vname(v))}</div><div class="rk">${v.kcal} ${t().kcal} · ${t().prot.charAt(0)}${v.p}</div></div>
     ${on ? `<span class="rtick">${ICON.check}</span>` : ''}</div>`;
 }
@@ -1573,7 +1610,7 @@ function variantHTML(v, i, mealIdx, pick = i, label = null) {
   const photo = photoFor(v);
   const contain = photo && /\.(png|webp)$/i.test(photo);
   const photoHTML = photo
-    ? `<div class="variant-photo ${contain ? 'contain' : ''}"><img src="${esc(photo)}" alt="" loading="lazy" onerror="this.onerror=null;this.parentNode.remove()"></div>`
+    ? `<div class="variant-photo ${contain ? 'contain' : ''}">${phImg(photo, 'o', 'parent', true)}</div>`
     : '';
   const steps = (v.steps || []).filter(Boolean);
   const id = `r${mealIdx}_${typeof pick === 'string' ? pick.replace(':', '') : i}`;
@@ -2455,7 +2492,7 @@ function renderProgress() {
 function ownThumb(day, k) { return `<span class="thumb own"><img data-ph="${day}|${k}" alt=""><i class="ph-badge">📸</i></span>`; }
 function thumbHTML(v, m) {
   const ph = v && !v.out && photoFor(v);
-  if (ph) return `<span class="thumb"><img src="${esc(ph)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()"></span>`;
+  if (ph) return `<span class="thumb">${phImg(ph, 't', 'noimg', true)}</span>`;
   return `<span class="thumb noimg">${v && v.out ? '🍽' : mealIcon(m.name)}</span>`;
 }
 function renderMeals() {
@@ -2640,6 +2677,7 @@ function render(plan) {
   renderRemRow();
   renderNote();
   renderMeals();
+  preloadDay();
   renderPrinciples();
   $('splash').classList.add('hidden');
   $('main').classList.remove('hidden');
@@ -2987,6 +3025,7 @@ function apiBase() {
   const api = apiBase();
   if (!initData || !api) { showSplash('open_in_tg'); return; }
   showSplash('loading');
+  try { preloadPhotos(JSON.parse(localStorage.getItem('sn-phpre') || '[]')); } catch (e) {}   // фото з минулого відкриття — поки чекаємо сервер
   API = api; INIT = initData;
   const headers = { 'X-Telegram-Init-Data': initData };
   const preview = new URLSearchParams(location.search).get('preview');
