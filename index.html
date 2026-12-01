@@ -348,6 +348,8 @@
   .fav-btn { position: absolute; top: 10px; right: 10px; z-index: 2; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(23,23,25,.55);
              backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: rgba(255,255,255,.85); font-size: 19px; line-height: 1; display: grid; place-items: center; cursor: pointer; }
   .fav-btn.on { color: #ff5a6e; }
+  .pin-btn.on { color: var(--accent, #7aa7ff); }
+  .week-range { font-size: 13px; margin: 8px 2px 0; }
   .ing-r { display: flex; align-items: center; gap: 8px; flex: none; }
   .swap-btn { border: 0; background: var(--card2); color: var(--accent); border-radius: 8px; font: inherit; font-size: 13px; font-weight: 700; padding: 3px 9px; cursor: pointer; }
   .swapped { color: var(--accent); font-size: 11px; }
@@ -778,12 +780,14 @@ const Y = {
     cook: '👨‍🍳 Готувати покроково', cookIng: 'Що знадобиться', cookStep: (k, n) => `Крок ${k} з ${n}`, next: 'Далі', back: 'Назад',
     cookDone: 'Готово', cookMark: '✓ Готово — відмітити прийом', timer: m => `⏱ Таймер ${m} хв`, timeUp: '⏰ Час!',
     week: 'Тиждень', weekSub: 'Меню на кілька днів наперед — з нього одразу список покупок і план заготовок.',
-    weekHow: 'На скільки днів плануємо?', weekBuild: 'Зібрати меню', weekRebuild: 'Скинути меню і зібрати нове',
+    weekHow: 'Який тиждень плануємо?', weekThis: 'Цей тиждень', weekNext: 'Наступний', dayForms: ['день', 'дні', 'днів'],
+    pinOff: '📌 Їсти це щодня', pinOn: '📌 Їм щодня · відкріпити', pinnedLbl: '📌 щодня', sameLbl: 'як перший обід',
+    pinnedToast: 'Закріплено 📌 Буде щодня, поки не відкріпиш', unpinned: 'Відкріплено — знову пропонуватиму різне', weekBuild: 'Зібрати меню', weekRebuild: 'Скинути меню і зібрати нове',
     weekReset: 'Скинути меню тижня і зібрати нове?',
-    weekSteps: ['Я зберу меню під твою норму: страви йдуть <strong>блоками по 2 дні</strong> — так готуєш один раз на два дні.',
+    weekSteps: ['Я зберу меню під твою норму: страви йдуть <strong>блоками по 2 дні від понеділка</strong>: пн–вт, ср–чт, пт–сб, нд. Готуєш раз — їси два дні. Обід №2 — такий самий, як обід №1.',
                 'Не подобається страва — <strong>↻</strong> замінить її в цьому блоці.',
                 'Далі — готовий <strong>список покупок</strong> і <strong>план заготовок</strong>. А на головній щодня вже буде твій день.'],
-    weekBlocks: 'Кожен блок — однакове меню на 2 дні: готуєш один раз, їси два. ↻ — замінити страву.',
+    weekBlocks: 'Блоки від понеділка: пн–вт, ср–чт, пт–сб, нд. У блоці меню однакове — готуєш раз, їси два дні. ↻ — замінити страву. Закріплені 📌 страви стоять щодня.',
     tabMenu: 'Меню', tabShop: 'Покупки', tabPrep: 'Заготовки', today: 'сьогодні',
     shopFor: n => `Усе на ${n} ${plural(n, 'день', 'дні', 'днів')} за меню тижня. Крупи й макарони — у сухому вигляді.`,
     catMeat: 'М\'ясо, риба, яйця', catDairy: 'Молочне', catGrain: 'Крупи, хліб, макарони', catFruit: 'Овочі та фрукти', catOther: 'Інше',
@@ -830,12 +834,14 @@ const Y = {
     cook: '👨‍🍳 Готовить пошагово', cookIng: 'Что понадобится', cookStep: (k, n) => `Шаг ${k} из ${n}`, next: 'Дальше', back: 'Назад',
     cookDone: 'Готово', cookMark: '✓ Готово — отметить приём', timer: m => `⏱ Таймер ${m} мин`, timeUp: '⏰ Время!',
     week: 'Неделя', weekSub: 'Меню на несколько дней вперёд — из него сразу список покупок и план заготовок.',
-    weekHow: 'На сколько дней планируем?', weekBuild: 'Собрать меню', weekRebuild: 'Сбросить меню и собрать новое',
+    weekHow: 'Какую неделю планируем?', weekThis: 'Эта неделя', weekNext: 'Следующая', dayForms: ['день', 'дня', 'дней'],
+    pinOff: '📌 Есть это каждый день', pinOn: '📌 Ем каждый день · открепить', pinnedLbl: '📌 каждый день', sameLbl: 'как первый обед',
+    pinnedToast: 'Закреплено 📌 Будет каждый день, пока не открепишь', unpinned: 'Откреплено — снова буду предлагать разное', weekBuild: 'Собрать меню', weekRebuild: 'Сбросить меню и собрать новое',
     weekReset: 'Сбросить меню недели и собрать новое?',
-    weekSteps: ['Я соберу меню под твою норму: блюда идут <strong>блоками по 2 дня</strong> — так готовишь один раз на два дня.',
+    weekSteps: ['Я соберу меню под твою норму: блюда идут <strong>блоками по 2 дня от понедельника</strong>: пн–вт, ср–чт, пт–сб, вс. Готовишь раз — ешь два дня. Обед №2 — такой же, как обед №1.',
                 'Не нравится блюдо — <strong>↻</strong> заменит его в этом блоке.',
                 'Дальше — готовый <strong>список покупок</strong> и <strong>план заготовок</strong>. А на главной каждый день уже будет твой день.'],
-    weekBlocks: 'Каждый блок — одинаковое меню на 2 дня: готовишь один раз, ешь два. ↻ — заменить блюдо.',
+    weekBlocks: 'Блоки от понедельника: пн–вт, ср–чт, пт–сб, вс. В блоке меню одинаковое — готовишь раз, ешь два дня. ↻ — заменить блюдо. Закреплённые 📌 блюда стоят каждый день.',
     tabMenu: 'Меню', tabShop: 'Покупки', tabPrep: 'Заготовки', today: 'сегодня',
     shopFor: n => `Всё на ${n} ${plural(n, 'день', 'дня', 'дней')} по меню недели. Крупы и макароны — в сухом виде.`,
     catMeat: 'Мясо, рыба, яйца', catDairy: 'Молочное', catGrain: 'Крупы, хлеб, макароны', catFruit: 'Овощи и фрукты', catOther: 'Другое',
@@ -938,6 +944,12 @@ function fitRecipe(recipe, target, PRODUCTS) {
 }
 
 let LIB = { products: {}, recipes: [] };
+// Обід і вечеря — це «основні страви»: рецепт з одного підходить і для іншого
+const MAIN_MEALS = ['обід', 'вечеря'];
+function mealOk(r, base) {
+  const m = r.meals || [];
+  return !m.length || m.includes(base) || (MAIN_MEALS.includes(base) && m.some(x => MAIN_MEALS.includes(x)));
+}
 const _fitCache = {};
 function libFor(i) {
   const m = MEALS[i], base = baseKey(m.name), vs = variantsFor(i);
@@ -945,7 +957,7 @@ function libFor(i) {
   const key = i + '|' + m.kcal + '|' + m.p + '|' + m.f + '|' + m.c + '|' + SWV;
   if (_fitCache[key]) return _fitCache[key];
   const out = (LIB.recipes || [])
-    .filter(r => (!r.meals || !r.meals.length || r.meals.includes(base)) && !own.has(r.name.trim().toLowerCase()) && !ownR.has(r.id))
+    .filter(r => mealOk(r, base) && !own.has(r.name.trim().toLowerCase()) && !ownR.has(r.id))
     .map(r => ({ r, fit: fitRecipe(applySwaps(r), { kcal: m.kcal, p: m.p, f: m.f, c: m.c }, LIB.products) }))
     .filter(o => o.fit.fit <= 0.15)
     .sort((a, b) => a.fit.fit - b.fit.fit);
@@ -1419,7 +1431,7 @@ const KV = {
     });
   },
 };
-const SYNC_KEYS = ['fav', 'swaps', 'week'];
+const SYNC_KEYS = ['fav', 'swaps', 'week', 'pins'];
 
 // ── Рецепти: назви двома мовами, старі id злитих дублікатів ─────────────────
 let ALIAS = {};
@@ -1512,22 +1524,73 @@ function rankFor(i, day, avoid) {
     return { ...o, s };
   }).sort((a, b) => b.s - a.s);
 }
-// План дня: що вже обрано → що в меню тижня → пропозиція
+// Обід №2 повторює Обід №1 (той самий рецепт, грами під свій прийом)
+function leadOf(i) {
+  const b = baseKey(MEALS[i].name);
+  for (let j = 0; j < i; j++) if (baseKey(MEALS[j].name) === b && (MEALS[j].kcal || 0) > 0) return j;
+  return -1;
+}
+function mapPick(j, pick, i) {
+  if (pick == null || pick === 'out') return null;
+  const key = pickKey(j, pick), o = optsFor(i).find(o => o.key === key);
+  if (o) return o.pick;
+  return key.startsWith('r:') && resolvePick(i, key) ? key : null;
+}
+// Закріплена страва: людина їсть її щодня, поки не відкріпить
+function pins() { return KV.get('pins', {}) || {}; }
+function pinnedPick(i) {
+  const k = pins()[baseKey(MEALS[i].name)];
+  if (!k) return null;
+  const o = optsFor(i).find(o => o.key === k);
+  if (o) return o.pick;
+  return k.startsWith('r:') && resolvePick(i, k) ? k : null;
+}
+function isPinned(i, pick) { return pick != null && pick !== 'out' && pins()[baseKey(MEALS[i].name)] === pickKey(i, pick); }
+function togglePin(i, pick) {
+  if (!canEdit() || pick == null || pick === 'out') return;
+  const P = pins(), b = baseKey(MEALS[i].name), on = P[b] === pickKey(i, pick);
+  if (on) delete P[b]; else P[b] = pickKey(i, pick);
+  KV.set('pins', P);
+  if (!on) {   // одразу в меню тижня і на сьогодні (якщо ще не обрано інше)
+    const w = weekState(), td = localDay();
+    MEALS.forEach((m, k) => {
+      if (baseKey(m.name) !== b) return;
+      const pk = pinnedPick(k); if (pk == null) return;
+      if (w) Object.keys(w.days).forEach(d => { if (d >= td) w.days[d] = { ...(w.days[d] || {}), [k]: pk }; });
+      const d = today(); if (!d.done.includes(k)) d.picks[String(k)] = pk;
+      saveDay(d);
+    });
+    if (w) KV.set('week', w);
+  }
+  haptic('sel'); toast(on ? y().unpinned : y().pinnedToast);
+  renderMeals(); renderShop();
+  if (openIdx === i) refreshSheet(i);
+  const dish = document.getElementById('pinBtn');
+  if (dish) dish.outerHTML = pinBtnHTML(i, pick);
+}
+function pinBtnHTML(i, pick) {
+  if (!canEdit() || pick == null || pick === 'out') return '';
+  const pk = typeof pick === 'string' ? `'${pick}'` : pick, on = isPinned(i, pick);
+  return `<button id="pinBtn" class="text-btn pin-btn ${on ? 'on' : ''}" onclick="togglePin(${i}, ${pk})">${on ? y().pinOn : y().pinOff}</button>`;
+}
+// План дня: що вже обрано → меню тижня → закріплене → як перший такий прийом → пропозиція
 function planDay(day) {
-  const rec = TRACK.days[day] || { picks: {}, done: [] }, wk = weekPicks(day), used = new Set();
-  return MEALS.map((m, i) => {
+  const rec = TRACK.days[day] || { picks: {}, done: [] }, wk = weekPicks(day), used = new Set(), out = [];
+  MEALS.forEach((m, i) => {
+    const ok = p => p != null && resolvePick(i, p);
     let pick = (rec.picks || {})[String(i)], state = 'picked';
-    if (pick == null || !resolvePick(i, pick)) {
-      pick = wk ? wk[i] : null; state = 'week';
-      if (pick == null || !resolvePick(i, pick)) {
-        const o = rankFor(i, day, used)[0];
-        if (!o) return { pick: null, v: null, state: 'none' };
-        pick = o.pick; state = 'sugg';
-      }
+    if (!ok(pick)) { pick = wk ? wk[i] : null; state = 'week'; }
+    if (!ok(pick)) { pick = pinnedPick(i); state = 'pin'; }
+    if (!ok(pick)) { const j = leadOf(i); pick = j >= 0 && out[j].pick != null ? mapPick(j, out[j].pick, i) : null; state = 'same'; }
+    if (!ok(pick)) {
+      const o = rankFor(i, day, used)[0];
+      if (!o) { out.push({ pick: null, v: null, state: 'none' }); return; }
+      pick = o.pick; state = 'sugg';
     }
-    used.add(pickKey(i, pick));
-    return { pick, v: resolvePick(i, pick), state };
+    if (state !== 'same') used.add(pickKey(i, pick));
+    out.push({ pick, v: resolvePick(i, pick), state });
   });
+  return out;
 }
 function haptic(kind) {
   const h = window.Telegram?.WebApp?.HapticFeedback;
@@ -1539,7 +1602,7 @@ function reroll(i, ev) {
   if (!canEdit()) return;
   const day = localDay(), plan = planDay(day);
   const avoid = new Set();
-  plan.forEach((p, j) => { if (j !== i && p.pick != null) avoid.add(pickKey(j, p.pick)); });
+  plan.forEach((p, j) => { if (j !== i && p.pick != null && baseKey(MEALS[j].name) !== baseKey(MEALS[i].name)) avoid.add(pickKey(j, p.pick)); });
   const curKey = plan[i].pick != null ? pickKey(i, plan[i].pick) : null;
   const ranked = rankFor(i, day, avoid);
   if (ranked.length < 2) return;
@@ -1713,56 +1776,73 @@ function cookStep(dir) {
 // ── Тиждень: меню → покупки → заготовки ─────────────────────────────────────
 function weekState() {
   const w = KV.get('week', null);
-  if (!w || !w.start || !w.days || dayShift(w.start, (w.n || 7) - 1) < localDay()) return null;
+  if (!w || !w.start || !w.days || !w.mode || dayShift(w.start, (w.n || 7) - 1) < localDay()) return null;
   return w;
 }
 function weekPicks(day) { const w = weekState(); return w && w.days[day] ? w.days[day] : null; }
-function weekBlocks(n) { const out = []; let left = n; while (left > 0) { const b = Math.min(2, left); out.push(b); left -= b; } return out; }
-function buildWeek(n) {
+// Тиждень завжди з понеділка; блоки: пн–вт, ср–чт, пт–сб, нд
+const dow = day => (new Date(day + 'T12:00:00').getDay() + 6) % 7;   // пн = 0
+const pairOf = day => Math.floor(dow(day) / 2);
+function mondayOf(day) { return dayShift(day, -dow(day)); }
+function weekRange(mode) {
+  const td = localDay(), mon = mondayOf(td);
+  const start = mode === 'next' ? dayShift(mon, 7) : td;
+  const end = dayShift(mode === 'next' ? start : mon, 6);
+  const days = []; for (let d = start; d <= end; d = dayShift(d, 1)) days.push(d);
+  return days;
+}
+function groupPairs(days) {
+  const out = []; let cur = null;
+  days.forEach(d => { const p = pairOf(d); if (cur && cur.p === p) cur.days.push(d); else { cur = { p, days: [d] }; out.push(cur); } });
+  return out;
+}
+function defaultWeekMode() { return dow(localDay()) >= 5 ? 'next' : 'this'; }
+function buildWeek(mode) {
   if (!MEALS.length) return;
-  const start = localDay(), days = {}, blocks = weekBlocks(n);
-  for (let k = 0; k < n; k++) days[dayShift(start, k)] = {};
+  const list = weekRange(mode), days = {}, blocks = groupPairs(list), td = localDay();
+  list.forEach(d => days[d] = {});
   MEALS.forEach((m, i) => {
-    let d = 0; const used = {};
-    blocks.forEach((len, b) => {
-      const day = dayShift(start, d);
-      const avoid = new Set(Object.entries(days[day]).map(([j, p]) => pickKey(+j, p)));
+    const used = {}, j = leadOf(i), pin = pinnedPick(i);
+    blocks.forEach(B => {
+      const day = B.days[0];
       let pick = null;
-      const conf = b === 0 ? (TRACK.days[start] || {}).picks?.[String(i)] : null;
-      if (conf != null && resolvePick(i, conf)) pick = conf;
-      else {
+      if (j >= 0 && days[day][j] != null) pick = mapPick(j, days[day][j], i);   // Обід №2 = Обід №1
+      if (pick == null && B.days.includes(td)) { const c = (TRACK.days[td] || {}).picks?.[String(i)]; if (c != null && c !== 'out' && resolvePick(i, c)) pick = c; }
+      if (pick == null && pin != null) pick = pin;
+      if (pick == null) {
+        const avoid = new Set(Object.entries(days[day]).filter(([k]) => baseKey(MEALS[+k].name) !== baseKey(m.name)).map(([k, p]) => pickKey(+k, p)));
         const ranked = rankFor(i, day, avoid).map(o => ({ ...o, s: o.s - (used[o.key] || 0) * 3 })).sort((a, b2) => b2.s - a.s);
         pick = ranked.length ? ranked[0].pick : null;
       }
-      if (pick != null) { used[pickKey(i, pick)] = (used[pickKey(i, pick)] || 0) + 1; for (let k = 0; k < len; k++) days[dayShift(start, d + k)][i] = pick; }
-      d += len;
+      if (pick != null) { const k = pickKey(i, pick); used[k] = (used[k] || 0) + 1; B.days.forEach(d => days[d][i] = pick); }
     });
   });
   const old = KV.get('week', {}) || {};
-  KV.set('week', { start, n, days, checked: {}, view: old.view || 'menu' });
+  KV.set('week', { start: list[0], n: list.length, mode, days, checked: {}, view: old.view || 'menu' });
   haptic('success');
 }
-function weekRuns() {   // блоки днів з однаковим меню
+function weekRuns() {   // блоки від понеділка: пн–вт, ср–чт, пт–сб, нд
   const w = weekState(); if (!w) return [];
-  const runs = []; let cur = null;
-  for (let k = 0; k < w.n; k++) {
-    const day = dayShift(w.start, k), sig = JSON.stringify(w.days[day] || {});
-    if (cur && cur.sig === sig && cur.days.length < 2) cur.days.push(day);
-    else { cur = { sig, days: [day], picks: w.days[day] || {} }; runs.push(cur); }
-  }
-  return runs;
+  const list = []; for (let k = 0; k < w.n; k++) list.push(dayShift(w.start, k));
+  return groupPairs(list).map(B => ({ days: B.days, picks: w.days[B.days[0]] || {} }));
 }
 function weekReroll(run, i) {
   const w = weekState(); if (!w) return;
   const runs = weekRuns(), R = runs[run]; if (!R) return;
-  const day = R.days[0], cur = R.picks[i];
-  const avoid = new Set(Object.entries(R.picks).filter(([j]) => +j !== i).map(([j, p]) => pickKey(+j, p)));
+  const day = R.days[0], cur = R.picks[i], b = baseKey(MEALS[i].name);
+  const avoid = new Set(Object.entries(R.picks).filter(([j]) => baseKey(MEALS[+j].name) !== b).map(([j, p]) => pickKey(+j, p)));
   const usedWeek = {}; runs.forEach((r, k) => { if (k !== run && r.picks[i] != null) { const kk = pickKey(i, r.picks[i]); usedWeek[kk] = (usedWeek[kk] || 0) + 1; } });
-  const ranked = rankFor(i, day, avoid).map(o => ({ ...o, s: o.s - (usedWeek[o.key] || 0) * 3 })).sort((a, b) => b.s - a.s);
+  const ranked = rankFor(i, day, avoid).map(o => ({ ...o, s: o.s - (usedWeek[o.key] || 0) * 3 })).sort((a, b2) => b2.s - a.s);
   if (ranked.length < 2) return;
   const at = ranked.findIndex(o => o.key === pickKey(i, cur));
   const next = ranked[(at + 1) % ranked.length];
-  R.days.forEach(d => { w.days[d] = { ...(w.days[d] || {}), [i]: next.pick }; });
+  const oldKey = cur != null ? pickKey(i, cur) : null;
+  R.days.forEach(d => {
+    const row = { ...(w.days[d] || {}), [i]: next.pick };
+    // Обід №2, що повторював цей обід, міняється разом з ним
+    MEALS.forEach((m, k) => { if (k > i && baseKey(m.name) === b && row[k] != null && pickKey(k, row[k]) === oldKey) { const mp = mapPick(i, next.pick, k); if (mp != null) row[k] = mp; } });
+    w.days[d] = row;
+  });
   KV.set('week', w); haptic('sel'); renderShop();
 }
 function fmtDay(day, opts) { return new Date(day + 'T12:00:00').toLocaleDateString(x().locale, opts || { weekday: 'short', day: 'numeric', month: 'short' }); }
@@ -1868,11 +1948,11 @@ function renderMeals() {
   $('meals').innerHTML = MEALS.map((m, i) => {
     const isDone = done.includes(i), p = plan[i], v = p.v;
     if (isDone) eaten += (v ? v.kcal : m.kcal) || 0;
-    const sugg = p.state === 'sugg' || p.state === 'week';
+    const sugg = p.state !== 'picked' && p.state !== 'none';
     if (sugg && !isDone) pending++;
     const head = `${esc(mealLabel(m.name))}${m.time ? ` · ${esc(m.time)}` : ''}`;
     const body = v
-      ? `<div class="meal-dish">${esc(vname(v))}</div><div class="meal-sub">${sugg && !isDone ? `<span class="sugg">${p.state === 'week' ? Yl.fromWeek : Yl.suggested}</span> · ` : ''}${v.kcal} ${L.kcal}</div>`
+      ? `<div class="meal-dish">${esc(vname(v))}</div><div class="meal-sub">${sugg && !isDone ? `<span class="sugg">${stateLabel(p.state)}</span> · ` : ''}${v.kcal} ${L.kcal}</div>`
       : `<div class="meal-sub">${m.kcal} ${L.kcal} · ${L.noVariants}</div>`;
     const canSwap = canEdit() && v && !v.out && !isDone && optsFor(i).length > 1;
     return `
@@ -1889,6 +1969,7 @@ function renderMeals() {
   $('takeDay').innerHTML = canEdit() && pending ? `<button class="main-btn take" onclick="takeDay()">${Yl.takeDay}</button><div class="muted take-hint">${Yl.takeHint}</div>` : '';
   renderRhythm();
 }
+function stateLabel(st) { const Yl = y(); return st === 'week' ? Yl.fromWeek : st === 'pin' ? Yl.pinnedLbl : st === 'same' ? Yl.sameLbl : Yl.suggested; }
 function celebrateIfDone() {
   if (dayFull(localDay())) { haptic('success'); setTimeout(() => toast(y().dayClosed(streak())), 350); renderRhythm(); }
 }
@@ -1901,7 +1982,7 @@ function refreshSheet(i) {
   if (p && p.v) {
     const pk = typeof p.pick === 'string' ? `'${p.pick}'` : p.pick;
     const sub = p.v.out ? Yl.outName : `${p.v.kcal} ${L.kcal} · ${L.prot.charAt(0)}${p.v.p} ${L.fat.charAt(0)}${p.v.f} ${L.carb.charAt(0)}${p.v.c}`;
-    $('sToday').innerHTML = `<div class="rc-title"><b>${isDone ? Yl.eatenTitle : Yl.todayDish}</b><span>${p.state === 'picked' ? '' : (p.state === 'week' ? Yl.fromWeek : Yl.suggested)}</span></div>
+    $('sToday').innerHTML = `<div class="rc-title"><b>${isDone ? Yl.eatenTitle : Yl.todayDish}</b><span>${p.state === 'picked' ? '' : stateLabel(p.state)}</span></div>
       <div class="card today-dish" onclick="${p.v.out ? `openOut(${i})` : `openDish(${i}, ${pk})`}">${thumbHTML(p.v, MEALS[i])}
         <div class="meal-info"><div class="meal-dish">${esc(vname(p.v))}</div><div class="meal-sub">${sub}</div></div><span class="chev-r">${ICON.chev}</span></div>
       ${canEdit() && !isDone && !p.v.out && optsFor(i).length > 1 ? `<button class="text-btn" style="margin-top:4px" onclick="reroll(${i})">${ICON.shuffle} ${Yl.another}</button>` : ''}`;
@@ -1914,6 +1995,7 @@ function refreshSheet(i) {
 function dishActions(v, mealIdx, pick) {
   const Yl = y(), pk = typeof pick === 'string' ? `'${pick}'` : pick;
   const btns = [];
+  if (!v.out) btns.push(pinBtnHTML(mealIdx, pick));
   if ((v.steps || []).filter(Boolean).length) btns.push(`<button class="main-btn cook-btn" onclick="openCook(${mealIdx}, ${pk})">${Yl.cook}</button>`);
   if (typeof pick === 'number' && v.rid && recById(v.rid) && (recById(v.rid).ingredients || []).some(it => subsFor(it.p).length))
     btns.push(`<button class="text-btn" onclick="openDish(${mealIdx}, 'r:${esc(recById(v.rid).id)}'); toast(y().swapFromCoach)">⇄ ${Yl.swapCoach}</button>`);
@@ -1949,11 +2031,13 @@ function renderShop() {
   const L = y(), w = weekState();
   $('tShop').textContent = L.week; $('tShopSub').textContent = L.weekSub;
   if (!w) {
-    const n = KV.get('weekN', 7);
+    let mode = KV.get('weekMode', null); if (mode !== 'this' && mode !== 'next') mode = defaultWeekMode();
+    const rng = weekRange(mode), f = d => fmtDay(d, { weekday: 'short', day: 'numeric', month: 'short' });
     $('shopBody').innerHTML = `<div class="section"><div class="section-title">${L.weekHow}</div>
-      <div class="segs">${[3, 5, 7].map(d => `<button class="seg ${n === d ? 'on' : ''}" onclick="KV.set('weekN', ${d}); renderShop()">${d} ${L.days}</button>`).join('')}</div>
+      <div class="segs">${[['this', L.weekThis], ['next', L.weekNext]].map(([k, s]) => `<button class="seg ${mode === k ? 'on' : ''}" onclick="KV.set('weekMode', '${k}'); renderShop()">${s}</button>`).join('')}</div>
+      <div class="muted week-range">${cap(f(rng[0]))} – ${f(rng[rng.length - 1])} · ${rng.length} ${plural(rng.length, ...L.dayForms)}</div>
       <div class="card week-how">${L.weekSteps.map((s, k) => `<div class="how-step"><div class="how-num">${k + 1}</div><div>${s}</div></div>`).join('')}</div>
-      <button class="main-btn" style="margin-top:12px" onclick="buildWeek(${n}); renderShop(); renderMeals()">${L.weekBuild}</button></div>`;
+      <button class="main-btn" style="margin-top:12px" onclick="buildWeek('${mode}'); renderShop(); renderMeals()">${L.weekBuild}</button></div>`;
     return;
   }
   const view = w.view || 'menu';
