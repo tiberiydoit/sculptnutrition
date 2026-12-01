@@ -8,10 +8,10 @@
 <style>
   /* Стиль як у Sculpt Diary: системний шрифт, сірі картки без рамок, один синій акцент */
   :root {
-    --bg: #171719;
-    --card: #212126;
-    --card2: #2e2d34;
-    --line: #2e2e33;
+    --bg: #0f0f11;
+    --card: #1d1d21;
+    --card2: #2b2b31;
+    --line: #29292e;
     --accent: #70a2dd;
     --accent-dim: rgba(112,162,221,0.16);
     --text: #f3f3f3;
@@ -292,13 +292,14 @@
 
   /* Нижнє меню — плаваюча «таблетка», як у Diary */
   .nav { position: fixed; left: 20px; right: 20px; bottom: calc(8px + var(--bottom-inset)); z-index: 40; max-width: 608px; margin: 0 auto;
-         background: rgba(40,40,46,0.42); backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%);
+         background: rgba(29,29,33,0.82); backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%);
          border: 1px solid rgba(255,255,255,0.09); border-radius: 32px; padding: 6px; box-shadow: 0 10px 30px rgba(0,0,0,0.30); }
   .nav-inner { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
   .nav button { height: 46px; background: none; border: 0; border-radius: 26px; color: var(--muted); cursor: pointer;
                 display: flex; align-items: center; justify-content: center; gap: 8px; font: inherit; font-size: 15px; font-weight: 600; }
   .nav button svg { width: 22px; height: 22px; }
-  .nav button.active { background: rgba(255,255,255,0.07); color: var(--accent); }
+  .nav button.active { background: rgba(255,255,255,0.10); color: var(--accent); }
+  .nav-inner.four { grid-template-columns: repeat(4, 1fr); }
 
   /* Екран завантаження і помилок */
   .splash { min-height: 75vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; }
@@ -418,29 +419,67 @@
   .wk-hint { font-size: 12.5px; margin: 8px 4px 0; }
   .ph-chip.ok { background: rgba(76,195,138,.14); color: #4cc38a; }
   /* кабінет тренера */
-  .coach-tag { font-size: 10px; letter-spacing: 1px; color: var(--muted); margin-left: 8px; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; vertical-align: middle; }
-  .stat-grid.four { grid-template-columns: repeat(2, 1fr); }
+  .av { position: relative; flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 16px; color: #fff;
+        background: linear-gradient(145deg, hsl(var(--h) 45% 42%), hsl(var(--h) 50% 30%)); }
+  .av.big { width: 52px; height: 52px; font-size: 19px; }
+  .av i { position: absolute; right: -2px; bottom: -2px; width: 18px; height: 18px; border-radius: 50%; background: #4cc38a; color: #fff; font-style: normal; font-size: 10px; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--card); }
+  .hero { position: relative; overflow: hidden; padding: 26px 20px 18px; margin-top: 8px;
+          background-color: var(--card); background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size: 14px 14px; border: 1px solid rgba(255,255,255,.06); }
+  .hero-tag { position: absolute; top: 0; left: 16px; background: #f3f3f3; color: #111; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; padding: 3px 9px; border-radius: 0 0 8px 8px; }
+  .hero-h { font-size: 30px; font-weight: 800; letter-spacing: -.5px; margin-top: 6px; }
+  .hero-sub { color: var(--text2); font-size: 14.5px; margin-top: 4px; } .hero-sub b { color: var(--text); }
+  .hero-line { display: flex; align-items: center; gap: 10px; margin: 16px -20px -18px; padding: 14px 20px; border-top: 1px solid var(--line); font-weight: 600; font-size: 14.5px; }
+  .hero-line i { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); } .hero-line i.on { background: #4cc38a; }
+  .row-card { display: block; width: 100%; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+  .rc-h { display: flex; justify-content: space-between; align-items: center; } .rc-h b { font-size: 16px; }
+  .rc-h .muted { display: inline-flex; align-items: center; gap: 2px; font-size: 14px; } .rc-h svg, .link-btn svg { width: 15px; height: 15px; }
+  .rc-empty, .rc-foot { font-size: 13px; margin-top: 10px; }
+  .av-row { display: flex; gap: 12px; overflow-x: auto; margin-top: 14px; padding-bottom: 2px; }
+  .av-col { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 58px; flex: none; } .av-col small { font-size: 11.5px; color: var(--text2); max-width: 58px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .big-line { margin-top: 12px; font-size: 14px; color: var(--text2); } .big-line b { font-size: 20px; color: var(--text); }
+  .pbar { height: 6px; border-radius: 6px; background: var(--card2); margin-top: 10px; overflow: hidden; } .pbar i { display: block; height: 100%; background: var(--accent); border-radius: 6px; }
+  .wk-circles { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 14px; text-align: center; }
+  .wkc { display: flex; flex-direction: column; align-items: center; gap: 5px; } .wkc small { font-size: 11px; color: var(--muted); }
+  .wkc b { width: 36px; height: 36px; border-radius: 50%; background: var(--card2); display: grid; place-items: center; font-size: 14px; }
+  .wkc.today b { background: var(--accent); color: #fff; }
+  .link-btn { border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 2px; }
+  .list-card { padding: 2px 0; }
+  .lrow { display: flex; align-items: center; gap: 12px; padding: 11px 16px; border-top: 1px solid var(--line); cursor: pointer; }
+  .lrow:first-child { border-top: 0; } .lrow.static { cursor: default; }
+  .lrow-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .lrow-t b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
+  .lrow-t b .warn { width: 7px; height: 7px; border-radius: 50%; background: #e8b94a; flex: none; }
+  .lrow-t span { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lrow-t em { font-style: normal; font-weight: 600; } .lrow-t em.ok { color: #4cc38a; } .lrow-t em.mid { color: #e8b94a; } .lrow-t em.bad { color: #ef6b6b; }
+  .lrow-t span.full { color: var(--accent); }
+  .cr-w { font-weight: 600; font-size: 14px; white-space: nowrap; } .cr-w small { font-weight: 500; font-size: 12px; }
+  .icon-btn { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--card2); font-size: 16px; }
   .c-search { margin-top: 12px; width: 100%; }
-  .c-sort { margin: 10px 0; display: flex; gap: 6px; overflow-x: auto; }
-  .c-list { padding: 2px 0; }
-  .cr { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; border-top: 1px solid var(--line); }
-  .cr:first-child { border-top: 0; } .cr.quiet { opacity: .55; }
-  .cr-av { position: relative; flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--card2); display: grid; place-items: center; font-weight: 700; font-size: 16px; }
-  .cr-av i { position: absolute; right: -4px; bottom: -4px; font-style: normal; font-size: 11px; }
-  .cr-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .cr-main b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .cr-sub { font-size: 12.5px; color: var(--muted); }
-  .cr-stats { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 12.5px; }
-  .cr-bar { width: 64px; height: 5px; border-radius: 5px; background: var(--card2); overflow: hidden; }
-  .cr-bar i { display: block; height: 100%; } .cr-bar i.ok { background: #4cc38a; } .cr-bar i.mid { background: #e8b94a; } .cr-bar i.bad { background: #ef6b6b; }
-  .cr-p { color: var(--muted); } .cr-ph { color: var(--accent); } .cr-w { margin-left: auto; font-weight: 600; } .cr-w small { font-weight: 500; }
-  .cr .chev { flex: none; color: var(--muted); width: 16px; } .cr .chev svg { width: 16px; height: 16px; }
-  .coach-bar { position: sticky; top: calc(var(--top-inset) + 4px); z-index: 30; display: flex; align-items: center; gap: 8px; background: rgba(33,33,38,.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    border-radius: 16px; padding: 6px 6px 6px 4px; margin: 6px 0 12px; }
-  .cb-back { display: flex; align-items: center; gap: 2px; border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; padding: 6px 8px; }
+  .c-sort { margin: 0 0 10px; display: flex; gap: 6px; overflow-x: auto; }
+  .cal-top { display: flex; justify-content: space-between; align-items: flex-end; } .cal-top .muted { font-size: 15px; }
+  .wstrip { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 16px; }
+  .ws-d { border: 0; background: none; color: var(--text); font: inherit; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; }
+  .ws-d small { font-size: 12px; color: var(--muted); text-transform: uppercase; } .ws-d.today small { color: var(--accent); }
+  .ws-d b { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; font-weight: 600; }
+  .ws-d.sel b { background: var(--accent); color: #fff; } .ws-d.future b { color: var(--muted); }
+  .ws-d em { display: flex; gap: 3px; height: 7px; } .ws-d em i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .ws-d em i.o { background: none; box-shadow: inset 0 0 0 1.4px var(--accent); opacity: .6; }
+  .st-dot { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+  .st-dot svg { width: 14px; height: 14px; } .st-dot.full { background: var(--accent); } .st-dot.part { background: rgba(232,185,74,.25); box-shadow: inset 0 0 0 2px #e8b94a; }
+  .st-dot.none { background: #2f3542; } .st-dot.mini { width: 12px; height: 12px; display: inline-block; }
+  .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tool { display: flex; align-items: center; gap: 12px; background: var(--card); border: 0; border-radius: 18px; padding: 14px; color: var(--text); font: inherit; font-size: 15px; text-align: left; }
+  .tool-i { flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; font-size: 18px; background: hsl(var(--h) 45% 32%); }
+  .tool-i.sm { width: 34px; height: 34px; font-size: 16px; }
+  .coach-bar { position: sticky; top: calc(var(--top-inset) + 4px); z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: rgba(29,29,33,.94);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.06); border-radius: 18px; padding: 8px; margin: 4px 0 14px; }
+  .cb-back { display: flex; align-items: center; gap: 2px; border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; padding: 6px 4px; }
   .cb-back svg { width: 16px; height: 16px; transform: rotate(180deg); }
-  .cb-name { flex: 1; min-width: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
+  .cb-who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; } .cb-who .av { width: 30px; height: 30px; font-size: 13px; }
+  .cb-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; text-align: left; }
   .cb-btn { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--card2); font-size: 17px; }
+  .cb-eye { flex: 1 0 100%; border: 0; background: var(--accent-dim); color: var(--accent); font: inherit; font-weight: 600; font-size: 14px; border-radius: 12px; padding: 9px; }
+  #main.as-coach #tab-prog .hello, #main.as-coach #tab-prog > .sub { display: none; }
   .note-in { width: 100%; margin-top: 12px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font: inherit; resize: vertical; }
 
 
@@ -487,9 +526,7 @@
   </div>
 
   <div id="coach" class="hidden">
-    <div class="brand">SCULPT<b>NUTRITION</b> <span class="coach-tag">тренер</span></div>
-    <h1 class="hello">Кабінет тренера</h1>
-    <p class="sub" id="coachSub"></p>
+    <div class="brand">SCULPT<b>NUTRITION</b></div>
     <div id="coachBody"></div>
   </div>
 
@@ -603,6 +640,14 @@
 </div>
 
 <div class="nav-fade hidden" id="navFade"></div>
+<nav class="nav hidden" id="cnav">
+  <div class="nav-inner four">
+    <button data-cv="home" onclick="showCoach('home')" id="cnHome"></button>
+    <button data-cv="clients" onclick="showCoach('clients')" id="cnClients"></button>
+    <button data-cv="cal" onclick="showCoach('cal')" id="cnCal"></button>
+    <button data-cv="prof" onclick="showCoach('prof')" id="cnProf"></button>
+  </div>
+</nav>
 <nav class="nav hidden" id="nav">
   <div class="nav-inner">
     <button class="active" data-tab="plan" onclick="showTab('plan')" id="nPlan"></button>
@@ -840,6 +885,9 @@ const ICON = {
   check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2.6),
   close: SV('<path d="M6 6l12 12M18 6L6 18"/>', 2.2),
   shuffle: SV('<path d="M20 11a8 8 0 0 0-14.9-3.9M4 4v4h4M4 13a8 8 0 0 0 14.9 3.9M20 20v-4h-4"/>', 2),
+  home: SV('<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H5.5A1.5 1.5 0 0 1 4 19Z"/>'),
+  users: SV('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.4 3.5 5.2"/>'),
+  user: SV('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3.2"/><path d="M6.2 18.4c1.3-2.3 3.3-3.4 5.8-3.4s4.5 1.1 5.8 3.4"/>'),
   chart: SV('<path d="M4 19h16"/><path d="M6 15l4-5 3 3 5-7"/><circle cx="18" cy="6" r="1.2"/>'),
   cal: SV('<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
 };
@@ -1527,7 +1575,7 @@ function showTab(name) {
   if (name === 'plan') renderMeals();
   if (name === 'prog') renderProgress();
   ['plan', 'shop', 'prog', 'rules', 'faq'].forEach(n => $('tab-' + n).classList.toggle('hidden', n !== name));
-  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   window.scrollTo(0, 0);
 }
 
@@ -2452,109 +2500,223 @@ function render(plan) {
 
 
 // ═══════════════════════════════════════════════════════════════════════════
-//  Кабінет тренера: усі клієнти, статистика, архів, перегляд клієнта
+//  Кабінет тренера: головна, клієнти, календар, профіль; перегляд клієнта
 // ═══════════════════════════════════════════════════════════════════════════
-let CD = null, _cSeg = 'act', _cSort = 'act', _cQ = '';
+let CD = null, CV = 'home', CUR = null, ASCLIENT = false, _cSeg = 'act', _cSort = 'act', _cQ = '', _cDay = null, _cWeek = 0;
 async function loadCoach(silent) {
   try {
     const r = await fetch(API + '/api/coach', { headers: { 'X-Telegram-Init-Data': INIT }, cache: 'no-store' });
     if (!r.ok) throw 0;
     CD = await r.json();
   } catch (e) { if (!silent) showSplash('error'); return; }
-  if (!silent || !$('coach').classList.contains('hidden')) showCoach();
+  if (!silent) showCoach(CV); else if (!CUR) renderCoachView();
 }
-function showCoach() {
-  $('splash').classList.add('hidden'); $('main').classList.add('hidden');
-  $('nav').classList.add('hidden'); $('navFade').classList.add('hidden');
-  $('coach').classList.remove('hidden');
-  document.title = 'Кабінет тренера';
-  renderCoach();
+const liveClients = () => CD.clients.filter(c => !c.archived && c.plan && c.tg && c.access);
+const cById = slug => CD.clients.find(x => x.slug === slug);
+function hueOf(s) { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; }
+function avatar(c, badge, big) {
+  const ch = (String(c.name).replace(/^[@_\s.]+/, '')[0] || '?').toUpperCase();
+  return `<span class="av ${big ? 'big' : ''}" style="--h:${hueOf(c.slug)}">${esc(ch)}${badge ? `<i>${badge}</i>` : ''}</span>`;
 }
+function daysAgo(day) { return day ? Math.round((new Date(CD.today) - new Date(day)) / 864e5) : null; }
 function agoText(day) {
-  if (!day) return 'ще не відмічався';
-  const n = Math.round((new Date(CD.today) - new Date(day)) / 864e5);
-  return n <= 0 ? 'сьогодні' : n === 1 ? 'вчора' : `${n} ${plural(n, 'день', 'дні', 'днів')} тому`;
+  const n = daysAgo(day);
+  return n == null ? 'ще не відмічався' : n <= 0 ? 'сьогодні' : n === 1 ? 'вчора' : `${n} ${plural(n, 'день', 'дні', 'днів')} тому`;
 }
+function showCoach(view) {
+  if (CUR) leaveClient();
+  CV = view || CV;
+  $('splash').classList.add('hidden'); $('main').classList.add('hidden');
+  $('nav').classList.add('hidden'); $('navFade').classList.remove('hidden');
+  $('coach').classList.remove('hidden'); $('cnav').classList.remove('hidden');
+  document.title = 'Кабінет тренера';
+  renderCoachView(); window.scrollTo(0, 0);
+  if (window.Telegram?.WebApp?.BackButton) Telegram.WebApp.BackButton.hide();
+}
+function setCnav(v) {
+  $('cnHome').innerHTML = ICON.home; $('cnClients').innerHTML = ICON.users; $('cnCal').innerHTML = ICON.cal; $('cnProf').innerHTML = ICON.user;
+  document.querySelectorAll('#cnav button').forEach(b => b.classList.toggle('active', b.dataset.cv === v));
+}
+function renderCoachView() {
+  setCnav(CV);
+  const f = { home: coachHome, clients: coachClients, cal: coachCal, prof: coachProf }[CV] || coachHome;
+  $('coachBody').innerHTML = f();
+}
+
+// ── Головна
+function coachHome() {
+  const L = liveClients(), td = CD.today;
+  const todayList = L.filter(c => (c.days || {})[td]);
+  const closed = todayList.filter(c => c.days[td] >= c.meals).length;
+  const avg = L.length ? L.reduce((a, c) => a + c.full7, 0) / L.length : 0;
+  const onPlan = L.filter(c => c.full7 >= 4).length;
+  const photos = L.reduce((a, c) => a + c.photos7, 0);
+  const week = [];
+  for (let k = 6; k >= 0; k--) { const d = dayShift(td, -k); week.push({ d, n: L.filter(c => (c.days || {})[d]).length }); }
+  const quiet = L.filter(c => daysAgo(c.last) == null || daysAgo(c.last) >= 2).sort((a, b) => (daysAgo(b.last) ?? 999) - (daysAgo(a.last) ?? 999)).slice(0, 5);
+  const wd = d => fmtDay(d, { weekday: 'short' }).replace('.', '');
+  return `
+  <div class="hero card">
+    <span class="hero-tag">ТРЕНЕР</span>
+    <h1 class="hero-h">Привіт 👋</h1>
+    <div class="hero-sub"><b>${onPlan} з ${L.length}</b> клієнтів тримають план цього тижня</div>
+    <div class="hero-line"><i class="${todayList.length ? 'on' : ''}"></i>${todayList.length ? `Сьогодні відмітились <b>${todayList.length}</b>` : 'Сьогодні ще ніхто не відмічався'}</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Сьогодні</div>
+    <button class="card row-card" onclick="_cDay='${td}'; showCoach('cal')">
+      <div class="rc-h"><b>Закрили день</b><span class="muted">${closed} з ${todayList.length || 0} ${ICON.chev}</span></div>
+      ${todayList.length ? `<div class="av-row">${todayList.slice(0, 8).map(c => `<span class="av-col" onclick="event.stopPropagation(); openClient('${esc(c.slug)}')">${avatar(c, c.days[td] >= c.meals ? '✓' : '', true)}<small>${esc(c.name.replace(/^@/, '').slice(0, 9))}</small></span>`).join('')}</div>`
+        : `<div class="muted rc-empty">Ще ніхто не відмічався</div>`}
+    </button>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Ваші клієнти</div>
+    <button class="card row-card" onclick="showCoach('cal')">
+      <div class="rc-h"><b>Цей тиждень</b><span class="muted">Календар ${ICON.chev}</span></div>
+      <div class="big-line"><b>${(Math.round(avg * 10) / 10).toString().replace('.', ',')}</b> з 7 днів по плану в середньому</div>
+      <div class="pbar"><i style="width:${(avg / 7 * 100).toFixed(0)}%"></i></div>
+      <div class="wk-circles">${week.map(w => `<span class="wkc ${w.d === td ? 'today' : ''}" onclick="event.stopPropagation(); _cDay='${w.d}'; showCoach('cal')"><small>${wd(w.d)}</small><b>${w.d === td && !w.n ? '·' : w.n}</b></span>`).join('')}</div>
+      <div class="muted rc-foot">Клієнтів, що відмітились за день · 📸 ${photos} фото</div>
+    </button>
+  </div>
+
+  ${quiet.length ? `<div class="section">
+    <div class="section-title"><span>Пора нагадати</span><button class="link-btn" onclick="_cSort='lag'; showCoach('clients')">Усі ${ICON.chev}</button></div>
+    <div class="card list-card">${quiet.map(c => `<div class="lrow" onclick="openClient('${esc(c.slug)}')">${avatar(c)}<div class="lrow-t"><b>${esc(c.name)}</b><span>${c.last ? 'Не відмічався ' + agoText(c.last) : 'Ще не відмічався'}</span></div>
+      <button class="icon-btn" onclick="event.stopPropagation(); openNoteSheet('${esc(c.slug)}')">💬</button></div>`).join('')}</div>
+  </div>` : ''}`;
+}
+
+// ── Клієнти
 function coachRow(c) {
-  const w = c.w_last ? `⚖️ ${fmtKg(c.w_last.kg)}${c.w_delta != null ? ` <small class="${c.w_delta <= 0 ? 'down' : 'up'}">${c.w_delta > 0 ? '+' : ''}${fmtKg(c.w_delta)}</small>` : ''}` : '';
-  const quiet = c.plan && c.tg && (!c.last || (new Date(CD.today) - new Date(c.last)) / 864e5 >= 3);
   const lv = c.full7 >= 5 ? 'ok' : c.full7 >= 3 ? 'mid' : 'bad';
-  const stats = c.plan ? `<div class="cr-bar"><i class="${lv}" style="width:${(c.full7 / 7 * 100).toFixed(0)}%"></i></div><span class="cr-p">${c.full7}/7</span>` : '';
-  const sub = !c.plan ? 'без плану' : !c.tg ? 'ще не відкрив бота' : !c.access ? c.status : `${agoText(c.last)}${c.today_done ? ` · сьогодні ${c.today_done}/${c.meals}` : ''}`;
-  return `<button class="cr ${quiet ? 'quiet' : ''}" onclick="openClient('${esc(c.slug)}')">
-    <span class="cr-av">${esc((c.name.replace(/^@/, '')[0] || '?').toUpperCase())}<i>${c.archived ? '🗄' : c.icon}</i></span>
-    <span class="cr-main"><b>${esc(c.name)}</b><span class="cr-sub">${esc(sub)}${c.stall ? ' · ⚠️ вага стоїть' : ''}</span>
-      ${c.plan ? `<span class="cr-stats">${stats}${c.photos7 ? `<span class="cr-ph">📸 ${c.photos7}</span>` : ''}<span class="cr-w">${w}</span></span>` : ''}</span>
-    <span class="chev">${ICON.chev}</span></button>`;
-}
-function renderCoach() {
-  const all = CD.clients, act = all.filter(c => !c.archived), arch = all.filter(c => c.archived);
-  const live = act.filter(c => c.plan && c.tg && c.access);
-  const todayN = live.filter(c => c.today_done || c.last === CD.today).length;
-  const photos = live.reduce((a, c) => a + c.photos7, 0);
-  const attn = act.filter(c => c.icon !== '🟢').length;
-  const avg = live.length ? Math.round(live.reduce((a, c) => a + c.full7, 0) / live.length * 10) / 10 : 0;
-  $('coachSub').textContent = cap(new Date(CD.today + 'T12:00:00').toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' }));
-  $('coachBody').innerHTML = `
-    <div class="stat-grid four">
-      <div class="card stat"><b>${act.length}</b><span>активних клієнтів</span></div>
-      <div class="card stat"><b>${todayN}<small>/${live.length}</small></b><span>відмітились сьогодні</span></div>
-      <div class="card stat"><b>${avg}<small>/7</small></b><span>днів по плану в середньому</span></div>
-      <div class="card stat"><b>${photos}</b><span>фото за тиждень</span></div>
-    </div>
-    ${CD.photo_channel ? '' : `<div class="card tip" style="margin-top:10px">📸 Підключи канал для фото: створи приватний канал у Telegram і додай туди бота адміністратором — фото клієнтів зберігатимуться там надійно.</div>`}
-    <div class="section">
-      <div class="segs">${[['act', `Активні · ${act.length}`], ['arch', `🗄 Архів · ${arch.length}`]].map(([k, t]) => `<button class="seg ${_cSeg === k ? 'on' : ''}" onclick="_cSeg='${k}'; renderCoach()">${t}</button>`).join('')}</div>
-      <input class="lib-search c-search" id="cQ" placeholder="Пошук клієнта…" value="${esc(_cQ)}" oninput="_cQ=this.value.trim().toLowerCase(); $('cList').innerHTML = coachListHTML()">
-      <div class="chips c-sort">${[['act', 'За активністю'], ['lag', 'Хто відстає'], ['attn', `Увага · ${attn}`], ['name', 'За ім\'ям']].map(([k, t]) => `<button class="fchip ${_cSort === k ? 'on' : ''}" onclick="_cSort='${k}'; renderCoach()">${t}</button>`).join('')}</div>
-      <div class="card c-list" id="cList">${coachListHTML()}</div>
-      <div class="muted wk-hint">Смужка — скільки днів з останніх 7 закрито по плану. 📸 — фото тарілок за тиждень. Ті, хто не відмічався 3+ дні, трохи притушені.</div>
-    </div>`;
+  const sub = !c.plan ? 'Без плану' : !c.tg ? 'Не відкрив бота' : !c.access ? 'Доступ закрито' : agoText(c.last);
+  const w = c.w_last ? `<span class="cr-w">${fmtKg(c.w_last.kg)}${c.w_delta != null ? `<small class="${c.w_delta <= 0 ? 'down' : 'up'}"> ${c.w_delta > 0 ? '+' : ''}${fmtKg(c.w_delta)}</small>` : ''}</span>` : '';
+  const dot = c.archived ? '' : c.icon === '🟢' ? '' : `<i class="warn"></i>`;
+  return `<div class="lrow" onclick="openClient('${esc(c.slug)}')">${avatar(c)}
+    <div class="lrow-t"><b>${esc(c.name)}${dot}</b><span>${sub}${c.plan && c.tg ? ` · <em class="${lv}">${c.full7}/7</em>` : ''}${c.photos7 ? ` · 📸${c.photos7}` : ''}</span></div>${w}</div>`;
 }
 function coachListHTML() {
   let list = CD.clients.filter(c => (_cSeg === 'arch') === !!c.archived).filter(c => !_cQ || (c.name + ' ' + c.full_name).toLowerCase().includes(_cQ));
-  const lastKey = c => c.last || '0000';
-  if (_cSort === 'act') list = list.slice().sort((a, b) => (b.plan && b.tg) - (a.plan && a.tg) || lastKey(b).localeCompare(lastKey(a)));
-  else if (_cSort === 'lag') list = list.slice().sort((a, b) => (b.plan && b.tg) - (a.plan && a.tg) || a.full7 - b.full7 || lastKey(a).localeCompare(lastKey(b)));
+  const lastKey = c => c.last || '0000', ready = c => (c.plan && c.tg) ? 1 : 0;
+  if (_cSort === 'act') list = list.slice().sort((a, b) => ready(b) - ready(a) || lastKey(b).localeCompare(lastKey(a)));
+  else if (_cSort === 'lag') list = list.slice().sort((a, b) => ready(b) - ready(a) || a.full7 - b.full7 || lastKey(a).localeCompare(lastKey(b)));
   else if (_cSort === 'attn') list = list.filter(c => c.icon !== '🟢');
+  else list = list.slice().sort((a, b) => a.name.replace(/^@/, '').localeCompare(b.name.replace(/^@/, '')));
   return list.length ? list.map(coachRow).join('') : '<div class="empty">Нікого не знайдено</div>';
 }
+function coachClients() {
+  const act = CD.clients.filter(c => !c.archived), arch = CD.clients.filter(c => c.archived);
+  const attn = act.filter(c => c.icon !== '🟢').length;
+  return `<h1 class="hello">Клієнти</h1>
+    <div class="segs" style="margin-top:14px">${[['act', `Активні · ${act.length}`], ['arch', `Архів · ${arch.length}`]].map(([k, t]) => `<button class="seg ${_cSeg === k ? 'on' : ''}" onclick="_cSeg='${k}'; renderCoachView()">${t}</button>`).join('')}</div>
+    <input class="lib-search c-search" id="cQ" placeholder="Пошук" value="${esc(_cQ)}" oninput="_cQ=this.value.trim().toLowerCase(); $('cList').innerHTML = coachListHTML()">
+    ${_cSeg === 'act' ? `<div class="c-sort">${[['act', 'Активність'], ['lag', 'Відстають'], ['attn', `Увага ${attn}`], ['name', 'А–Я']].map(([k, t]) => `<button class="fchip ${_cSort === k ? 'on' : ''}" onclick="_cSort='${k}'; renderCoachView()">${t}</button>`).join('')}</div>` : ''}
+    <div class="card list-card" id="cList">${coachListHTML()}</div>`;
+}
+
+// ── Календар: хто як закрив день
+function coachCal() {
+  const td = CD.today, sel = _cDay || td, mon = dayShift(mondayOf(td), 7 * _cWeek), L = liveClients();
+  const title = cap(new Date(dayShift(mon, 3) + 'T12:00:00').toLocaleDateString('uk-UA', { month: 'long' }));
+  const days = [...Array(7)].map((_, k) => dayShift(mon, k));
+  const strip = days.map(d => {
+    const n = L.filter(c => (c.days || {})[d]).length;
+    return `<button class="ws-d ${d === sel ? 'sel' : ''} ${d === td ? 'today' : ''} ${d > td ? 'future' : ''}" onclick="_cDay='${d}'; renderCoachView()">
+      <small>${fmtDay(d, { weekday: 'short' }).replace('.', '').slice(0, 2)}</small><b>${+d.slice(8)}</b><em>${d > td ? '<i class="o"></i>' : n ? '<i></i>'.repeat(Math.min(n, 4)) : '<i class="o"></i>'}</em></button>`;
+  }).join('');
+  const st = c => { const n = (c.days || {})[sel] || 0; return n >= c.meals ? 'full' : n ? 'part' : 'none'; };
+  const order = { full: 0, part: 1, none: 2 };
+  const rows = L.slice().sort((a, b) => order[st(a)] - order[st(b)] || a.name.localeCompare(b.name)).map(c => {
+    const s2 = st(c), n = (c.days || {})[sel] || 0, ph = (c.ph_days || {})[sel] || 0;
+    const lbl = sel > td ? 'Попереду' : s2 === 'full' ? 'Закрив день' : s2 === 'part' ? `${n} з ${c.meals} прийомів` : 'Не відмічався';
+    return `<div class="lrow" onclick="openClient('${esc(c.slug)}', '${sel}')">${avatar(c)}<div class="lrow-t"><b>${esc(c.name)}</b><span class="${s2}">${lbl}${ph ? ` · 📸${ph}` : ''}</span></div><span class="st-dot ${sel > td ? 'none' : s2}">${s2 === 'full' ? ICON.check : ''}</span></div>`;
+  }).join('');
+  const full = L.filter(c => st(c) === 'full').length;
+  return `<div class="cal-top"><div><h1 class="hello">${title}</h1><div class="muted">${dayShift(mon, 3).slice(0, 4)}</div></div>
+      <span><button class="cal-nav" onclick="_cWeek--; renderCoachView()">‹</button><button class="cal-nav" ${_cWeek >= 0 ? 'disabled' : ''} onclick="_cWeek++; renderCoachView()">›</button></span></div>
+    <div class="wstrip">${strip}</div>
+    <div class="section-title" style="margin-top:16px">${sel === td ? 'Сьогодні' : cap(fmtDay(sel, { weekday: 'long', day: 'numeric', month: 'long' }))} · закрили ${full} з ${L.length}</div>
+    <div class="card list-card">${rows || '<div class="empty">Немає активних клієнтів</div>'}</div>
+    <div class="cal-legend" style="margin-top:12px"><span><i class="st-dot full mini"></i>Закрив день</span><span><i class="st-dot part mini"></i>Частково</span><span><i class="st-dot none mini"></i>Не відмічався</span></div>`;
+}
+
+// ── Профіль
+function coachProf() {
+  const arch = CD.clients.filter(c => c.archived).length, all = CD.clients.length;
+  return `<div class="hero card"><span class="hero-tag">ТРЕНЕР</span><h1 class="hero-h">Кабінет</h1><div class="hero-sub">${all} клієнтів у базі · ${arch} в архіві</div></div>
+    <div class="section-title" style="margin-top:22px">Інструменти</div>
+    <div class="tools">
+      <button class="tool" onclick="_cSeg='arch'; showCoach('clients')"><span class="tool-i" style="--h:30">🗄</span><b>Архів</b></button>
+      <button class="tool" onclick="_cSort='attn'; _cSeg='act'; showCoach('clients')"><span class="tool-i" style="--h:0">⚠️</span><b>Увага</b></button>
+      <button class="tool" onclick="_cSort='lag'; _cSeg='act'; showCoach('clients')"><span class="tool-i" style="--h:200">📉</span><b>Відстають</b></button>
+      <button class="tool" onclick="openChannelHelp()"><span class="tool-i" style="--h:140">📸</span><b>Фото ${CD.photo_channel ? '✓' : ''}</b></button>
+    </div>
+    <div class="section-title" style="margin-top:22px">У боті</div>
+    <div class="card list-card">
+      <div class="lrow static"><span class="tool-i sm" style="--h:260">📋</span><div class="lrow-t"><b>Раціони і плани</b><span>Завантажити чи оновити — у боті, кнопка «Клієнти»</span></div></div>
+      <div class="lrow static"><span class="tool-i sm" style="--h:50">📚</span><div class="lrow-t"><b>Рецепти</b><span>Додати рецепт — у боті, кнопка «Рецепти»</span></div></div>
+    </div>`;
+}
+function openChannelHelp() {
+  openSheet2('📸 Фото тарілок', CD.photo_channel
+    ? `<div class="card tip">Канал підключено ✓ Фото клієнтів зберігаються там без сповіщень, а ти бачиш їх у прогресі кожного клієнта.</div>`
+    : `<div class="card" style="padding:14px 16px;line-height:1.5">1. Створи приватний канал у Telegram<br>2. Додай туди бота адміністратором<br><br><span class="muted">Бот сам помітить канал і напише «Канал підключено». Фото зберігатимуться там надійно.</span></div>`);
+}
+
+// ── Перегляд клієнта
 function resetClientState() {
   _optCache = {}; Object.keys(_fitCache).forEach(k => delete _fitCache[k]); Object.keys(_phCache).forEach(k => delete _phCache[k]);
   _calMonth = null; _calSel = null; openIdx = null; COOK = null;
   try { closeSheet(); closeSheet2(); } catch (e) {}
 }
-async function openClient(slug) {
-  const c = CD.clients.find(x => x.slug === slug);
-  if (!c.plan) { toast('У клієнта ще немає плану — завантаж його в боті'); return; }
-  haptic('sel'); toast('Відкриваю…');
+function leaveClient() {
+  resetClientState(); CUR = null; ASCLIENT = false; DEMO = false; PREVIEW = '';
+  $('coachBar').classList.add('hidden'); $('main').classList.remove('as-coach');
+}
+async function openClient(slug, day) {
+  const c = cById(slug);
+  if (!c.plan) { toast('У клієнта ще немає плану'); return; }
+  haptic('sel');
   try {
     const r = await fetch(API + '/api/plan', { headers: { 'X-Telegram-Init-Data': INIT, 'X-Preview-Client': slug }, cache: 'no-store' });
     const body = await r.json();
     if (!r.ok) throw 0;
     resetClientState();
-    DEMO = true; PREVIEW = slug; KVP = 'pv-' + slug + '-';
+    DEMO = true; PREVIEW = slug; KVP = 'pv-' + slug + '-'; CUR = slug; ASCLIENT = false;
     $('coach').classList.add('hidden');
     render(body);
-    renderCoachBar(c);
-    showTab('prog');
+    if (day) { _calSel = day; _calMonth = day.slice(0, 7); }
+    coachClientMode();
     if (window.Telegram?.WebApp?.BackButton) Telegram.WebApp.BackButton.show();
   } catch (e) { toast('Не вдалося відкрити клієнта'); }
 }
-function renderCoachBar(c) {
+function coachClientMode() {   // тренерське меню + прогрес клієнта
+  ASCLIENT = false;
+  $('nav').classList.add('hidden'); $('cnav').classList.remove('hidden'); setCnav('clients');
+  $('main').classList.add('as-coach');
+  renderCoachBar(); showTab('prog');
+}
+function asClient() {   // як бачить клієнт: його меню і його головна
+  ASCLIENT = true; haptic('sel');
+  $('cnav').classList.add('hidden'); $('nav').classList.remove('hidden');
+  $('main').classList.remove('as-coach');
+  renderCoachBar(); showTab('plan');
+}
+function renderCoachBar() {
+  const c = cById(CUR); if (!c) return;
   $('previewBanner').classList.add('hidden');
   $('coachBar').classList.remove('hidden');
-  $('coachBar').innerHTML = `<button class="cb-back" onclick="backToCoach()">${ICON.chev}<span>Клієнти</span></button>
-    <b class="cb-name">${esc(c.name)}</b>
-    <button class="cb-btn" onclick="openNoteSheet('${esc(c.slug)}')">💬</button>
-    <button class="cb-btn" onclick="toggleArchive('${esc(c.slug)}')">${c.archived ? '↩️' : '🗄'}</button>`;
-}
-function backToCoach() {
-  resetClientState();
-  $('coachBar').classList.add('hidden');
-  DEMO = false; PREVIEW = '';
-  showCoach(); window.scrollTo(0, 0);
-  loadCoach(true);
+  $('coachBar').innerHTML = ASCLIENT
+    ? `<button class="cb-back" onclick="coachClientMode()">${ICON.chev}<span>Тренер</span></button><b class="cb-name" style="text-align:center">👁 Очима клієнта</b><span style="width:70px"></span>`
+    : `<button class="cb-back" onclick="showCoach('clients')">${ICON.chev}<span>Клієнти</span></button>
+       <span class="cb-who">${avatar(c)}<b class="cb-name">${esc(c.name)}</b></span>
+       <button class="cb-btn" onclick="openNoteSheet('${esc(c.slug)}')">💬</button>
+       <button class="cb-btn" onclick="toggleArchive('${esc(c.slug)}')">${c.archived ? '↩️' : '🗄'}</button>
+       <button class="cb-eye" onclick="asClient()">👁 Як бачить клієнт</button>`;
 }
 async function coachPost(op) {
   try {
@@ -2563,22 +2725,21 @@ async function coachPost(op) {
   } catch (e) { return false; }
 }
 async function toggleArchive(slug) {
-  const c = CD.clients.find(x => x.slug === slug), on = !c.archived;
+  const c = cById(slug), on = !c.archived;
   const go = async () => {
     if (!(await coachPost({ op: 'archive', slug, on }))) { toast('Не вдалося — спробуй ще раз'); return; }
     c.archived = on; haptic('success');
-    toast(on ? '🗄 Перенесено в архів' : '↩️ Повернуто до активних');
-    renderCoachBar(c);
+    toast(on ? '🗄 В архіві' : '↩️ Повернуто до активних');
+    if (CUR) renderCoachBar(); else renderCoachView();
   };
-  const msg = on ? `Перенести ${c.name} в архів? Не буде в списку активних і нагадувань. Дані збережуться.` : `Повернути ${c.name} до активних?`;
+  const msg = on ? `Перенести ${c.name} в архів? Дані збережуться, нагадування вимкнуться.` : `Повернути ${c.name} до активних?`;
   const tg = window.Telegram?.WebApp;
   if (tg?.showConfirm && tg.isVersionAtLeast?.('6.2')) tg.showConfirm(msg, ok => { if (ok) go(); }); else if (confirm(msg)) go();
 }
 function openNoteSheet(slug) {
-  const c = CD.clients.find(x => x.slug === slug);
-  openSheet2('💬 Коментар · ' + c.name, `<div class="muted" style="font-size:13px;margin:0 2px 12px">Клієнт отримає повідомлення в боті й побачить його карткою в застосунку.</div>
-    <div class="card" style="padding:4px 16px">${(CD.quick || []).map((q, k) => `<button class="swap-row" onclick="sendNote('${esc(slug)}', CD.quick[${k}])"><span>${esc(q)}</span></button>`).join('')}</div>
-    <textarea id="noteIn" class="note-in" rows="3" placeholder="Або напиши свій текст…"></textarea>
+  const c = cById(slug);
+  openSheet2('💬 ' + c.name, `<div class="card" style="padding:4px 16px">${(CD.quick || []).map((q, k) => `<button class="swap-row" onclick="sendNote('${esc(slug)}', CD.quick[${k}])"><span>${esc(q)}</span></button>`).join('')}</div>
+    <textarea id="noteIn" class="note-in" rows="3" placeholder="Свій текст…"></textarea>
     <button class="main-btn" style="margin-top:10px" onclick="sendNote('${esc(slug)}', $('noteIn').value)">Надіслати</button>`);
 }
 async function sendNote(slug, text) {
@@ -2586,7 +2747,6 @@ async function sendNote(slug, text) {
   if (await coachPost({ op: 'note', slug, text })) { closeSheet2(); haptic('success'); toast('Надіслано ✅'); }
   else toast('Не вдалося надіслати');
 }
-
 // ═══════════════════════════════════════════════════════════════════════════
 //  Завантаження плану. План не лежить у відкритому доступі: застосунок
 //  запитує його в бота, а бот перевіряє підпис Telegram і чи активний доступ.
@@ -2618,7 +2778,7 @@ function apiBase() {
       try { tg.disableVerticalSwipes(); } catch (e) {}
       syncFs();
     }
-    if (tg.BackButton) tg.BackButton.onClick(() => { if (COOK) closeCook(); else if ($('sheet2').classList.contains('open')) closeSheet2(); else if (openIdx != null) closeSheet(); else if (COACH && PREVIEW) backToCoach(); else closeSheet(); });
+    if (tg.BackButton) tg.BackButton.onClick(() => { if (COOK) closeCook(); else if ($('sheet2').classList.contains('open')) closeSheet2(); else if (openIdx != null) closeSheet(); else if (COACH && ASCLIENT) coachClientMode(); else if (COACH && CUR) showCoach('clients'); else closeSheet(); });
     // Мова екрана завантаження: з посилання бота → з минулого відкриття → з Telegram
     const qLang = new URLSearchParams(location.search).get('lang');
     let saved = null; try { saved = localStorage.getItem('sn-lang'); } catch (e) {}
