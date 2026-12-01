@@ -455,6 +455,14 @@
   .cr-w { font-weight: 600; font-size: 14px; white-space: nowrap; } .cr-w small { font-weight: 500; font-size: 12px; }
   .icon-btn { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--card2); font-size: 16px; }
   .c-search { margin-top: 12px; width: 100%; }
+  .cl-top { display: flex; justify-content: space-between; align-items: center; }
+  .selbox { flex: none; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--muted); display: grid; place-items: center; color: #fff; }
+  .selbox svg { width: 13px; height: 13px; }
+  .lrow.picked .selbox { background: var(--accent); box-shadow: none; } .lrow.picked { background: rgba(112,162,221,.07); }
+  .sel-bar { position: fixed; left: 16px; right: 16px; bottom: calc(var(--nav-h) + 22px + var(--bottom-inset)); z-index: 41; max-width: 600px; margin: 0 auto;
+    display: flex; gap: 10px; align-items: center; background: rgba(29,29,33,.96); border: 1px solid rgba(255,255,255,.08); border-radius: 20px; padding: 8px 8px 8px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  .sel-bar .text-btn { margin: 0; padding: 8px 4px; white-space: nowrap; } .sel-bar .main-btn { flex: 1; margin: 0; }
+  .sel-bar .main-btn:disabled { opacity: .45; }
   .c-sort { margin: 0 0 10px; display: flex; gap: 6px; overflow-x: auto; }
   .cal-top { display: flex; justify-content: space-between; align-items: flex-end; } .cal-top .muted { font-size: 15px; }
   .wstrip { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 16px; }
@@ -1258,7 +1266,7 @@ function toggleDone(i, ev) {
     d.done.push(i);
     if (d.picks[String(i)] == null || !resolvePick(i, d.picks[String(i)])) { const p = planDay(localDay())[i]; if (p && p.pick != null) d.picks[String(i)] = p.pick; }
   }
-  saveDay(d); haptic();
+  saveDay(d); haptic(at < 0 ? 'medium' : 'light');
   renderMeals();
   if (openIdx === i) refreshSheet(i);
   if (at < 0) { celebrateIfDone(); if (canPhoto() && !dayPhotos(localDay())[String(i)]) setTimeout(() => snack(y().snackPhoto, y().snackBtn, () => photoPick(i)), dayFull(localDay()) ? 2300 : 200); }
@@ -1777,11 +1785,24 @@ function planDay(day) {
   });
   return out;
 }
+// Вібровідгук: sel — найлегший (перемикачі), light — звичайне натискання, medium/heavy — важливі дії,
+// success/warning/error — результат (закрив день, архів, помилка)
+let _hapT = 0;
 function haptic(kind) {
+  _hapT = Date.now();
   const h = window.Telegram?.WebApp?.HapticFeedback;
   if (!h) return;
-  if (kind === 'success') h.notificationOccurred?.('success'); else if (kind === 'sel') h.selectionChanged?.(); else h.impactOccurred?.('light');
+  try {
+    if (kind === 'success' || kind === 'warning' || kind === 'error') h.notificationOccurred(kind);
+    else if (kind === 'sel') h.selectionChanged();
+    else h.impactOccurred(['light', 'medium', 'heavy', 'rigid', 'soft'].includes(kind) ? kind : 'light');
+  } catch (e) {}
 }
+// Будь-яке натискання, де код сам не дав відгук, — легкий «клік»
+document.addEventListener('click', e => {
+  if (Date.now() - _hapT < 120) return;
+  if (e.target.closest('button, .lrow, .cd, .rcard, .meal, .seg, .fchip, .wkc, .ws-d, .av-col, .row-card, label, .acc-h, .row-btn')) haptic('soft');
+});
 function reroll(i, ev) {
   ev && ev.stopPropagation();
   if (!canEdit()) return;
@@ -1914,6 +1935,7 @@ async function photoChosen(input) {
       body: JSON.stringify({ img, i, day, meal: mealLabel(MEALS[i].name), dish: p && p.v ? vname(p.v) : '' }) });
     const body = await r.json().catch(() => ({}));
     toast(r.ok ? L.photoSent : r.status === 429 ? L.photoLimit : L.photoErr);
+    if (!r.ok) haptic('error');
     if (r.ok) {
       haptic('success'); delete _phCache[day + '|' + i];
       if (body.track) applyTrack(body.track);
@@ -2351,7 +2373,7 @@ function renderMacToday(plan, done) {
     + (worst ? `<div class="mt-note ${worst}">${Yl['mac_' + worst]}</div>` : '');
 }
 function celebrateIfDone() {
-  if (dayFull(localDay())) { haptic('success'); setTimeout(() => toast(y().dayClosed(streak())), 350); renderRhythm(); }
+  if (dayFull(localDay())) { haptic('heavy'); setTimeout(() => haptic('success'), 150); setTimeout(() => toast(y().dayClosed(streak())), 350); renderRhythm(); }
 }
 
 // ── Шторка прийому ──────────────────────────────────────────────────────────
@@ -2502,6 +2524,7 @@ function render(plan) {
 // ═══════════════════════════════════════════════════════════════════════════
 //  Кабінет тренера: головна, клієнти, календар, профіль; перегляд клієнта
 // ═══════════════════════════════════════════════════════════════════════════
+let SEL = null;   // режим вибору кількох клієнтів: Set slug-ів або null
 let CD = null, CV = 'home', CUR = null, ASCLIENT = false, _cSeg = 'act', _cSort = 'act', _cQ = '', _cDay = null, _cWeek = 0;
 async function loadCoach(silent) {
   try {
@@ -2525,6 +2548,7 @@ function agoText(day) {
 }
 function showCoach(view) {
   if (CUR) leaveClient();
+  if (view && view !== 'clients') SEL = null;
   CV = view || CV;
   $('splash').classList.add('hidden'); $('main').classList.add('hidden');
   $('nav').classList.add('hidden'); $('navFade').classList.remove('hidden');
@@ -2596,7 +2620,8 @@ function coachRow(c) {
   const sub = !c.plan ? 'Без плану' : !c.tg ? 'Не відкрив бота' : !c.access ? 'Доступ закрито' : agoText(c.last);
   const w = c.w_last ? `<span class="cr-w">${fmtKg(c.w_last.kg)}${c.w_delta != null ? `<small class="${c.w_delta <= 0 ? 'down' : 'up'}"> ${c.w_delta > 0 ? '+' : ''}${fmtKg(c.w_delta)}</small>` : ''}</span>` : '';
   const dot = c.archived ? '' : c.icon === '🟢' ? '' : `<i class="warn"></i>`;
-  return `<div class="lrow" onclick="openClient('${esc(c.slug)}')">${avatar(c)}
+  const on = SEL && SEL.has(c.slug);
+  return `<div class="lrow ${SEL ? 'selmode' : ''} ${on ? 'picked' : ''}" onclick="${SEL ? `selToggle('${esc(c.slug)}')` : `openClient('${esc(c.slug)}')`}">${SEL ? `<span class="selbox">${on ? ICON.check : ''}</span>` : ''}${avatar(c)}
     <div class="lrow-t"><b>${esc(c.name)}${dot}</b><span>${sub}${c.plan && c.tg ? ` · <em class="${lv}">${c.full7}/7</em>` : ''}${c.photos7 ? ` · 📸${c.photos7}` : ''}</span></div>${w}</div>`;
 }
 function coachListHTML() {
@@ -2611,11 +2636,34 @@ function coachListHTML() {
 function coachClients() {
   const act = CD.clients.filter(c => !c.archived), arch = CD.clients.filter(c => c.archived);
   const attn = act.filter(c => c.icon !== '🟢').length;
-  return `<h1 class="hello">Клієнти</h1>
-    <div class="segs" style="margin-top:14px">${[['act', `Активні · ${act.length}`], ['arch', `Архів · ${arch.length}`]].map(([k, t]) => `<button class="seg ${_cSeg === k ? 'on' : ''}" onclick="_cSeg='${k}'; renderCoachView()">${t}</button>`).join('')}</div>
+  return `<div class="cl-top"><h1 class="hello">Клієнти</h1><button class="pill-btn" onclick="selMode()">${SEL ? 'Скасувати' : 'Вибрати'}</button></div>
+    <div class="segs" style="margin-top:14px">${[['act', `Активні · ${act.length}`], ['arch', `Архів · ${arch.length}`]].map(([k, t]) => `<button class="seg ${_cSeg === k ? 'on' : ''}" onclick="_cSeg='${k}'; SEL = SEL ? new Set() : null; renderCoachView()">${t}</button>`).join('')}</div>
     <input class="lib-search c-search" id="cQ" placeholder="Пошук" value="${esc(_cQ)}" oninput="_cQ=this.value.trim().toLowerCase(); $('cList').innerHTML = coachListHTML()">
     ${_cSeg === 'act' ? `<div class="c-sort">${[['act', 'Активність'], ['lag', 'Відстають'], ['attn', `Увага ${attn}`], ['name', 'А–Я']].map(([k, t]) => `<button class="fchip ${_cSort === k ? 'on' : ''}" onclick="_cSort='${k}'; renderCoachView()">${t}</button>`).join('')}</div>` : ''}
-    <div class="card list-card" id="cList">${coachListHTML()}</div>`;
+    <div class="card list-card" id="cList">${coachListHTML()}</div>
+    ${SEL ? `<div class="sel-bar"><button class="text-btn" onclick="selAll()">Усі видимі</button><button class="main-btn" ${SEL.size ? '' : 'disabled'} onclick="selApply()">${_cSeg === 'arch' ? '↩️ Повернути' : '🗄 В архів'} · ${SEL.size}</button></div><div style="height:72px"></div>` : ''}`;
+}
+function selMode() { SEL = SEL ? null : new Set(); haptic('medium'); renderCoachView(); }
+function selToggle(slug) { SEL.has(slug) ? SEL.delete(slug) : SEL.add(slug); haptic('sel'); renderCoachView(); }
+function selAll() {
+  const vis = CD.clients.filter(c => (_cSeg === 'arch') === !!c.archived).filter(c => !_cQ || (c.name + ' ' + c.full_name).toLowerCase().includes(_cQ)).filter(c => _cSort !== 'attn' || _cSeg === 'arch' || c.icon !== '🟢');
+  const all = vis.every(c => SEL.has(c.slug));
+  vis.forEach(c => all ? SEL.delete(c.slug) : SEL.add(c.slug)); haptic('rigid'); renderCoachView();
+}
+async function selApply() {
+  const slugs = [...SEL], on = _cSeg !== 'arch';
+  if (!slugs.length) return;
+  const go = async () => {
+    if (!(await coachPost({ op: 'archive_many', slugs, on }))) { haptic('error'); toast('Не вдалося — спробуй ще раз'); return; }
+    CD.clients.forEach(c => { if (SEL.has(c.slug)) c.archived = on; });
+    haptic('heavy'); setTimeout(() => haptic('success'), 130);
+    toast(on ? `🗄 В архіві: ${slugs.length}` : `↩️ Повернуто: ${slugs.length}`);
+    SEL = null; renderCoachView();
+  };
+  const msg = on ? `Перенести в архів ${slugs.length} ${plural(slugs.length, 'клієнта', 'клієнтів', 'клієнтів')}? Дані збережуться, нагадування вимкнуться.` : `Повернути ${slugs.length} до активних?`;
+  const tg = window.Telegram?.WebApp;
+  haptic('warning');
+  if (tg?.showConfirm && tg.isVersionAtLeast?.('6.2')) tg.showConfirm(msg, ok => { if (ok) go(); }); else if (confirm(msg)) go();
 }
 
 // ── Календар: хто як закрив день
@@ -2727,8 +2775,8 @@ async function coachPost(op) {
 async function toggleArchive(slug) {
   const c = cById(slug), on = !c.archived;
   const go = async () => {
-    if (!(await coachPost({ op: 'archive', slug, on }))) { toast('Не вдалося — спробуй ще раз'); return; }
-    c.archived = on; haptic('success');
+    if (!(await coachPost({ op: 'archive', slug, on }))) { haptic('error'); toast('Не вдалося — спробуй ще раз'); return; }
+    c.archived = on; haptic('heavy'); setTimeout(() => haptic('success'), 120);
     toast(on ? '🗄 В архіві' : '↩️ Повернуто до активних');
     if (CUR) renderCoachBar(); else renderCoachView();
   };
@@ -2745,7 +2793,7 @@ function openNoteSheet(slug) {
 async function sendNote(slug, text) {
   text = String(text || '').trim(); if (!text) { toast('Напиши текст'); return; }
   if (await coachPost({ op: 'note', slug, text })) { closeSheet2(); haptic('success'); toast('Надіслано ✅'); }
-  else toast('Не вдалося надіслати');
+  else { haptic('error'); toast('Не вдалося надіслати'); }
 }
 // ═══════════════════════════════════════════════════════════════════════════
 //  Завантаження плану. План не лежить у відкритому доступі: застосунок
