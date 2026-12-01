@@ -353,6 +353,9 @@ def _public_plan(client: dict) -> dict:
     """Що бачить клієнт: без Telegram ID, slug і службових полів."""
     lang = client.get("lang", "uk")
     out = {k: client.get(k) for k in ("display_name", "daily", "meals", "variants", "steps", "lang", "goal")}
+    note = client.get("coach_note") or {}
+    if note.get("text") and note.get("at", "") >= (_today_local() - timedelta(days=21)).isoformat():
+        out["coach_note"] = {"text": note["text"], "at": note["at"]}
     if lang == "ru" and out.get("meals"):
         out["meals"] = [{**m, "name": _translate_meal_name(m["name"], lang)} for m in out["meals"]]
     return out
@@ -1009,7 +1012,8 @@ def _card_kb(c: dict) -> InlineKeyboardMarkup:
         if PUBLIC_URL:
             rows.append([InlineKeyboardButton("👁 Як бачить клієнт", web_app=WebAppInfo(url=_preview_url(s)))])
         if c.get("telegram_id"):
-            rows.append([InlineKeyboardButton("🔔 Повідомити: план оновлено", callback_data=f"c:notify:{s}")])
+            rows.append([InlineKeyboardButton("💬 Коментар", callback_data=f"nt:{s}"),
+                         InlineKeyboardButton("🔔 План оновлено", callback_data=f"c:notify:{s}")])
     rows.append([
         InlineKeyboardButton("📅 +1 міс", callback_data=f"c:exp1:{s}"),
         InlineKeyboardButton("📅 +3 міс", callback_data=f"c:exp3:{s}"),
@@ -1299,9 +1303,64 @@ async def cmd_cancel(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     _clear_await(ctx)
     await update.message.reply_text("Скасовано.", reply_markup=ADMIN_KB)
 
+QUICK_NOTES = [
+    ("👍 Бачу, молодець!", "👍 Вижу, молодец!"),
+    ("🔥 Супер тиждень — так тримати!", "🔥 Супер неделя — так держать!"),
+    ("💪 Не здавайся, повертаємось у план з наступного прийому.", "💪 Не сдавайся, возвращаемся в план со следующего приёма."),
+    ("⚖️ Не забувай записувати вагу — так я бачу твою динаміку.", "⚖️ Не забывай записывать вес — так я вижу твою динамику."),
+]
+NOTE_TITLE = {"uk": "💬 <b>Тренер:</b>", "ru": "💬 <b>Тренер:</b>"}
+
+async def _send_coach_note(bot, client: dict, text: str) -> bool:
+    """Коментар тренера: зберігаємо (видно в застосунку) і надсилаємо клієнту в бот."""
+    client["coach_note"] = {"text": text[:600], "at": _now_local().isoformat(timespec="minutes")}
+    _save_client(client)
+    if not client.get("telegram_id"):
+        return False
+    lang = "ru" if client.get("lang") == "ru" else "uk"
+    try:
+        await bot.send_message(client["telegram_id"], f"{NOTE_TITLE[lang]}\n{html.escape(text[:600])}", parse_mode="HTML",
+            reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(REMIND_TEXTS[lang]["btn"], web_app=WebAppInfo(url=_build_url(client)))]]))
+        return True
+    except Exception as e:
+        logger.warning("coach note %s: %s", client["slug"], e)
+        return False
+
+def _note_menu(client: dict) -> tuple[str, InlineKeyboardMarkup]:
+    lang = 1 if client.get("lang") == "ru" else 0
+    rows = [[InlineKeyboardButton(q[lang][:60], callback_data=f"ntq:{i}:{client['slug']}")] for i, q in enumerate(QUICK_NOTES)]
+    rows.append([InlineKeyboardButton("← Картка", callback_data=f"c:card:{client['slug']}")])
+    text = (f"💬 <b>Коментар для {html.escape(_display(client))}</b>\n\n"
+            "Напиши свій текст повідомленням — або обери готовий нижче.\n"
+            "Клієнт отримає його в боті й побачить у застосунку.")
+    return text, InlineKeyboardMarkup(rows)
+
 async def admin_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE, data: str) -> bool:
     """Нові кнопки меню тренера. Повертає True, якщо кнопку оброблено."""
     if data == "noop":
+        return True
+    if data.startswith("nt:") or data.startswith("ntq:"):
+        parts = data.split(":")
+        client = _get_client_by_slug(parts[-1])
+        if not client:
+            await _reply(update, "Клієнта не знайдено."); return True
+        if parts[0] == "nt":
+            _set_await(ctx, "note", client["slug"])
+            text, kb = _note_menu(client)
+            # під фото тарілки — нове повідомлення, щоб фото лишилось у чаті
+            if update.callback_query and update.callback_query.message and update.callback_query.message.photo:
+                await update.effective_message.reply_text(text, parse_mode="HTML", reply_markup=kb)
+            else:
+                await _reply(update, text, kb)
+            return True
+        n = int(parts[1]) if parts[1].isdigit() else 0
+        if not 0 <= n < len(QUICK_NOTES):
+            return True
+        _clear_await(ctx)
+        q = QUICK_NOTES[n][1 if client.get("lang") == "ru" else 0]
+        ok = await _send_coach_note(ctx.bot, client, q)
+        msg = f"✅ Надіслано {html.escape(_display(client))}: {html.escape(q)}" if ok else "⚠️ Не вдалося надіслати (клієнт не підключив бота?)"
+        await update.effective_message.reply_text(msg, parse_mode="HTML")
         return True
     if data.startswith("lb:"):
         return await lib_callback(update, ctx, data)
@@ -1839,6 +1898,16 @@ async def admin_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> bool:
         return await _search(update, text)
     kind = aw["kind"]
 
+    if kind == "note":
+        client = _get_client_by_slug(aw.get("slug") or "")
+        _clear_await(ctx)
+        if not client:
+            return True
+        ok = await _send_coach_note(ctx.bot, client, text)
+        await update.message.reply_text(
+            (f"✅ Коментар надіслано: {html.escape(_display(client))}" if ok else "⚠️ Не вдалося надіслати (клієнт не підключив бота?)"),
+            parse_mode="HTML", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("← Картка", callback_data=f"c:card:{client['slug']}")]]))
+        return True
     if kind == "newname":
         _set_await(ctx, "ration", None, buf="", name=text[:60])
         await update.message.reply_text(f"📋 <b>Раціон для {html.escape(text[:60])}</b>\n\n" + RATION_HELP, parse_mode="HTML",
@@ -2383,8 +2452,28 @@ async def handle_document(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     aw["buf"] = (aw.get("buf", "") + "\n" + text).strip()
     await _save_ration(update, ctx)
 
+PHOTO_THANKS = {"uk": "📸 Фото отримав тренер ✅", "ru": "📸 Фото получил тренер ✅"}
+
 async def handle_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not _is_owner(update):
+        client = _client_or_none(update)
+        if not client or not _access_status(client)[0]:
+            return
+        key = (client["slug"], _today_local().isoformat())
+        if _PHOTO_COUNT.get(key, 0) >= PHOTO_DAILY_LIMIT:
+            return
+        _PHOTO_COUNT[key] = _PHOTO_COUNT.get(key, 0) + 1
+        cap = f"📸 <b>{html.escape(_display(client))}</b>"
+        if update.message.caption:
+            cap += "\n" + html.escape(update.message.caption[:300])
+        try:
+            await ctx.bot.send_photo(OWNER_ID, update.message.photo[-1].file_id, caption=cap, parse_mode="HTML",
+                reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("💬 Відповісти", callback_data=f"nt:{client['slug']}"),
+                                                    InlineKeyboardButton("👍", callback_data=f"ntq:0:{client['slug']}"),
+                                                    InlineKeyboardButton("🔥", callback_data=f"ntq:1:{client['slug']}")]]))
+            await update.message.reply_text(PHOTO_THANKS["ru" if client.get("lang") == "ru" else "uk"])
+        except Exception as e:
+            logger.warning("client photo %s: %s", client["slug"], e)
         return
     if ctx.user_data.get("vg_state") != "askphoto":
         return
@@ -2718,11 +2807,19 @@ def _save_library_recipes(recs: list) -> bool:
         _LIB_CACHE.update(at=_time.time(), recipes=recs)
     return ok
 
+def _lib_recipe(rid: str) -> dict | None:
+    """Рецепт за id (або за старим id злитого дубліката)."""
+    recs = _load_library()[1]
+    return next((r for r in recs if r["id"] == rid), None) or next((r for r in recs if rid in (r.get("aliases") or [])), None)
+
+def _recipe_name(r: dict, lang: str) -> str:
+    return (r.get("name_ru") or r["name"]) if lang == "ru" else r["name"]
+
 def _public_library() -> dict:
     prods, recs = _load_library()
     return {
-        "products": {p["id"]: {k: p.get(k) for k in ("uk", "ru", "kcal", "p", "f", "c", "role", "piece_g")} for p in prods},
-        "recipes": [{k: r.get(k) for k in ("id", "name", "meals", "ingredients", "steps", "note", "photo")}
+        "products": {p["id"]: {k: p.get(k) for k in ("uk", "ru", "kcal", "p", "f", "c", "role", "piece_g", "keys", "neg")} for p in prods},
+        "recipes": [{k: r.get(k) for k in ("id", "name", "name_ru", "aliases", "meals", "ingredients", "steps", "steps_ru", "note", "note_ru", "photo")}
                     for r in recs if r.get("visible", True)],
     }
 
@@ -2829,16 +2926,47 @@ class _Store:
         self._upsert("day_log", {"client_slug": slug, "day": day, "picks": picks, "done": done}, ("client_slug", "day"))
 
     # ── нагадування ─────────────────────────────────────────────────────────
+    # Колонка weigh_at (час зважування) з'явилась пізніше: поки її немає в базі,
+    # працюємо без неї (час — за замовчуванням).
+    has_weigh_at: bool | None = None
+
+    def _rem_cols(self) -> str:
+        if self.has_weigh_at is None:
+            if not self.remote:
+                self.has_weigh_at = True
+            else:
+                try:
+                    self._req("GET", "reminders", {"select": "weigh_at", "limit": "1"})
+                    self.has_weigh_at = True
+                except Exception:
+                    self.has_weigh_at = False
+        return "meals,weigh,shop" + (",weigh_at" if self.has_weigh_at else "")
+
+    @staticmethod
+    def _rem_norm(r: dict | None) -> dict:
+        if not r:   # клієнт ще нічого не налаштовував — щоденне нагадування про вагу увімкнене
+            return {"meals": False, "weigh": True, "shop": False, "weigh_at": WEIGH_TIME, "default": True}
+        at = r.get("weigh_at")
+        return {"meals": bool(r.get("meals")), "weigh": bool(r.get("weigh")), "shop": bool(r.get("shop")),
+                "weigh_at": at if isinstance(at, str) and re.fullmatch(r"\d{2}:\d{2}", at) else WEIGH_TIME}
+
     def reminders(self, slug: str) -> dict:
-        rows = self._select("reminders", {"client_slug": f"eq.{slug}"}, "meals,weigh,shop")
-        r = rows[0] if rows else {}
-        return {k: bool(r.get(k)) for k in ("meals", "weigh", "shop")}
+        rows = self._select("reminders", {"client_slug": f"eq.{slug}"}, self._rem_cols())
+        out = self._rem_norm(rows[0] if rows else None)
+        out["time_ok"] = bool(self.has_weigh_at)
+        return out
 
     def set_reminders(self, slug: str, rem: dict):
-        self._upsert("reminders", {"client_slug": slug, **{k: bool(rem.get(k)) for k in ("meals", "weigh", "shop")}}, ("client_slug",))
+        row = {"client_slug": slug, **{k: bool(rem.get(k)) for k in ("meals", "weigh", "shop")}}
+        at = str(rem.get("weigh_at") or "")
+        if self.has_weigh_at is None:
+            self._rem_cols()
+        if self.has_weigh_at and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", at):
+            row["weigh_at"] = at
+        self._upsert("reminders", row, ("client_slug",))
 
     def all_reminders(self) -> dict:
-        return {r["client_slug"]: r for r in self._select("reminders", {}, "client_slug,meals,weigh,shop")}
+        return {r["client_slug"]: r for r in self._select("reminders", {}, "client_slug," + self._rem_cols())}
 
     # ── для тренера (усі клієнти) ───────────────────────────────────────────
     def all_weights(self, since: date) -> list[dict]:
@@ -2861,7 +2989,7 @@ def _track_for(client: dict, readonly: bool = False) -> dict:
     try:
         return {
             "weights": STORE.weights(slug, today - timedelta(days=180)),
-            "days": STORE.day_logs(slug, today - timedelta(days=14)),
+            "days": STORE.day_logs(slug, today - timedelta(days=60)),
             "reminders": STORE.reminders(slug),
             "today": today.isoformat(),
             "readonly": readonly,
@@ -2899,8 +3027,8 @@ def _track_write(init_data: str, body: dict) -> tuple[int, dict]:
             day = _valid_day(body.get("day"))
             picks = {}
             for k, v in (body.get("picks") or {}).items():
-                if isinstance(v, str) and re.fullmatch(r"r:[a-z0-9]{1,24}", v):
-                    picks[str(int(k))] = v            # рецепт з бібліотеки
+                if isinstance(v, str) and (re.fullmatch(r"r:[a-z0-9]{1,24}", v) or v == "out"):
+                    picks[str(int(k))] = v            # рецепт з бібліотеки або «поза домом»
                 else:
                     picks[str(int(k))] = int(v)       # рекомендований варіант тренера
             done = sorted({int(x) for x in (body.get("done") or []) if 0 <= int(x) < 10})
@@ -2973,7 +3101,7 @@ async def _weekly_summary(ctx: ContextTypes.DEFAULT_TYPE):
     except Exception as e:
         logger.error("weekly summary: %s", e)
         return
-    down, up, stall, quiet = [], [], [], []
+    down, up, stall, quiet, react = [], [], [], [], []
     for c in sorted(_all_clients(), key=_sort_key):
         if not c.get("telegram_id") or not c.get("meals") or not _access_status(c)[0]:
             continue
@@ -2982,6 +3110,7 @@ async def _weekly_summary(ctx: ContextTypes.DEFAULT_TYPE):
         st = _client_stats(c, ws, logs, today)
         name = html.escape(_display(c))
         tail = f" · план {st['full_days']}/7"
+        react.append(c)
         if not st["checkins"] and not st["logged_days"]:
             quiet.append(name)
         elif st["stall"]:
@@ -2999,19 +3128,23 @@ async def _weekly_summary(ctx: ContextTypes.DEFAULT_TYPE):
             parts.append(f"\n<b>{title}</b> ({len(lst)})\n" + "\n".join(f"• {x}" for x in lst[:40]))
     if len(parts) == 1:
         parts.append("\nПоки немає даних — клієнти ще не відмічали вагу.")
-    await ctx.bot.send_message(OWNER_ID, "\n".join(parts), parse_mode="HTML")
+    else:
+        parts.append("\n💬 Натисни ім'я нижче, щоб написати клієнту коментар.")
+    btns = [InlineKeyboardButton(f"💬 {_display(c)[:20]}", callback_data=f"nt:{c['slug']}") for c in react[:30]]
+    kb = InlineKeyboardMarkup([btns[i:i + 2] for i in range(0, len(btns), 2)]) if btns else None
+    await ctx.bot.send_message(OWNER_ID, "\n".join(parts), parse_mode="HTML", reply_markup=kb)
 
 # ── Нагадування клієнтам ─────────────────────────────────────────────────────
 
 REMIND_TEXTS = {
     "uk": {"meal": "🍽 Час: <b>{meal}</b>{dish}", "dish": "\nСьогодні в плані: {name}",
-           "weigh": "⚖️ Доброго ранку! Зважся натщесерце і запиши вагу в плані.",
+           "weigh": "⚖️ Час зважитися! Натщесерце, після туалету — і запиши вагу в плані. Це 10 секунд 🙂",
            "shop": "🛒 Неділя — час закупитися на тиждень. Список покупок уже готовий у плані.",
-           "btn": "🍽 Відкрити план"},
+           "btn": "🍽 Відкрити план", "btn_w": "⚖️ Записати вагу"},
     "ru": {"meal": "🍽 Время: <b>{meal}</b>{dish}", "dish": "\nСегодня в плане: {name}",
-           "weigh": "⚖️ Доброе утро! Взвесься натощак и запиши вес в плане.",
+           "weigh": "⚖️ Время взвеситься! Натощак, после туалета — и запиши вес в плане. Это 10 секунд 🙂",
            "shop": "🛒 Воскресенье — время закупиться на неделю. Список покупок уже готов в плане.",
-           "btn": "🍽 Открыть план"},
+           "btn": "🍽 Открыть план", "btn_w": "⚖️ Записать вес"},
 }
 _REMIND_SENT: set = set()
 _REMIND_CACHE: dict = {"at": 0.0, "rem": {}}
@@ -3026,11 +3159,11 @@ async def _send_reminders(ctx: ContextTypes.DEFAULT_TYPE):
         except Exception as e:
             logger.warning("reminders load: %s", e)
     rem_all = _REMIND_CACHE["rem"]
-    if not rem_all:
-        return
+    if not _REMIND_CACHE["at"]:
+        return   # базу ще не прочитали — не шлемо «за замовчуванням» наосліп
     for c in _all_clients():
-        rem = rem_all.get(c["slug"])
-        if not rem or not c.get("telegram_id") or not c.get("meals") or not _access_status(c)[0]:
+        rem = STORE._rem_norm(rem_all.get(c["slug"]))
+        if not c.get("telegram_id") or not c.get("meals") or not _access_status(c)[0]:
             continue
         lang = "ru" if c.get("lang") == "ru" else "uk"
         T_ = REMIND_TEXTS[lang]
@@ -3049,17 +3182,18 @@ async def _send_reminders(ctx: ContextTypes.DEFAULT_TYPE):
                     pv = (day.get("picks") or {}).get(str(i))
                     dish_name = None
                     if isinstance(pv, str) and pv.startswith("r:"):
-                        dish_name = next((r["name"] for r in _load_library()[1] if r["id"] == pv[2:]), None)
+                        r = _lib_recipe(pv[2:])
+                        dish_name = _recipe_name(r, lang) if r else None
                     elif isinstance(pv, int) and 0 <= pv < len(vs):
                         dish_name = vs[pv]["name"]
                     dish = T_["dish"].format(name=html.escape(dish_name)) if dish_name else ""
                     meal = _translate_meal_name(m["name"], lang)
                     msgs.append((f"meal{i}", T_["meal"].format(meal=html.escape(meal), dish=dish)))
-        if rem.get("weigh") and hm == WEIGH_TIME:
+        if rem.get("weigh") and hm == rem.get("weigh_at", WEIGH_TIME):
             try:
                 has = any(w["day"] == today for w in STORE.weights(c["slug"], now.date()))
             except Exception:
-                has = False
+                has = True   # не змогли перевірити — краще не турбувати
             if not has:
                 msgs.append(("weigh", T_["weigh"]))
         if rem.get("shop") and hm == SHOP_TIME and now.weekday() == 6:
@@ -3070,8 +3204,9 @@ async def _send_reminders(ctx: ContextTypes.DEFAULT_TYPE):
                 continue
             _REMIND_SENT.add(key)
             try:
+                url = _build_url(c) + ("&open=weight" if kind == "weigh" else "")
                 await ctx.bot.send_message(c["telegram_id"], text, parse_mode="HTML",
-                    reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(T_["btn"], web_app=WebAppInfo(url=_build_url(c)))]]))
+                    reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(T_["btn_w"] if kind == "weigh" else T_["btn"], web_app=WebAppInfo(url=url))]]))
             except Exception as e:
                 logger.warning("remind %s: %s", c["slug"], e)
     if len(_REMIND_SENT) > 5000:
@@ -3119,6 +3254,50 @@ def _plan_response(init_data: str, preview: str = "") -> tuple[int, dict]:
         return 404, {"error": "not_ready", "lang": client.get("lang", "uk")}
     return 200, {**_public_plan(client), "track": _track_for(client), "library": _safe_library()}
 
+# ── Фото тарілки (із застосунку) і коментарі тренера ─────────────────────────
+_PHOTO_COUNT: dict = {}
+PHOTO_DAILY_LIMIT = 12
+
+def _note_kb(slug: str) -> dict:
+    return {"inline_keyboard": [[{"text": "💬 Відповісти", "callback_data": f"nt:{slug}"},
+                                 {"text": "👍", "callback_data": f"ntq:0:{slug}"},
+                                 {"text": "🔥", "callback_data": f"ntq:1:{slug}"}]]}
+
+def _photo_write(init_data: str, body: dict) -> tuple[int, dict]:
+    tg_id = _verify_init_data(init_data)
+    if tg_id is None:
+        return 401, {"error": "unauthorized"}
+    client = _get_client_by_tg_id(tg_id)
+    if not client or not _access_status(client)[0]:
+        return 403, {"error": "forbidden"}
+    key = (client["slug"], _today_local().isoformat())
+    if _PHOTO_COUNT.get(key, 0) >= PHOTO_DAILY_LIMIT:
+        return 429, {"error": "limit"}
+    try:
+        raw = base64.b64decode(str(body.get("img") or ""), validate=True)
+    except Exception:
+        return 400, {"error": "bad_image"}
+    if not (1000 < len(raw) <= 2_500_000) or raw[:3] != b"\xff\xd8\xff":
+        return 400, {"error": "bad_image"}
+    meal = str(body.get("meal") or "")[:40]
+    dish = str(body.get("dish") or "")[:120]
+    caption = f"📸 <b>{html.escape(_display(client))}</b>"
+    if meal:
+        caption += f" · {html.escape(meal)}"
+    if dish:
+        caption += f"\n🍽 {html.escape(dish)}"
+    r = _requests.post(f"https://api.telegram.org/bot{BOT_TOKEN}/sendPhoto",
+                       data={"chat_id": OWNER_ID, "caption": caption, "parse_mode": "HTML",
+                             "reply_markup": json.dumps(_note_kb(client["slug"]))},
+                       files={"photo": ("plate.jpg", raw, "image/jpeg")}, timeout=30)
+    if r.status_code != 200:
+        logger.warning("photo to coach: %s %s", r.status_code, r.text[:200])
+        return 502, {"error": "telegram"}
+    _PHOTO_COUNT[key] = _PHOTO_COUNT.get(key, 0) + 1
+    if len(_PHOTO_COUNT) > 5000:
+        _PHOTO_COUNT.clear()
+    return 200, {"ok": True}
+
 def _start_dummy_server():
     import threading
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -3160,14 +3339,16 @@ def _start_dummy_server():
             self.end_headers()
             self.wfile.write(body)
         def do_POST(self):
-            if urlparse(self.path).path != "/api/track":
+            path = urlparse(self.path).path
+            if path not in ("/api/track", "/api/photo"):
                 return self._json(404, {"error": "not_found"})
             try:
                 n = int(self.headers.get("Content-Length") or 0)
-                if n > 20_000:
+                if n > (3_500_000 if path == "/api/photo" else 20_000):
                     return self._json(413, {"error": "too_large"})
                 body = json.loads(self.rfile.read(n) or b"{}")
-                status, payload = _track_write(self.headers.get("X-Telegram-Init-Data", ""), body if isinstance(body, dict) else {})
+                fn = _photo_write if path == "/api/photo" else _track_write
+                status, payload = fn(self.headers.get("X-Telegram-Init-Data", ""), body if isinstance(body, dict) else {})
             except json.JSONDecodeError:
                 status, payload = 400, {"error": "bad_json"}
             except Exception as e:
