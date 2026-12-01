@@ -1123,7 +1123,7 @@ function fitRecipe(recipe, target, PRODUCTS) {
     const scale = groups[pr.role] ? x[pr.role] : 1;
     let g = it.g * scale, pcs = null;
     if (pr.piece_g && it.pcs) { pcs = Math.max(1, Math.round(g / pr.piece_g)); g = pcs * pr.piece_g; }
-    else if (pr.id === 'oil' || pr.id === 'butter') g = Math.max(1, Math.round(g));
+    else if (it.p === 'oil' || it.p === 'butter') g = Math.max(1, Math.round(g));
     else g = Math.max(5, Math.round(g / 5) * 5);
     return { n: it.n, g, pcs, p: it.p, from: it._from };
   });
@@ -1180,8 +1180,8 @@ const RCATS = [
   ['eggs',   'Яйця',           'Яйца',            /омлет|яичниц|яєчн|яйц|яєць/i],
   ['pan',    'Млинці',         'Блины',           /блин|млинц|оладь|сирник|сырник/i],
   ['salad',  'Салати',         'Салаты',          /салат/i],
-  ['fish',   'Риба',           'Рыба',            /тун|треск|тріск|лосос|рыб|риб|минта|хек/i],
-  ['meat',   "М'ясо з крупою", 'Мясо с крупой',   /круп.*м[яʼ']?[ая]с|мясо|м'ясо|курк|куриц|куряч|индейк|індич|тефтел|котлет|говяд|ялович/i],
+  ['fish',   'Риба',           'Рыба',            /тун|треск|тріск|лосос|рыб|риб|минта|хек|кревет|кальмар|форел|скумбр|сьомг|семг|тилап|дорад|сибас/i],
+  ['meat',   "М'ясо з крупою", 'Мясо с крупой',   /круп.*м[яʼ']?[ая]с|мясо|м'ясо|курк|куриц|куряч|индейк|індич|тефтел|котлет|говяд|ялович|свин|печін|печень|стегн|бедр|фарш|шаурм|плов|тако/i],
   ['dairy',  'Сир і коктейлі', 'Творог и коктейли', /творог|творож|кисломол|коктейл|cocktail|йогурт|^сир |сирн/i],
   ['toast',  'Тости',          'Тосты',           /тост|сэндвич|сендвіч|пита|піта|хліб|хлеб/i],
   ['soup',   'Супи',           'Супы',            /суп/i],
@@ -1664,10 +1664,14 @@ function prepLibrary() {
 
 // ── Заміна продукту в рецепті ───────────────────────────────────────────────
 const SUBS = [
-  ['chicken', 'turkey', 'turkey_mince', 'beef_lean', 'cod', 'tuna_steak', 'tuna_can'],
-  ['rice', 'rice_basmati', 'buckwheat', 'quinoa', 'pasta', 'pasta_wg', 'grain', 'potato', 'sweet_potato'],
-  ['bread_wg', 'pita_wg'], ['banana', 'apple', 'berries'], ['cottage5', 'greek_yog'], ['milk25', 'milk15'],
-  ['avocado', 'cream_cheese', 'feta', 'hummus'], ['oil', 'butter'], ['oats', 'semolina'],
+  ['chicken', 'chicken_thigh', 'turkey', 'turkey_mince', 'chicken_mince', 'beef_lean', 'beef_mince', 'pork_lean', 'cod', 'tilapia', 'tuna_steak', 'tuna_can', 'salmon', 'trout', 'mackerel', 'shrimp', 'squid', 'tofu'],
+  ['rice', 'rice_basmati', 'brown_rice', 'buckwheat', 'quinoa', 'bulgur', 'couscous', 'millet', 'barley', 'pasta', 'pasta_wg', 'soba', 'rice_noodles', 'grain', 'potato', 'sweet_potato', 'lentils', 'chickpeas_can'],
+  ['bread_wg', 'bread_rye', 'pita_wg', 'tortilla', 'lavash', 'crispbread', 'rice_cakes'],
+  ['banana', 'apple', 'berries', 'orange', 'mandarin', 'pear', 'kiwi', 'mango', 'pineapple', 'grapes', 'peach'],
+  ['cottage5', 'cottage_low', 'cottage9', 'cottage_grain', 'greek_yog'], ['milk25', 'milk15', 'kefir', 'oat_milk', 'almond_milk'],
+  ['avocado', 'cream_cheese', 'feta', 'hummus', 'mozzarella', 'ricotta', 'hard_cheese', 'parmesan', 'adyghe', 'sour_cream', 'olives'],
+  ['peanut_butter', 'almond_butter', 'tahini', 'almonds', 'walnuts', 'cashews', 'hazelnuts', 'nuts', 'pumpkin_seeds', 'sunflower_seeds', 'chia', 'flax'],
+  ['oil', 'butter'], ['oats', 'semolina', 'muesli', 'granola'], ['honey', 'syrup', 'jam', 'dates', 'raisins', 'dried_apricot', 'sugar'],
 ];
 const MAINM = { protein: 'p', carb: 'c', fat: 'f' };
 let SWV = 0;   // версія замін (для кешу підгонки)
@@ -2117,11 +2121,14 @@ function runTitle(R) {
 
 // Продукти з будь-якої страви: бібліотека знає id, текст тренера — розпізнаємо за ключами
 function matchProduct(name) {
-  const n = String(name).toLowerCase().replace(/ё/g, 'е');
+  // найдовший ключ виграє («рисова локшина» → локшина, а не рис)
+  const n = ' ' + String(name).toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ') + ' ';
+  let best = null, bl = 0;
   for (const [id, p] of Object.entries(LIB.products || {})) {
-    if ((p.keys || []).some(k => n.includes(k)) && !(p.neg || []).some(k => n.includes(k))) return id;
+    if ((p.neg || []).some(k => n.includes(k))) continue;
+    for (const k of p.keys || []) if (k.length > bl && n.includes(k)) { best = id; bl = k.length; }
   }
-  return null;
+  return best;
 }
 function itemsOf(i, pick) {
   const v = resolvePick(i, pick);
@@ -2143,10 +2150,10 @@ function itemsOf(i, pick) {
   });
 }
 const SHOP_CATS = [
-  ['meat', ['chicken', 'turkey', 'turkey_mince', 'beef_lean', 'cod', 'tuna_steak', 'tuna_can', 'salmon_salted', 'bacon', 'egg', 'egg_white']],
-  ['dairy', ['cottage5', 'greek_yog', 'greek_yog10', 'milk25', 'milk15', 'cream_cheese', 'feta', 'butter', 'whey']],
-  ['grain', ['rice', 'rice_basmati', 'buckwheat', 'quinoa', 'oat_flour', 'oats', 'semolina', 'pasta', 'pasta_wg', 'grain', 'pita_wg', 'bread_wg', 'beans_white']],
-  ['fruit', ['banana', 'apple', 'berries', 'avocado', 'potato', 'sweet_potato']],
+  ['meat', ['chicken', 'chicken_thigh', 'chicken_mince', 'turkey', 'turkey_mince', 'beef_lean', 'beef_mince', 'pork_lean', 'liver_chicken', 'cod', 'tilapia', 'tuna_steak', 'tuna_can', 'salmon', 'salmon_salted', 'trout', 'mackerel', 'shrimp', 'squid', 'bacon', 'egg', 'egg_white', 'tofu']],
+  ['dairy', ['cottage5', 'cottage_low', 'cottage9', 'cottage_grain', 'greek_yog', 'greek_yog10', 'milk25', 'milk15', 'kefir', 'oat_milk', 'almond_milk', 'cream_cheese', 'feta', 'mozzarella', 'ricotta', 'hard_cheese', 'parmesan', 'adyghe', 'sour_cream', 'cream10', 'butter', 'whey']],
+  ['grain', ['rice', 'rice_basmati', 'brown_rice', 'buckwheat', 'quinoa', 'bulgur', 'couscous', 'millet', 'barley', 'oat_flour', 'oats', 'muesli', 'granola', 'semolina', 'flour', 'pasta', 'pasta_wg', 'soba', 'rice_noodles', 'grain', 'pita_wg', 'bread_wg', 'bread_rye', 'tortilla', 'lavash', 'crispbread', 'rice_cakes', 'beans_white', 'beans_red', 'chickpeas', 'chickpeas_can', 'lentils', 'corn']],
+  ['fruit', ['banana', 'apple', 'berries', 'orange', 'mandarin', 'pear', 'kiwi', 'mango', 'pineapple', 'grapes', 'peach', 'dates', 'raisins', 'dried_apricot', 'avocado', 'potato', 'sweet_potato']],
 ];
 function weekShopList() {
   const w = weekState(); if (!w) return null;
@@ -2162,7 +2169,7 @@ function weekShopList() {
   Object.entries(items).forEach(([key, e]) => {
     const pr = e.p && LIB.products[e.p];
     let qty;
-    if (pr && pr.piece_g && /^(egg|egg_white|banana|apple)$/.test(e.p)) qty = Math.ceil((e.g / pr.piece_g + e.pcs) - 0.25) + ' шт';
+    if (pr && pr.piece_g && /^(egg|egg_white|banana|apple|orange|mandarin|pear|kiwi|peach)$/.test(e.p)) qty = Math.ceil((e.g / pr.piece_g + e.pcs) - 0.25) + ' шт';
     else if (e.g) qty = fmtQty(e.g, 'г'); else if (e.qty) qty = fmtQty(e.qty, e.unit); else qty = '';
     const cat = (SHOP_CATS.find(c => e.p && c[1].includes(e.p)) || ['other'])[0];
     groups[cat].push({ key, name: cap(e.name), qty });
@@ -2186,6 +2193,16 @@ const PREP = {
   potato:       ['🥔', 'запекти скибками 30–35 хв при 200°C', 'запечь дольками 30–35 мин при 200°C'],
   sweet_potato: ['🍠', 'запекти 30 хв при 200°C', 'запечь 30 мин при 200°C'],
   cod:          ['🐟', 'рибу краще готувати в день їжі: 15–20 хв у духовці', 'рыбу лучше готовить в день еды: 15–20 мин в духовке'],
+  chicken_thigh:['🍗', 'запекти 30 хв при 200°C', 'запечь 30 мин при 200°C'],
+  chicken_mince:['🧆', 'зліпити котлети й запекти 20 хв при 190°C', 'слепить котлеты и запечь 20 мин при 190°C'],
+  beef_mince:   ['🧆', 'обсмажити 7–8 хв або зліпити котлети', 'обжарить 7–8 мин или слепить котлеты'],
+  pork_lean:    ['🥩', 'запекти 25–30 хв при 190°C або обсмажити медальйони', 'запечь 25–30 мин при 190°C или обжарить медальоны'],
+  brown_rice:   ['🍚', 'зварити: 1 : 2,5 з водою, 30–35 хв', 'сварить: 1 : 2,5 с водой, 30–35 мин'],
+  bulgur:       ['🍚', 'зварити: 1 : 2 з водою, 10–12 хв', 'сварить: 1 : 2 с водой, 10–12 мин'],
+  millet:       ['🍚', 'промити, зварити: 1 : 2, 20 хв', 'промыть, сварить: 1 : 2, 20 мин'],
+  barley:       ['🍚', 'замочити на ніч, зварити 40 хв', 'замочить на ночь, сварить 40 мин'],
+  lentils:      ['🍲', 'зварити 15–20 хв (червона) або 25 хв (зелена)', 'сварить 15–20 мин (красная) или 25 мин (зелёная)'],
+  chickpeas:    ['🍲', 'замочити на ніч, варити 60 хв', 'замочить на ночь, варить 60 мин'],
 };
 function weekPrep() {
   const lang = LANG === 'ru' ? 2 : 1;
