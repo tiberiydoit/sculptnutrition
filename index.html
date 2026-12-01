@@ -1056,7 +1056,7 @@ function applyTrack(tr) {
   TRACK = tr;
   if (mine) TRACK.days[td] = { ...mine, photos: ((tr.days || {})[td] || {}).photos || mine.photos || {} };
 }
-async function post(op) {
+async function post(op, quiet) {
   if (DEMO) {   // тренер дивиться план клієнта: усе працює, але нічого не зберігаємо
     if (op.op === 'weight') {
       TRACK.weights = TRACK.weights.filter(w => w.day !== op.day);
@@ -1071,7 +1071,7 @@ async function post(op) {
     const body = await r.json().catch(() => ({}));
     if (r.ok && body.track) { applyTrack(body.track); return true; }
   } catch (e) {}
-  toast(y().offline);
+  if (!quiet) toast(y().offline);
   return false;
 }
 
@@ -1177,11 +1177,11 @@ function libPick(i, pick) {
 const RCATS = [
   ['bowl',   'Боули',          'Боулы',           /боул|bowl|поке/i],
   ['porr',   'Каші',           'Каши',            /каш|овсян|вівсян|манн|запеченн.*овс|вівсянка/i],
-  ['eggs',   'Яйця',           'Яйца',            /омлет|яичниц|яєчн|яйц|яєць/i],
+  ['eggs',   'Яйця',           'Яйца',            /омлет|яичниц|яєчн|яйц|яєць|скрембл|скрэмбл|фрітат|фриттат|шакшук/i],
   ['pan',    'Млинці',         'Блины',           /блин|млинц|оладь|сирник|сырник/i],
   ['salad',  'Салати',         'Салаты',          /салат/i],
-  ['fish',   'Риба',           'Рыба',            /тун|треск|тріск|лосос|рыб|риб|минта|хек|кревет|кальмар|форел|скумбр|сьомг|семг|тилап|дорад|сибас/i],
-  ['meat',   "М'ясо з крупою", 'Мясо с крупой',   /круп.*м[яʼ']?[ая]с|мясо|м'ясо|курк|куриц|куряч|индейк|індич|тефтел|котлет|говяд|ялович|свин|печін|печень|стегн|бедр|фарш|шаурм|плов|тако/i],
+  ['fish',   'Риба',           'Рыба',            /тун|треск|тріск|лосос|рыб|риб|минта|хек|кревет|кальмар|форел|скумбр|сьомг|семг|тилап|дорад|сибас|мідії|мидии|сардин/i],
+  ['meat',   "М'ясо з крупою", 'Мясо с крупой',   /круп.*м[яʼ']?[ая]с|мясо|м'ясо|курк|куриц|куряч|индейк|індич|тефтел|котлет|говяд|ялович|свин|печін|печень|стегн|бедр|фарш|шаурм|плов|тако|телятин|бефстроган|фрикадел|чилі кон|чили кон/i],
   ['dairy',  'Сир і коктейлі', 'Творог и коктейли', /творог|творож|кисломол|коктейл|cocktail|йогурт|^сир |сирн/i],
   ['toast',  'Тости',          'Тосты',           /тост|сэндвич|сендвіч|пита|піта|хліб|хлеб/i],
   ['soup',   'Супи',           'Супы',            /суп/i],
@@ -1247,12 +1247,70 @@ function today() {
   const d = TRACK.days[localDay()] || { picks: {}, done: [] };
   return { picks: { ...(d.picks || {}) }, done: [...(d.done || [])] };
 }
-let _dayTimer = null;
+// Відмітки дня: одразу в телефон (з позначкою «ще не на сервері»), за пів секунди — на сервер.
+// Якщо застосунок закрили раніше або не було зв'язку — дошлемо при згортанні / наступному відкритті.
+let _dayTimer = null, _dayPending = null;
+const dayKey = day => 'sn-' + KVP + 'day-' + day;
 function saveDay(d) {
-  TRACK.days[localDay()] = { ...d, photos: (TRACK.days[localDay()] || {}).photos || {} };
-  try { localStorage.setItem('sn-' + KVP + 'day-' + localDay(), JSON.stringify(d)); } catch (e) {}
+  const day = localDay();
+  TRACK.days[day] = { ...d, photos: (TRACK.days[day] || {}).photos || {} };
+  try { localStorage.setItem(dayKey(day), JSON.stringify({ picks: d.picks, done: d.done, _dirty: Date.now() })); } catch (e) {}
+  _dayPending = { op: 'day', day, picks: d.picks, done: d.done };
   clearTimeout(_dayTimer);
-  _dayTimer = setTimeout(() => post({ op: 'day', day: localDay(), picks: d.picks, done: d.done }), 500);
+  _dayTimer = setTimeout(flushDay, 400);
+}
+async function flushDay() {
+  clearTimeout(_dayTimer);
+  const op = _dayPending; if (!op) return;
+  _dayPending = null;
+  if (await post(op)) markDayClean(op);
+}
+function markDayClean(op) {
+  try {
+    const loc = JSON.parse(localStorage.getItem(dayKey(op.day)) || 'null');
+    if (loc && JSON.stringify(loc.picks) === JSON.stringify(op.picks) && JSON.stringify(loc.done) === JSON.stringify(op.done))
+      localStorage.setItem(dayKey(op.day), JSON.stringify({ picks: op.picks, done: op.done }));
+  } catch (e) {}
+}
+// Застосунок згортають/закривають — відправляємо незбережене одразу (keepalive доживе після закриття)
+function flushOnHide() {
+  const op = _dayPending; if (!op || DEMO || !API || TRACK.readonly) return;
+  _dayPending = null; clearTimeout(_dayTimer);
+  try {
+    fetch(API + '/api/track', { method: 'POST', keepalive: true, headers: { 'X-Telegram-Init-Data': INIT, 'Content-Type': 'application/json' }, body: JSON.stringify(op) })
+      .then(r => { if (r.ok) markDayClean(op); }).catch(() => {});
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushOnHide(); else resendDirtyDays(); });
+window.addEventListener('pagehide', flushOnHide);
+// Дні, які залишились тільки в телефоні (не дійшли до сервера), — беремо з телефона й досилаємо
+function adoptLocalDays() {
+  const out = [];
+  for (let k = 0; k <= 2; k++) {
+    const day = dayShift(localDay(), -k);
+    let loc = null; try { loc = JSON.parse(localStorage.getItem(dayKey(day)) || 'null'); } catch (e) {}
+    if (!loc) continue;
+    const srv = TRACK.days[day];
+    if (loc._dirty || !srv) {
+      TRACK.days[day] = { ...(srv || {}), picks: loc.picks || {}, done: loc.done || [], photos: (srv || {}).photos || {} };
+      if (loc._dirty) out.push({ op: 'day', day, picks: loc.picks || {}, done: loc.done || [] });
+    }
+  }
+  return out;
+}
+let _resending = false;
+async function resendDirtyDays() {
+  if (_resending || DEMO || !API || TRACK.readonly || _dayPending) return;
+  _resending = true;
+  try {
+    for (let k = 0; k <= 2; k++) {
+      const day = dayShift(localDay(), -k);
+      let loc = null; try { loc = JSON.parse(localStorage.getItem(dayKey(day)) || 'null'); } catch (e) {}
+      if (!loc || !loc._dirty) continue;
+      const op = { op: 'day', day, picks: loc.picks || {}, done: loc.done || [] };
+      if (await post(op, true)) markDayClean(op); else break;
+    }
+  } finally { _resending = false; }
 }
 function pickedVariant(i) {
   const k = today().picks[String(i)];
@@ -1623,11 +1681,20 @@ const canEdit = () => !TRACK.readonly || DEMO;
 // Сховище: телефон + хмара Telegram (щоб улюблене й меню тижня були на всіх пристроях)
 const KV = {
   get(k, d) { try { const v = localStorage.getItem('sn-' + KVP + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  // Кожен запис має час зміни: хмара перезаписує телефон, тільки якщо вона новіша
+  // (інакше незбережене в хмару — закрили застосунок одразу — відкочувалось до старого)
   set(k, v) {
-    const s = JSON.stringify(v);
-    try { localStorage.setItem('sn-' + KVP + k, s); } catch (e) {}
+    const s = JSON.stringify(v), t = String(Date.now());
+    try { localStorage.setItem('sn-' + KVP + k, s); localStorage.setItem('sn-' + KVP + k + '@t', t); } catch (e) {}
+    KV.push(k, s, t);
+  },
+  push(k, s, t) {
     const cs = window.Telegram?.WebApp?.CloudStorage;
-    if (cs && !DEMO && Telegram.WebApp.isVersionAtLeast?.('6.9') && s.length < 4000) { try { cs.setItem('sn_' + k, s); } catch (e) {} }
+    if (!cs || DEMO || !Telegram.WebApp.isVersionAtLeast?.('6.9')) return;
+    try {
+      if (s.length < 4000) { cs.setItem('sn_' + k, s); cs.setItem('sn_' + k + '_t', t); }
+      else { cs.removeItem('sn_' + k); cs.setItem('sn_' + k + '_t', t); }   // завелике для хмари — хай хмара не відкочує телефон
+    } catch (e) {}
   },
   sync(keys) {
     return new Promise(res => {
@@ -1635,8 +1702,15 @@ const KV = {
       if (!cs || DEMO || !Telegram.WebApp.isVersionAtLeast?.('6.9')) return res();
       const timer = setTimeout(res, 1200);
       try {
-        cs.getItems(keys.map(k => 'sn_' + k), (err, vals) => {
-          if (!err && vals) keys.forEach(k => { const v = vals['sn_' + k]; if (v) { try { localStorage.setItem('sn-' + k, v); } catch (e) {} } });
+        cs.getItems(keys.flatMap(k => ['sn_' + k, 'sn_' + k + '_t']), (err, vals) => {
+          if (!err && vals) keys.forEach(k => {
+            const v = vals['sn_' + k], ct = Number(vals['sn_' + k + '_t'] || 0);
+            let lv = null, lt = 0;
+            try { lv = localStorage.getItem('sn-' + k); lt = Number(localStorage.getItem('sn-' + k + '@t') || 0); } catch (e) {}
+            if (v && (!lt || ct > lt)) {
+              try { localStorage.setItem('sn-' + k, v); localStorage.setItem('sn-' + k + '@t', String(ct || Date.now())); } catch (e) {}
+            } else if (lv && lt && lt > ct) KV.push(k, lv, String(lt));   // у телефоні новіше — дошлемо в хмару
+          });
           clearTimeout(timer); res();
         });
       } catch (e) { clearTimeout(timer); res(); }
@@ -1792,6 +1866,7 @@ function pinBtnHTML(i, pick) {
 // План дня: що вже обрано → меню тижня → закріплене → як перший такий прийом → пропозиція
 function planDay(day) {
   const rec = TRACK.days[day] || { picks: {}, done: [] }, wk = weekPicks(day), used = new Set(), out = [];
+  const mem = day === localDay() ? suggMem(day) : null; let memDirty = false;
   MEALS.forEach((m, i) => {
     const ok = p => p != null && resolvePick(i, p);
     let pick = (rec.picks || {})[String(i)], state = 'picked';
@@ -1799,14 +1874,32 @@ function planDay(day) {
     if (!ok(pick)) { pick = pinnedPick(i); state = 'pin'; }
     if (!ok(pick)) { const j = leadOf(i); pick = j >= 0 && out[j].pick != null ? mapPick(j, out[j].pick, i) : null; state = 'same'; }
     if (!ok(pick)) {
-      const o = rankFor(i, day, used)[0];
-      if (!o) { out.push({ pick: null, v: null, state: 'none' }); return; }
-      pick = o.pick; state = 'sugg';
+      // Пропозиція на сьогодні не змінюється протягом дня (навіть якщо додали улюблене чи оновилась база)
+      const k = mem ? mem[String(i)] : null;
+      if (ok(k) && !used.has(pickKey(i, k))) { pick = k; state = 'sugg'; }
+      else {
+        const o = rankFor(i, day, used)[0];
+        if (!o) { out.push({ pick: null, v: null, state: 'none' }); return; }
+        pick = o.pick; state = 'sugg';
+        if (mem) { mem[String(i)] = pick; memDirty = true; }
+      }
     }
     if (state !== 'same') used.add(pickKey(i, pick));
     out.push({ pick, v: resolvePick(i, pick), state });
   });
+  if (memDirty) suggSave(day, mem);
   return out;
+}
+function suggMem(day) { try { return JSON.parse(localStorage.getItem('sn-' + KVP + 'sugg-' + day) || '{}') || {}; } catch (e) { return {}; } }
+function suggSave(day, m) { try { localStorage.setItem('sn-' + KVP + 'sugg-' + day, JSON.stringify(m)); } catch (e) {} }
+function cleanOldLocal() {   // старі копії днів і пропозицій у телефоні (старші за тиждень)
+  try {
+    const lim = dayShift(localDay(), -7), pre = ['sn-' + KVP + 'day-', 'sn-' + KVP + 'sugg-'];
+    for (let k = localStorage.length - 1; k >= 0; k--) {
+      const key = localStorage.key(k), p = pre.find(x => key && key.startsWith(x));
+      if (p && /^\d{4}-\d{2}-\d{2}$/.test(key.slice(p.length)) && key.slice(p.length) < lim) localStorage.removeItem(key);
+    }
+  } catch (e) {}
 }
 // Вібровідгук: sel — найлегший (перемикачі), light — звичайне натискання, medium/heavy — важливі дії,
 // success/warning/error — результат (закрив день, архів, помилка)
@@ -2539,9 +2632,10 @@ function render(plan) {
   const GOALS = { cut: ['Сушка · 3 прийоми', 'Сушка · 3 приёма'], mass: ['Набір · 4 прийоми', 'Набор · 4 приёма'], keep: ['Підтримка · 3 прийоми', 'Поддержка · 3 приёма'] };
   $('goalPill').classList.toggle('hidden', !GOALS[plan.goal]);
   if (GOALS[plan.goal]) $('goalPill').textContent = GOALS[plan.goal][LANG === 'ru' ? 1 : 0];
-  if (!TRACK.days[localDay()]) {   // запасна копія дня з телефона (якщо сервер був недоступний)
-    try { const loc = JSON.parse(localStorage.getItem('sn-' + KVP + 'day-' + localDay()) || 'null'); if (loc) TRACK.days[localDay()] = loc; } catch (e) {}
-  }
+  // Відмітки, які не встигли дійти до сервера (закрили застосунок, не було зв'язку), — з телефона, і досилаємо
+  adoptLocalDays();
+  setTimeout(resendDirtyDays, 800);
+  cleanOldLocal();
   renderWeight();
   renderRemRow();
   renderNote();
