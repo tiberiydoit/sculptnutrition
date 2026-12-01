@@ -2929,9 +2929,14 @@ class _Store:
     # Колонка weigh_at (час зважування) з'явилась пізніше: поки її немає в базі,
     # працюємо без неї (час — за замовчуванням).
     has_weigh_at: bool | None = None
+    _weigh_at_checked: float = 0.0
 
     def _rem_cols(self) -> str:
+        # якщо колонки не було — раз на 10 хв перевіряємо знову (тренер міг додати її в Supabase)
+        if self.has_weigh_at is False and _time.time() - self._weigh_at_checked > 600:
+            self.has_weigh_at = None
         if self.has_weigh_at is None:
+            self._weigh_at_checked = _time.time()
             if not self.remote:
                 self.has_weigh_at = True
             else:
