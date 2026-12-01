@@ -25,7 +25,7 @@ from telegram import (
 )
 from telegram.ext import (
     Application, CallbackQueryHandler, CommandHandler,
-    ContextTypes, MessageHandler, filters,
+    ChatMemberHandler, ContextTypes, MessageHandler, filters,
 )
 
 logging.basicConfig(
@@ -834,10 +834,15 @@ BTN_BASE    = "📚 Рецепти"
 ADMIN_BUTTONS = (BTN_CLIENTS, BTN_NEW, BTN_ATTN, BTN_BASE)
 
 FILTERS = {
-    "all":    "Усі",
+    "all":    "Активні",
     "noplan": "Без плану",
     "exp":    "Терміни",
+    "arch":   "🗄 Архів",
 }
+
+def _live() -> list[dict]:
+    """Клієнти без архівних — з ними тренер працює зараз."""
+    return [c for c in _all_clients() if not c.get("archived")]
 
 def _days_left(c: dict) -> int | None:
     exp = c.get("expires_at")
@@ -914,7 +919,9 @@ def _sort_key(c: dict):
     return _display(c).lstrip("@").casefold()
 
 def _filtered(flt: str) -> list[dict]:
-    cs = _all_clients()
+    if flt == "arch":
+        return sorted([c for c in _all_clients() if c.get("archived")], key=_sort_key)
+    cs = _live()
     if flt == "noplan":
         cs = [c for c in cs if not c.get("meals")]
     elif flt == "exp":
@@ -923,21 +930,22 @@ def _filtered(flt: str) -> list[dict]:
     return sorted(cs, key=_sort_key)
 
 def _btn_label(c: dict) -> str:
-    label = f"{_status_icon(c)} {_display(c)}"
+    label = f"{'🗄' if c.get('archived') else _status_icon(c)} {_display(c)}"
     dl = _days_left(c)
     if dl is not None and dl >= 0:
         label += f" · {dl} д."
     return label[:60]
 
 def _home_text() -> str:
-    cs = _all_clients()
+    cs = _live()
+    arch = len(_all_clients()) - len(cs)
     active = sum(1 for c in cs if _access_status(c)[0] and c.get("meals"))
     noplan = sum(1 for c in cs if not c.get("meals"))
     attn = sum(1 for c in cs if _needs_attention(c))
     return (
         "<b>Sculpt Nutrition — тренер</b>\n\n"
         f"Клієнтів: <b>{len(cs)}</b> · з планом: <b>{active}</b> · без плану: <b>{noplan}</b>\n"
-        f"Потребують уваги: <b>{attn}</b>\n\n"
+        f"Потребують уваги: <b>{attn}</b>" + (f" · в архіві: <b>{arch}</b>" if arch else "") + "\n\n"
         "<i>Щоб знайти клієнта — просто напиши його ім'я або @username.</i>\n"
         "<i>📚 Рецепти — спільна бібліотека: клієнти бачать її з грамами під свій прийом.</i>\n"
         "<i>Позначки: 🟢 все ок · ⚪ без плану · 🔗 не відкрив бота · 🟡 термін закінчується · ⛔ доступ закрито · ⚠️ помилка в плані</i>"
@@ -961,10 +969,12 @@ def _list_view(flt: str, page: int) -> tuple[str, InlineKeyboardMarkup]:
         InlineKeyboardButton(("• " if k == flt else "") + v, callback_data=f"cl:{k}:0")
         for k, v in FILTERS.items()
     ])
-    title = {"all": "Усі клієнти", "noplan": "Без плану", "exp": "Терміни доступу"}[flt]
+    title = {"all": "Активні клієнти", "noplan": "Без плану", "exp": "Терміни доступу", "arch": "🗄 Архів"}[flt]
     text = f"👥 <b>{title}</b> ({len(cs)})"
     if not cs:
         text += "\n\nТут поки нікого."
+    if flt == "arch":
+        text += "\n\n<i>Архівні клієнти не показуються в списках і не отримують нагадувань. Дані й план зберігаються.</i>"
     return text, InlineKeyboardMarkup(rows)
 
 def _card_text(c: dict) -> str:
@@ -972,6 +982,8 @@ def _card_text(c: dict) -> str:
     lines = [f"👤 <b>{html.escape(_display(c))}</b>"]
     if c.get("name") and c["name"] != _display(c):
         lines[0] += f"  <i>{html.escape(c['name'])}</i>"
+    if c.get("archived"):
+        lines.append("🗄 <b>В архіві</b> — не в списках, без нагадувань")
     lines.append("Telegram: " + ("✅ підключений" if c.get("telegram_id") else "❌ ще не відкрив бота"))
     lines.append(f"Доступ: {status}")
     if c.get("goal") in SYSTEMS:
@@ -1010,7 +1022,8 @@ def _card_kb(c: dict) -> InlineKeyboardMarkup:
             InlineKeyboardButton("👟 Кроки",  callback_data=f"c:steps:{s}"),
         ])
         if PUBLIC_URL:
-            rows.append([InlineKeyboardButton("👁 Як бачить клієнт", web_app=WebAppInfo(url=_preview_url(s)))])
+            rows.append([InlineKeyboardButton("👁 Як бачить клієнт", web_app=WebAppInfo(url=_preview_url(s))),
+                         InlineKeyboardButton("📈 Прогрес і фото", web_app=WebAppInfo(url=_preview_url(s) + "&open=progress"))])
         if c.get("telegram_id"):
             rows.append([InlineKeyboardButton("💬 Коментар", callback_data=f"nt:{s}"),
                          InlineKeyboardButton("🔔 План оновлено", callback_data=f"c:notify:{s}")])
@@ -1030,11 +1043,12 @@ def _card_kb(c: dict) -> InlineKeyboardMarkup:
         InlineKeyboardButton("🆔 Telegram ID", callback_data=f"c:setid:{s}"),
         InlineKeyboardButton("🗑",             callback_data=f"c:del:{s}"),
     ])
-    rows.append([InlineKeyboardButton("← До списку", callback_data="cl:all:0")])
+    rows.append([InlineKeyboardButton("↩️ Повернути з архіву" if c.get("archived") else "🗄 В архів", callback_data=f"c:arch:{s}")])
+    rows.append([InlineKeyboardButton("← До списку", callback_data="cl:arch:0" if c.get("archived") else "cl:all:0")])
     return InlineKeyboardMarkup(rows)
 
 def _attention_view() -> tuple[str, InlineKeyboardMarkup]:
-    cs = sorted(_all_clients(), key=_sort_key)
+    cs = sorted(_live(), key=_sort_key)
     groups = [
         ("⚪ Без плану",                 [c for c in cs if not c.get("meals")]),
         ("🔗 Не відкрили бота",          [c for c in cs if c.get("meals") and not c.get("telegram_id")]),
@@ -1057,7 +1071,7 @@ def _attention_view() -> tuple[str, InlineKeyboardMarkup]:
     return "\n".join(lines), InlineKeyboardMarkup(rows) if rows else None
 
 def _new_ration_view() -> tuple[str, InlineKeyboardMarkup]:
-    waiting = [c for c in sorted(_all_clients(), key=_sort_key) if not c.get("meals")]
+    waiting = [c for c in sorted(_live(), key=_sort_key) if not c.get("meals")]
     rows = [[InlineKeyboardButton(f"⚪ {_display(c)}", callback_data=f"c:ration:{c['slug']}")] for c in waiting[:30]]
     rows.append([InlineKeyboardButton("🆕 Клієнт ще не в боті", callback_data="new:name")])
     text = (
@@ -1592,6 +1606,10 @@ async def admin_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE, data: s
         sample = (date.today() + timedelta(days=60)).strftime("%d.%m.%Y")
         await _reply(update, f"📅 <b>{name}</b> — до якої дати відкрити доступ?\n\nНапиши дату, наприклад <code>{sample}</code>",
                      InlineKeyboardMarkup([[InlineKeyboardButton("← Назад", callback_data=f"c:card:{slug}")]]))
+    elif action == "arch":
+        client["archived"] = not client.get("archived")
+        _save_client(client)
+        await _show_card(update, client, "🗄 Перенесено в архів" if client["archived"] else "↩️ Повернуто до активних")
     elif action == "toggle":
         has_access, _ = _access_status(client)
         if has_access:
@@ -2452,7 +2470,45 @@ async def handle_document(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     aw["buf"] = (aw.get("buf", "") + "\n" + text).strip()
     await _save_ration(update, ctx)
 
-PHOTO_THANKS = {"uk": "📸 Фото отримав тренер ✅", "ru": "📸 Фото получил тренер ✅"}
+PHOTO_THANKS = {"uk": "📸 Збережено в щоденник: {meal} ✅\nТренер побачить його у твоєму календарі.",
+                "ru": "📸 Сохранено в дневник: {meal} ✅\nТренер увидит его в твоём календаре."}
+PHOTO_SAVED = {"uk": "📸 Збережено в щоденник", "ru": "📸 Сохранено в дневник"}
+
+def _chat_photo_slot(client: dict, photos: dict) -> tuple[str, str]:
+    """Фото з чату: до прийому, чий час уже настав (найпізніший без фото), інакше — додаткове."""
+    now = _now_local().strftime("%H:%M")
+    meals = client.get("meals") or []
+    cands = []
+    for i, m in enumerate(meals):
+        mt = re.match(r"(\d{1,2})[:.](\d{2})", str(m.get("time") or ""))
+        start = f"{int(mt.group(1)):02d}:{mt.group(2)}" if mt else "00:00"
+        if start <= now and str(i) not in photos:
+            cands.append(i)
+    if cands:
+        i = cands[-1]
+        return str(i), meals[i].get("name", "")
+    n = 1
+    while f"x{n}" in photos:
+        n += 1
+    return f"x{n}", ""
+
+async def handle_my_chat_member(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """Тренер додав бота адміністратором у свій канал → фото клієнтів зберігаються там."""
+    cm = update.my_chat_member
+    if not cm or cm.chat.type != "channel" or not cm.from_user or cm.from_user.id != OWNER_ID:
+        return
+    st = cm.new_chat_member.status
+    try:
+        if st == "administrator":
+            _set_setting("photo_chat", cm.chat.id)
+            await ctx.bot.send_message(OWNER_ID, f"✅ Канал «{html.escape(cm.chat.title or '')}» підключено.\n"
+                                       "Фото тарілок клієнтів тепер зберігатимуться там (без сповіщень), а ти бачиш їх у календарі кожного клієнта.",
+                                       parse_mode="HTML")
+        elif st in ("left", "kicked") and _settings().get("photo_chat") == cm.chat.id:
+            _set_setting("photo_chat", None)
+            await ctx.bot.send_message(OWNER_ID, "Канал для фото відключено — нові фото зберігатимуться в чаті клієнта з ботом.")
+    except Exception as e:
+        logger.warning("photo channel setup: %s", e)
 
 async def handle_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not _is_owner(update):
@@ -2463,15 +2519,20 @@ async def handle_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         if _PHOTO_COUNT.get(key, 0) >= PHOTO_DAILY_LIMIT:
             return
         _PHOTO_COUNT[key] = _PHOTO_COUNT.get(key, 0) + 1
-        cap = f"📸 <b>{html.escape(_display(client))}</b>"
-        if update.message.caption:
-            cap += "\n" + html.escape(update.message.caption[:300])
+        lang = "ru" if client.get("lang") == "ru" else "uk"
         try:
-            await ctx.bot.send_photo(OWNER_ID, update.message.photo[-1].file_id, caption=cap, parse_mode="HTML",
-                reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("💬 Відповісти", callback_data=f"nt:{client['slug']}"),
-                                                    InlineKeyboardButton("👍", callback_data=f"ntq:0:{client['slug']}"),
-                                                    InlineKeyboardButton("🔥", callback_data=f"ntq:1:{client['slug']}")]]))
-            await update.message.reply_text(PHOTO_THANKS["ru" if client.get("lang") == "ru" else "uk"])
+            day = _today_local().isoformat()
+            k, meal = _chat_photo_slot(client, STORE.day_log(client["slug"], day).get("photos") or {})
+            fid = update.message.photo[-1].file_id
+            if _settings().get("photo_chat"):   # копія в архівний канал тренера — щоб фото не загубилось, якщо клієнт почистить чат
+                try:
+                    m = await ctx.bot.send_photo(_settings()["photo_chat"], fid, caption=_photo_caption(client, day, meal, update.message.caption or ""),
+                                                 parse_mode="HTML", disable_notification=True)
+                    fid = m.photo[-1].file_id
+                except Exception as e:
+                    logger.warning("photo channel: %s", e)
+            STORE.set_photo(client["slug"], day, k, fid)
+            await update.message.reply_text(PHOTO_THANKS[lang].format(meal=meal or "📸"))
         except Exception as e:
             logger.warning("client photo %s: %s", client["slug"], e)
         return
@@ -2920,10 +2981,30 @@ class _Store:
     # ── «мій день» ──────────────────────────────────────────────────────────
     def day_logs(self, slug: str, since: date) -> dict:
         rows = self._select("day_log", {"client_slug": f"eq.{slug}", "day": f"gte.{since.isoformat()}"}, "day,picks,done", "day.asc")
-        return {str(r["day"]): {"picks": r.get("picks") or {}, "done": r.get("done") or []} for r in rows}
+        out = {}
+        for r in rows:
+            picks = dict(r.get("picks") or {})
+            ph = picks.pop("ph", None)
+            out[str(r["day"])] = {"picks": picks, "done": r.get("done") or [], "photos": ph if isinstance(ph, dict) else {}}
+        return out
 
-    def set_day(self, slug: str, day: str, picks: dict, done: list):
+    def day_log(self, slug: str, day: str) -> dict:
+        return self.day_logs(slug, date.fromisoformat(day)).get(day) or {"picks": {}, "done": [], "photos": {}}
+
+    def set_day(self, slug: str, day: str, picks: dict, done: list, photos: dict | None = None):
+        picks = {k: v for k, v in picks.items() if k != "ph"}
+        if photos:
+            picks["ph"] = photos          # фото прийомів: {"0": file_id, ...} — окремої таблиці не треба
         self._upsert("day_log", {"client_slug": slug, "day": day, "picks": picks, "done": done}, ("client_slug", "day"))
+
+    def set_photo(self, slug: str, day: str, key: str, file_id: str | None):
+        cur = self.day_log(slug, day)
+        ph = dict(cur.get("photos") or {})
+        if file_id:
+            ph[key] = file_id
+        else:
+            ph.pop(key, None)
+        self.set_day(slug, day, cur.get("picks") or {}, cur.get("done") or [], ph)
 
     # ── нагадування ─────────────────────────────────────────────────────────
     # Колонка weigh_at (час зважування) з'явилась пізніше: поки її немає в базі,
@@ -2993,8 +3074,8 @@ def _track_for(client: dict, readonly: bool = False) -> dict:
     slug = client["slug"]
     try:
         return {
-            "weights": STORE.weights(slug, today - timedelta(days=180)),
-            "days": STORE.day_logs(slug, today - timedelta(days=60)),
+            "weights": STORE.weights(slug, today - timedelta(days=400)),
+            "days": STORE.day_logs(slug, today - timedelta(days=120)),
             "reminders": STORE.reminders(slug),
             "today": today.isoformat(),
             "readonly": readonly,
@@ -3039,7 +3120,13 @@ def _track_write(init_data: str, body: dict) -> tuple[int, dict]:
             done = sorted({int(x) for x in (body.get("done") or []) if 0 <= int(x) < 10})
             if not day:
                 return 400, {"error": "bad_day"}
-            STORE.set_day(slug, day, picks, done)
+            STORE.set_day(slug, day, picks, done, STORE.day_log(slug, day).get("photos"))
+        elif op == "unphoto":
+            day = _valid_day(body.get("day"))
+            key = str(body.get("k") or "")
+            if not day or not re.fullmatch(r"x?\d{1,2}", key):
+                return 400, {"error": "bad_value"}
+            STORE.set_photo(slug, day, key, None)
         elif op == "reminders":
             STORE.set_reminders(slug, body.get("reminders") or {})
         else:
@@ -3095,6 +3182,8 @@ def _progress_lines(client: dict) -> str:
             line += " · ⚠️ стоїть 2 тижні"
         out.append(line)
     out.append(f"✅ План виконано: {st['full_days']} з 7 днів · відмічався {st['logged_days']} дн.")
+    nph = sum(len(v.get("photos") or {}) for v in STORE.day_logs(client["slug"], today - timedelta(days=6)).values())
+    out.append(f"📸 Фото тарілок за 7 днів: {nph}" + (" — дивись «📈 Прогрес і фото»" if nph else ""))
     return "\n" + "\n".join(out)
 
 async def _weekly_summary(ctx: ContextTypes.DEFAULT_TYPE):
@@ -3107,7 +3196,7 @@ async def _weekly_summary(ctx: ContextTypes.DEFAULT_TYPE):
         logger.error("weekly summary: %s", e)
         return
     down, up, stall, quiet, react = [], [], [], [], []
-    for c in sorted(_all_clients(), key=_sort_key):
+    for c in sorted(_live(), key=_sort_key):
         if not c.get("telegram_id") or not c.get("meals") or not _access_status(c)[0]:
             continue
         ws = [w for w in ws_all if w["client_slug"] == c["slug"]]
@@ -3166,7 +3255,7 @@ async def _send_reminders(ctx: ContextTypes.DEFAULT_TYPE):
     rem_all = _REMIND_CACHE["rem"]
     if not _REMIND_CACHE["at"]:
         return   # базу ще не прочитали — не шлемо «за замовчуванням» наосліп
-    for c in _all_clients():
+    for c in _live():
         rem = STORE._rem_norm(rem_all.get(c["slug"]))
         if not c.get("telegram_id") or not c.get("meals") or not _access_status(c)[0]:
             continue
@@ -3268,6 +3357,30 @@ def _note_kb(slug: str) -> dict:
                                  {"text": "👍", "callback_data": f"ntq:0:{slug}"},
                                  {"text": "🔥", "callback_data": f"ntq:1:{slug}"}]]}
 
+def _settings() -> dict:
+    return _load_db().get("settings") or {}
+
+def _set_setting(key: str, value):
+    db = _load_db()
+    st = db.setdefault("settings", {})
+    if value is None:
+        st.pop(key, None)
+    else:
+        st[key] = value
+    _save_db(db)
+
+def _photo_home(client: dict) -> int:
+    """Куди кладемо фото: приватний канал тренера (якщо підключено), інакше — чат клієнта з ботом."""
+    return _settings().get("photo_chat") or client["telegram_id"]
+
+def _photo_caption(client: dict, day: str, meal: str, dish: str) -> str:
+    cap = f"📸 <b>{html.escape(_display(client))}</b> · {date.fromisoformat(day).strftime('%d.%m')}"
+    if meal:
+        cap += f" · {html.escape(meal)}"
+    if dish:
+        cap += f"\n🍽 {html.escape(dish)}"
+    return cap
+
 def _photo_write(init_data: str, body: dict) -> tuple[int, dict]:
     tg_id = _verify_init_data(init_data)
     if tg_id is None:
@@ -3275,6 +3388,13 @@ def _photo_write(init_data: str, body: dict) -> tuple[int, dict]:
     client = _get_client_by_tg_id(tg_id)
     if not client or not _access_status(client)[0]:
         return 403, {"error": "forbidden"}
+    day = _valid_day(body.get("day") or _today_local().isoformat())
+    try:
+        i = int(body.get("i"))
+    except (TypeError, ValueError):
+        i = -1
+    if not day or not (0 <= i < len(client.get("meals") or [])):
+        return 400, {"error": "bad_value"}
     key = (client["slug"], _today_local().isoformat())
     if _PHOTO_COUNT.get(key, 0) >= PHOTO_DAILY_LIMIT:
         return 429, {"error": "limit"}
@@ -3286,22 +3406,66 @@ def _photo_write(init_data: str, body: dict) -> tuple[int, dict]:
         return 400, {"error": "bad_image"}
     meal = str(body.get("meal") or "")[:40]
     dish = str(body.get("dish") or "")[:120]
-    caption = f"📸 <b>{html.escape(_display(client))}</b>"
-    if meal:
-        caption += f" · {html.escape(meal)}"
-    if dish:
-        caption += f"\n🍽 {html.escape(dish)}"
-    r = _requests.post(f"https://api.telegram.org/bot{BOT_TOKEN}/sendPhoto",
-                       data={"chat_id": OWNER_ID, "caption": caption, "parse_mode": "HTML",
-                             "reply_markup": json.dumps(_note_kb(client["slug"]))},
+    home = _photo_home(client)
+    data = {"chat_id": home, "caption": _photo_caption(client, day, meal, dish), "parse_mode": "HTML", "disable_notification": "true"}
+    if home == client["telegram_id"]:
+        lang = "ru" if client.get("lang") == "ru" else "uk"
+        data["caption"] = PHOTO_SAVED[lang] + (f" · {html.escape(meal)}" if meal else "")
+    r = _requests.post(f"https://api.telegram.org/bot{BOT_TOKEN}/sendPhoto", data=data,
                        files={"photo": ("plate.jpg", raw, "image/jpeg")}, timeout=30)
     if r.status_code != 200:
-        logger.warning("photo to coach: %s %s", r.status_code, r.text[:200])
+        logger.warning("photo store: %s %s", r.status_code, r.text[:200])
         return 502, {"error": "telegram"}
+    try:
+        file_id = r.json()["result"]["photo"][-1]["file_id"]
+        STORE.set_photo(client["slug"], day, str(i), file_id)
+    except Exception as e:
+        logger.error("photo save %s: %s", client["slug"], e)
+        return 500, {"error": "server"}
     _PHOTO_COUNT[key] = _PHOTO_COUNT.get(key, 0) + 1
     if len(_PHOTO_COUNT) > 5000:
         _PHOTO_COUNT.clear()
-    return 200, {"ok": True}
+    return 200, {"ok": True, "track": _track_for(client)}
+
+# Показ фото: застосунок просить фото свого дня (або тренер — у режимі перегляду клієнта)
+_TG_PATHS: dict = {}
+_PHOTO_BYTES: dict = {}
+
+def _photo_read(init_data: str, preview: str, day: str, key: str) -> tuple[int, bytes | dict]:
+    tg_id = _verify_init_data(init_data)
+    if tg_id is None:
+        return 401, {"error": "unauthorized"}
+    if preview and tg_id == OWNER_ID:
+        client = _get_client_by_slug(preview)
+    else:
+        client = _get_client_by_tg_id(tg_id)
+    if not client:
+        return 404, {"error": "no_client"}
+    try:
+        date.fromisoformat(day)
+    except ValueError:
+        return 400, {"error": "bad_day"}
+    if not re.fullmatch(r"x?\d{1,2}", key or ""):
+        return 400, {"error": "bad_key"}
+    fid = (STORE.day_log(client["slug"], day).get("photos") or {}).get(key)
+    if not fid:
+        return 404, {"error": "no_photo"}
+    if fid in _PHOTO_BYTES:
+        return 200, _PHOTO_BYTES[fid]
+    path = _TG_PATHS.get(fid)
+    if not path or path[1] < _time.time():
+        r = _requests.get(f"https://api.telegram.org/bot{BOT_TOKEN}/getFile", params={"file_id": fid}, timeout=20)
+        if r.status_code != 200:
+            return 404, {"error": "gone"}
+        path = (r.json()["result"]["file_path"], _time.time() + 3000)
+        _TG_PATHS[fid] = path
+    f = _requests.get(f"https://api.telegram.org/file/bot{BOT_TOKEN}/{path[0]}", timeout=30)
+    if f.status_code != 200:
+        return 404, {"error": "gone"}
+    if len(_PHOTO_BYTES) > 60:
+        _PHOTO_BYTES.pop(next(iter(_PHOTO_BYTES)))
+    _PHOTO_BYTES[fid] = f.content
+    return 200, f.content
 
 def _start_dummy_server():
     import threading
@@ -3317,7 +3481,26 @@ def _start_dummy_server():
             self._cors()
             self.end_headers()
         def do_GET(self):
-            if urlparse(self.path).path == "/api/plan":
+            u = urlparse(self.path)
+            if u.path == "/api/photo":
+                from urllib.parse import parse_qs
+                q = parse_qs(u.query)
+                try:
+                    status, payload = _photo_read(self.headers.get("X-Telegram-Init-Data", ""), self.headers.get("X-Preview-Client", ""),
+                                                  (q.get("day") or [""])[0], (q.get("k") or [""])[0])
+                except Exception as e:
+                    logger.error("api/photo get: %s", e)
+                    status, payload = 500, {"error": "server"}
+                if isinstance(payload, dict):
+                    return self._json(status, payload)
+                self.send_response(200)
+                self._cors()
+                self.send_header("Content-Type", "image/jpeg")
+                self.send_header("Cache-Control", "private, max-age=86400")
+                self.end_headers()
+                self.wfile.write(payload)
+                return
+            if u.path == "/api/plan":
                 try:
                     status, payload = _plan_response(self.headers.get("X-Telegram-Init-Data", ""),
                                                      self.headers.get("X-Preview-Client", ""))
@@ -3411,6 +3594,7 @@ def main():
         admin_menu_button,
     ))
     app.add_handler(MessageHandler(filters.PHOTO, handle_photo))
+    app.add_handler(ChatMemberHandler(handle_my_chat_member, ChatMemberHandler.MY_CHAT_MEMBER))
     app.add_handler(MessageHandler(filters.Document.ALL & filters.User(OWNER_ID), handle_document))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND & filters.User(OWNER_ID), handle_text))
     app.add_handler(MessageHandler(~filters.COMMAND & ~filters.User(OWNER_ID), client_text))
@@ -3431,7 +3615,7 @@ def main():
     app.job_queue.run_daily(_backup_tracking, time=_dtime(3, 0, tzinfo=TZ), days=(0,), name="tracking_backup")
 
     logger.info("Бот запущено. Owner ID: %s", OWNER_ID)
-    app.run_polling(drop_pending_updates=True)
+    app.run_polling(drop_pending_updates=True, allowed_updates=Update.ALL_TYPES)
 
 
 if __name__ == "__main__":
