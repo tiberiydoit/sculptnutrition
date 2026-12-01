@@ -3477,6 +3477,17 @@ def _coach_api(init_data: str, body: dict | None) -> tuple[int, dict]:
     if body is None:
         return 200, _coach_data()
     op, slug = body.get("op"), str(body.get("slug") or "")
+    if op == "archive_many":            # кілька клієнтів за раз — один запис у базу
+        slugs = {str(x) for x in (body.get("slugs") or [])}
+        if not slugs or len(slugs) > 200:
+            return 400, {"error": "bad_value"}
+        db = _load_db()
+        n = 0
+        for c in db["clients"]:
+            if c["slug"] in slugs:
+                c["archived"] = bool(body.get("on")); n += 1
+        _save_db(db)
+        return 200, {"ok": True, "n": n}
     client = _get_client_by_slug(slug)
     if not client:
         return 404, {"error": "no_client"}
