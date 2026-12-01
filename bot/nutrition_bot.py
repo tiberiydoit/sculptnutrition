@@ -3466,6 +3466,8 @@ def _coach_data() -> dict:
             "w_last": st["last"], "w_avg": st["avg"], "w_delta": st["delta"], "stall": st["stall"],
             "last": last, "today_done": len((today_log or {}).get("done") or []),
             "issues": _plan_issues(c)[:3],
+            "days": {str(l["day"])[:10]: len(l.get("done") or []) for l in logs if l.get("done")},
+            "ph_days": {str(l["day"])[:10]: len(((l.get("picks") or {}).get("ph")) or {}) for l in logs if ((l.get("picks") or {}).get("ph"))},
         })
     return {"clients": out, "today": today.isoformat(), "photo_channel": bool(_settings().get("photo_chat")), "quick": [q[0] for q in QUICK_NOTES]}
 
