@@ -306,6 +306,78 @@
   .splash p { color: var(--muted); font-size: 14px; max-width: 320px; }
   .spinner { width: 32px; height: 32px; border-radius: 50%; border: 3px solid var(--card2); border-top-color: var(--accent); animation: spin .8s linear infinite; margin-bottom: 18px; }
   @keyframes spin { to { transform: rotate(360deg); } }
+  /* ── Твій день ── */
+  .thumb { flex: none; width: 54px; height: 54px; border-radius: 14px; overflow: hidden; background: var(--card2); display: grid; place-items: center; color: var(--text); font-size: 22px; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb svg { width: 22px; height: 22px; }
+  .meal .meal-name { font-size: 12px; font-weight: 500; color: var(--muted); }
+  .meal-dish { font-size: 15px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .meal.done .meal-dish { color: var(--muted); }
+  .meal-sub .sugg { color: var(--accent); }
+  .meal-swap { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--card2); color: var(--text2); display: grid; place-items: center; cursor: pointer; }
+  .meal-swap svg { width: 16px; height: 16px; }
+  .main-btn.take { margin-top: 10px; }
+  .main-btn:disabled { opacity: .55; }
+  .take-hint { font-size: 12px; text-align: center; margin-top: 6px; }
+  .rh-top { font-size: 15px; }
+  .wdots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 12px; }
+  .wdot { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+  .wdot i { width: 28px; height: 28px; border-radius: 50%; background: var(--card2); display: grid; place-items: center; color: #fff; }
+  .wdot i svg { width: 13px; height: 13px; }
+  .wdot.part i { background: var(--accent-dim); }
+  .wdot.full i { background: var(--accent); }
+  .wdot.future i { background: none; border: 1.5px dashed var(--card2); }
+  .wdot.today span { color: var(--text); font-weight: 600; }
+  .rh-last { font-size: 13px; margin-top: 10px; }
+  .note { background: var(--accent-dim); margin-top: 16px; }
+  .note-h { color: var(--accent); font-weight: 600; font-size: 13px; }
+  .note-t { font-size: 15px; margin: 6px 0 12px; white-space: pre-wrap; }
+  .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+  .acts:empty { display: none; }
+  .act { background: var(--card); border: 0; color: var(--text); border-radius: 14px; font: inherit; font-size: 14px; font-weight: 600; padding: 11px 8px; cursor: pointer; }
+  .today-dish { display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; }
+  .text-btn svg { width: 14px; height: 14px; vertical-align: -2px; }
+  .out-goal { font-size: 14px; color: var(--text2); }
+  .out-goal b { color: var(--text); }
+  .out-row { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--text2); }
+  .out-row:last-child { border-bottom: 0; }
+  .out-row > span { flex: none; font-size: 18px; width: 24px; text-align: center; }
+  .out-row b { color: var(--text); font-weight: 600; }
+  .out-row .muted { font-size: 13px; margin-top: 2px; }
+  .variant { position: relative; }
+  .fav-btn { position: absolute; top: 10px; right: 10px; z-index: 2; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(23,23,25,.55);
+             backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: rgba(255,255,255,.85); font-size: 19px; line-height: 1; display: grid; place-items: center; cursor: pointer; }
+  .fav-btn.on { color: #ff5a6e; }
+  .ing-r { display: flex; align-items: center; gap: 8px; flex: none; }
+  .swap-btn { border: 0; background: var(--card2); color: var(--accent); border-radius: 8px; font: inherit; font-size: 13px; font-weight: 700; padding: 3px 9px; cursor: pointer; }
+  .swapped { color: var(--accent); font-size: 11px; }
+  .swap-row { width: 100%; display: flex; justify-content: space-between; align-items: center; background: none; border: 0; border-bottom: 1px solid var(--line);
+              color: var(--text); font: inherit; font-size: 15px; padding: 13px 0; cursor: pointer; text-align: left; }
+  .swap-row:last-child { border-bottom: 0; }
+  .swap-row .tick { color: var(--accent); } .swap-row .tick svg { width: 16px; height: 16px; display: block; }
+  .cook-btn { margin-top: 12px; }
+  .cook { position: fixed; inset: 0; z-index: 90; background: var(--bg); display: flex; flex-direction: column;
+          padding: calc(12px + var(--top-inset)) 18px calc(16px + var(--bottom-inset)); }
+  .cook-top { display: flex; align-items: center; gap: 12px; }
+  .cook-name { flex: 1; font-weight: 600; font-size: 15px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cook-prog { display: flex; gap: 4px; margin-top: 12px; }
+  .cook-prog i { flex: 1; height: 4px; border-radius: 4px; background: var(--card2); }
+  .cook-prog i.on { background: var(--accent); }
+  .cook-body { flex: 1; overflow-y: auto; padding: 26px 2px 10px; }
+  .cook-lbl { color: var(--accent); font-weight: 600; font-size: 14px; margin-bottom: 12px; }
+  .cook-text { font-size: 23px; line-height: 1.4; font-weight: 500; }
+  .cook-timer { margin-top: 22px; background: var(--accent-dim); color: var(--accent); border: 0; border-radius: 16px; font: inherit; font-size: 18px; font-weight: 700; padding: 14px 18px; cursor: pointer; }
+  .cook-nav { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+  .cook-nav .ghost { background: var(--card); color: var(--text); border: 0; border-radius: 14px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+  .week-how { margin-top: 12px; padding: 10px 14px; }
+  .week-run { padding: 4px 14px; }
+  .wk-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .wk-row:last-child { border-bottom: 0; }
+  .wk-row .thumb { width: 46px; height: 46px; border-radius: 12px; font-size: 18px; }
+  .wk-row .meal-name { font-size: 12px; color: var(--muted); }
+  .badge { background: var(--accent-dim); color: var(--accent); font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 100px; }
+  .time-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .time-row select { background: var(--card2); color: var(--text); border: 0; border-radius: 10px; font: inherit; font-size: 15px; padding: 6px 10px; }
 </style>
 </head>
 <body>
@@ -327,6 +399,7 @@
       <div class="date" id="todayDate"></div>
       <h1 class="hello"><span id="tHello"></span> <span class="name" id="clientName"></span></h1>
       <span class="goal-pill hidden" id="goalPill"></span>
+      <div id="coachNote"></div>
 
       <div class="section">
         <div class="section-title"><span id="tNorm"></span></div>
@@ -341,10 +414,6 @@
         </div>
       </div>
 
-      <div class="section" id="weightSection">
-        <div class="section-title"><span id="tWeight"></span></div>
-        <div class="card" id="weightCard"></div>
-      </div>
 
       <div class="section">
         <div class="section-title"><span id="tMeals"></span></div>
@@ -353,6 +422,17 @@
           <div class="segments" id="segments"></div>
         </div>
         <div id="meals" style="margin-top:10px"></div>
+        <div id="takeDay"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title"><span id="tRhythm"></span></div>
+        <div class="card" id="rhythm"></div>
+      </div>
+
+      <div class="section" id="weightSection">
+        <div class="section-title"><span id="tWeight"></span></div>
+        <div class="card" id="weightCard"></div>
       </div>
 
       <div class="section">
@@ -398,16 +478,7 @@
     <section id="tab-shop" class="hidden">
       <h1 class="hello" id="tShop"></h1>
       <p class="sub" id="tShopSub"></p>
-      <div class="section"><div class="segs" id="shopDays"></div></div>
-      <div class="section">
-        <div class="section-title" id="tShopWhat"></div>
-        <div id="shopSel"></div>
-      </div>
-      <div class="section">
-        <div class="section-title" id="tShopList"></div>
-        <div class="shop-how" id="shopHow"></div>
-        <div id="shopList"></div>
-      </div>
+      <div id="shopBody"></div>
     </section>
 
     <!-- ── Питання ── -->
@@ -436,6 +507,13 @@
   <div id="s2Body"></div>
 </div>
 <div class="toast" id="toast"></div>
+<input type="file" id="photoIn" accept="image/*" class="hidden" onchange="photoChosen(this)">
+<div class="cook hidden" id="cook">
+  <div class="cook-top"><div class="cook-name" id="cookName"></div><button class="sheet-close" onclick="closeCook()" id="cookClose"></button></div>
+  <div class="cook-prog" id="cookProg"></div>
+  <div class="cook-body" id="cookBody"></div>
+  <div class="cook-nav"><button class="ghost" id="cookPrev" onclick="cookStep(-1)"></button><button class="main-btn" id="cookNext" onclick="cookStep(1)"></button></div>
+</div>
 <div class="overlay" id="overlay" onclick="closeSheet()"></div>
 <div class="sheet" id="sheet">
   <div class="sheet-handle"></div>
@@ -446,6 +524,8 @@
   </div>
   <div class="sheet-macros" id="sChips"></div>
   <div class="tip hidden" id="sTip"></div>
+  <div class="acts" id="sActions"></div>
+  <div id="sToday"></div>
   <div class="pick-hint" id="sPick"></div>
   <div id="sVariants"></div>
   <div id="sLib"></div>
@@ -462,12 +542,12 @@ const T = {
     targetHint: 'Це твоя денна норма. Відхилення ±50–100 ккал — нормально.',
     howTitle: 'Як користуватися планом',
     how: [
-      'Нижче — твої прийоми їжі на день. Натисни на прийом, щоб побачити варіанти страв.',
-      'Для кожного прийому обери <strong>один варіант</strong> і готуй за грамовкою. Варіанти взаємозамінні — їх можна міняти щодня.',
-      'Поїв — постав ✓ на прийомі. Галочки скидаються кожен новий день.',
-      'Правила і відповіді на часті питання — у вкладках унизу.',
+      'Щодня тут уже <strong>зібраний твій день</strong> — страви під твою норму. Підходить — тисни «Беру цей день».',
+      'Не хочеш якусь страву — <strong>↻</strong> поруч замінить її іншою з такими ж калоріями. Натисни на прийом — там усі рецепти, «Поза домом» і фото тарілки для тренера.',
+      'Поїв — постав ✓. Закриті дні складаються в серію 🔥',
+      'Вкладка <strong>Тиждень</strong> — меню наперед, список покупок і план заготовок.',
     ],
-    meals: 'Прийоми їжі', todayDone: (d, n) => `Сьогодні: ${d} з ${n}`, eaten: 'з\'їв', mark: 'готово',
+    meals: 'Твій день', todayDone: (d, n) => `Сьогодні: ${d} з ${n}`, eaten: 'з\'їв', mark: 'готово',
     variants: n => `${n} ${plural(n, 'варіант', 'варіанти', 'варіантів')}`, open: 'відкрити',
     pick: 'Обери один варіант — усі вони приблизно однакові за калоріями.', noVariants: 'Варіанти ще не додані — напиши тренеру.',
     recipe: 'Як приготувати', kcal: 'ккал',
@@ -475,7 +555,7 @@ const T = {
     timing: 'Режим', principles: 'Мої принципи', ruleTitle: 'Правило 80 / 20',
     faqTitle: 'Часті питання', faqSub: 'Не знайшов відповіді — напиши тренеру.',
     nPlan: 'План', nRules: 'Правила', nFaq: 'Питання',
-    preview: '👁 Режим тренера: так цей план бачить клієнт',
+    preview: '👁 Режим тренера: так бачить клієнт. Можна все натискати — нічого не зберігається.',
     loading: ['Завантажуємо<br>твій план…', 'Кілька секунд.'],
     expired: ['Доступ до плану<br>завершився', 'Напиши тренеру, щоб продовжити.'],
     not_ready: ['План ще<br>готується', 'Як тільки тренер його завантажить — прийде повідомлення в боті.'],
@@ -521,12 +601,12 @@ const T = {
     targetHint: 'Это твоя дневная норма. Отклонение ±50–100 ккал — нормально.',
     howTitle: 'Как пользоваться планом',
     how: [
-      'Ниже — твои приёмы пищи на день. Нажми на приём, чтобы увидеть варианты блюд.',
-      'Для каждого приёма выбери <strong>один вариант</strong> и готовь по граммовке. Варианты взаимозаменяемы — их можно менять каждый день.',
-      'Поел — поставь ✓ на приёме. Галочки сбрасываются каждый новый день.',
-      'Правила и ответы на частые вопросы — во вкладках внизу.',
+      'Каждый день здесь уже <strong>собран твой день</strong> — блюда под твою норму. Подходит — жми «Беру этот день».',
+      'Не хочешь какое-то блюдо — <strong>↻</strong> рядом заменит его другим с такими же калориями. Нажми на приём — там все рецепты, «Вне дома» и фото тарелки для тренера.',
+      'Поел — поставь ✓. Закрытые дни складываются в серию 🔥',
+      'Вкладка <strong>Неделя</strong> — меню наперёд, список покупок и план заготовок.',
     ],
-    meals: 'Приёмы пищи', todayDone: (d, n) => `Сегодня: ${d} из ${n}`, eaten: 'съел', mark: 'готово',
+    meals: 'Твой день', todayDone: (d, n) => `Сегодня: ${d} из ${n}`, eaten: 'съел', mark: 'готово',
     variants: n => `${n} ${plural(n, 'вариант', 'варианта', 'вариантов')}`, open: 'открыть',
     pick: 'Выбери один вариант — все они примерно одинаковые по калориям.', noVariants: 'Варианты ещё не добавлены — напиши тренеру.',
     recipe: 'Как приготовить', kcal: 'ккал',
@@ -534,7 +614,7 @@ const T = {
     timing: 'Режим', principles: 'Мои принципы', ruleTitle: 'Правило 80 / 20',
     faqTitle: 'Частые вопросы', faqSub: 'Не нашёл ответа — напиши тренеру.',
     nPlan: 'План', nRules: 'Правила', nFaq: 'Вопросы',
-    preview: '👁 Режим тренера: так этот план видит клиент',
+    preview: '👁 Режим тренера: так видит клиент. Можно всё нажимать — ничего не сохраняется.',
     loading: ['Загружаем<br>твой план…', 'Несколько секунд.'],
     expired: ['Доступ к плану<br>закончился', 'Напиши тренеру, чтобы продлить.'],
     not_ready: ['План ещё<br>готовится', 'Как только тренер его загрузит — придёт сообщение в боте.'],
@@ -645,6 +725,8 @@ const ICON = {
   chev: SV('<path d="M9 6l6 6-6 6"/>', 2.2),
   check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2.6),
   close: SV('<path d="M6 6l12 12M18 6L6 18"/>', 2.2),
+  shuffle: SV('<path d="M20 11a8 8 0 0 0-14.9-3.9M4 4v4h4M4 13a8 8 0 0 0 14.9 3.9M20 20v-4h-4"/>', 2),
+  cal: SV('<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
 };
 const mealIcon = name => ICON[baseKey(name)] || ICON.meal;
 const X = {
@@ -673,6 +755,42 @@ const Y = {
     rem: 'Нагадування', remSub: 'Бот надсилатиме повідомлення в Telegram.', remMeals: 'Про прийоми їжі', remMealsSub: 'за часом у твоєму плані',
     remWeigh: 'Зважитися зранку', remWeighSub: 'щодня о 08:00, якщо ще не записав', remShop: 'Закупитися на тиждень', remShopSub: 'у неділю о 10:00',
     libTitle: 'Рецепти під твій прийом', recTitle: 'Рекомендації тренера', all: 'Усі', libHint: 'Грамовки вже підібрані під твій прийом.', libShow: n => `Показати ще рецепти (${n})`, libSearch: 'Пошук рецепта…', libNone: 'Нічого не знайшов', libLabel: 'Рецепт',
+    suggested: 'пропозиція', fromWeek: 'з меню тижня', another: 'Інша страва', takeDay: '✓ Беру цей день', dayTaken: 'Твій день зібрано 👌',
+    takeHint: 'Або заміни будь-яку страву кнопкою ↻', rhythm: 'Твій ритм', todayDish: 'Сьогодні', eatenTitle: 'З\'їдено',
+    streak: n => `🔥 ${n} ${plural(n, 'день', 'дні', 'днів')} поспіль за планом`, streak0: 'Закрий усі прийоми сьогодні — і почнеться серія 🔥',
+    lastWeek: n => `Минулого тижня: ${n} з 7 днів за планом`, dayClosed: n => `🔥 День закрито! Серія: ${n} ${plural(n, 'день', 'дні', 'днів')}`,
+    wd: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'],
+    coachNote: 'Від тренера', thanks: '👍 Дякую',
+    outBtn: 'Поза домом', photoBtn: 'Фото тарілки', outTitle: 'Їм поза домом', outName: 'Поза домом',
+    outIntro: 'Кафе, гості, доставка — це нормально. Збери тарілку за цією схемою — і прийом буде близький до плану.',
+    outProt: (g, h) => `<b>Білок: ~${g} г готового</b> м'яса, риби чи яєць — приблизно ${String(h).replace('.', ',')} ${h > 1 ? 'долоні' : 'долоня'} завтовшки з палець`,
+    outCarb: (g, f) => `<b>Гарнір: ~${g} г готового</b> — рис, гречка, картопля, паста (≈ ${String(f).replace('.', ',')} кулака)`,
+    outNoCarb: '<b>Без гарніру</b> — у цьому прийомі мінімум вуглеводів',
+    outVeg: '<b>Овочі — скільки хочеш</b>: салат, гриль, свіжі',
+    outFat: f => `<b>Жири: до ~${f} г</b> — соус і заправку проси окремо, 1 ст. л. олії ≈ 14 г`,
+    outTips: 'Обирай гриль, запечене, тушковане. Соус — окремо. Напої — без цукру. Не вийшло ідеально — нічого страшного: наступний прийом просто за планом.',
+    outMark: '✓ Поїв(ла) поза домом', outDone: 'Відмічено 👌',
+    photoSending: 'Надсилаю фото…', photoSent: 'Фото надіслано тренеру ✅', photoErr: 'Не вдалося надіслати фото', photoLimit: 'На сьогодні вже досить фото 🙂',
+    photoDemo: 'У режимі тренера фото не надсилається', favAdded: 'Додано в улюблені ❤️ — частіше пропонуватиму',
+    swapTitle: 'Замінити продукт', swapHint: 'Обери, чим замінити — грамовки всіх продуктів перерахуються під твій прийом.', swapOrig: 'як у рецепті',
+    swapped: 'замінено', swapDone: 'Готово — грамовки перераховано', swapCoach: 'Замінити продукт у страві',
+    swapFromCoach: 'Це та сама страва з бібліотеки — тут можна міняти продукти',
+    cook: '👨‍🍳 Готувати покроково', cookIng: 'Що знадобиться', cookStep: (k, n) => `Крок ${k} з ${n}`, next: 'Далі', back: 'Назад',
+    cookDone: 'Готово', cookMark: '✓ Готово — відмітити прийом', timer: m => `⏱ Таймер ${m} хв`, timeUp: '⏰ Час!',
+    week: 'Тиждень', weekSub: 'Меню на кілька днів наперед — з нього одразу список покупок і план заготовок.',
+    weekHow: 'На скільки днів плануємо?', weekBuild: 'Зібрати меню', weekRebuild: 'Скинути меню і зібрати нове',
+    weekReset: 'Скинути меню тижня і зібрати нове?',
+    weekSteps: ['Я зберу меню під твою норму: страви йдуть <strong>блоками по 2 дні</strong> — так готуєш один раз на два дні.',
+                'Не подобається страва — <strong>↻</strong> замінить її в цьому блоці.',
+                'Далі — готовий <strong>список покупок</strong> і <strong>план заготовок</strong>. А на головній щодня вже буде твій день.'],
+    weekBlocks: 'Кожен блок — однакове меню на 2 дні: готуєш один раз, їси два. ↻ — замінити страву.',
+    tabMenu: 'Меню', tabShop: 'Покупки', tabPrep: 'Заготовки', today: 'сьогодні',
+    shopFor: n => `Усе на ${n} ${plural(n, 'день', 'дні', 'днів')} за меню тижня. Крупи й макарони — у сухому вигляді.`,
+    catMeat: 'М\'ясо, риба, яйця', catDairy: 'Молочне', catGrain: 'Крупи, хліб, макарони', catFruit: 'Овочі та фрукти', catOther: 'Інше',
+    prepIntro: 'Готуй основу один раз на блок — далі тільки розігріти й зібрати тарілку. Вага — сирого / сухого продукту.',
+    prepWhen: (d, n) => `${d} — готуєш на ${n} ${plural(n, 'день', 'дні', 'днів')}`, prepNone: 'Тут нічого заздалегідь — страви швидкі, 5–10 хв.',
+    prepStore: '🧊 Готове зберігай у контейнерах у холодильнику до 3 днів. Овочі для салатів краще різати в день їжі.',
+    remWeighAt: tm => `щодня о ${tm}, якщо ще не записав`, remTime: 'Час нагадування',
     remOff: 'вимкнено', remOn: n => `увімкнено: ${n}`, saved: 'Збережено', offline: 'Немає зв\'язку — спробуй ще раз', nShop: 'Покупки',
   },
   ru: {
@@ -689,6 +807,42 @@ const Y = {
     rem: 'Напоминания', remSub: 'Бот будет присылать сообщения в Telegram.', remMeals: 'О приёмах пищи', remMealsSub: 'по времени в твоём плане',
     remWeigh: 'Взвеситься утром', remWeighSub: 'каждый день в 08:00, если ещё не записал', remShop: 'Закупиться на неделю', remShopSub: 'в воскресенье в 10:00',
     libTitle: 'Рецепты под твой приём', recTitle: 'Рекомендации тренера', all: 'Все', libHint: 'Граммовки уже подобраны под твой приём.', libShow: n => `Показать ещё рецепты (${n})`, libSearch: 'Поиск рецепта…', libNone: 'Ничего не нашёл', libLabel: 'Рецепт',
+    suggested: 'предложение', fromWeek: 'из меню недели', another: 'Другое блюдо', takeDay: '✓ Беру этот день', dayTaken: 'Твой день собран 👌',
+    takeHint: 'Или замени любое блюдо кнопкой ↻', rhythm: 'Твой ритм', todayDish: 'Сегодня', eatenTitle: 'Съедено',
+    streak: n => `🔥 ${n} ${plural(n, 'день', 'дня', 'дней')} подряд по плану`, streak0: 'Закрой все приёмы сегодня — и начнётся серия 🔥',
+    lastWeek: n => `На прошлой неделе: ${n} из 7 дней по плану`, dayClosed: n => `🔥 День закрыт! Серия: ${n} ${plural(n, 'день', 'дня', 'дней')}`,
+    wd: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+    coachNote: 'От тренера', thanks: '👍 Спасибо',
+    outBtn: 'Вне дома', photoBtn: 'Фото тарелки', outTitle: 'Ем вне дома', outName: 'Вне дома',
+    outIntro: 'Кафе, гости, доставка — это нормально. Собери тарелку по этой схеме — и приём будет близок к плану.',
+    outProt: (g, h) => `<b>Белок: ~${g} г готового</b> мяса, рыбы или яиц — примерно ${String(h).replace('.', ',')} ${h > 1 ? 'ладони' : 'ладонь'} толщиной в палец`,
+    outCarb: (g, f) => `<b>Гарнир: ~${g} г готового</b> — рис, гречка, картофель, паста (≈ ${String(f).replace('.', ',')} кулака)`,
+    outNoCarb: '<b>Без гарнира</b> — в этом приёме минимум углеводов',
+    outVeg: '<b>Овощи — сколько хочешь</b>: салат, гриль, свежие',
+    outFat: f => `<b>Жиры: до ~${f} г</b> — соус и заправку проси отдельно, 1 ст. л. масла ≈ 14 г`,
+    outTips: 'Выбирай гриль, запечённое, тушёное. Соус — отдельно. Напитки — без сахара. Не получилось идеально — ничего страшного: следующий приём просто по плану.',
+    outMark: '✓ Поел(а) вне дома', outDone: 'Отмечено 👌',
+    photoSending: 'Отправляю фото…', photoSent: 'Фото отправлено тренеру ✅', photoErr: 'Не удалось отправить фото', photoLimit: 'На сегодня уже достаточно фото 🙂',
+    photoDemo: 'В режиме тренера фото не отправляется', favAdded: 'Добавлено в избранное ❤️ — буду предлагать чаще',
+    swapTitle: 'Заменить продукт', swapHint: 'Выбери, чем заменить — граммовки всех продуктов пересчитаются под твой приём.', swapOrig: 'как в рецепте',
+    swapped: 'заменено', swapDone: 'Готово — граммовки пересчитаны', swapCoach: 'Заменить продукт в блюде',
+    swapFromCoach: 'Это то же блюдо из библиотеки — здесь можно менять продукты',
+    cook: '👨‍🍳 Готовить пошагово', cookIng: 'Что понадобится', cookStep: (k, n) => `Шаг ${k} из ${n}`, next: 'Дальше', back: 'Назад',
+    cookDone: 'Готово', cookMark: '✓ Готово — отметить приём', timer: m => `⏱ Таймер ${m} мин`, timeUp: '⏰ Время!',
+    week: 'Неделя', weekSub: 'Меню на несколько дней вперёд — из него сразу список покупок и план заготовок.',
+    weekHow: 'На сколько дней планируем?', weekBuild: 'Собрать меню', weekRebuild: 'Сбросить меню и собрать новое',
+    weekReset: 'Сбросить меню недели и собрать новое?',
+    weekSteps: ['Я соберу меню под твою норму: блюда идут <strong>блоками по 2 дня</strong> — так готовишь один раз на два дня.',
+                'Не нравится блюдо — <strong>↻</strong> заменит его в этом блоке.',
+                'Дальше — готовый <strong>список покупок</strong> и <strong>план заготовок</strong>. А на главной каждый день уже будет твой день.'],
+    weekBlocks: 'Каждый блок — одинаковое меню на 2 дня: готовишь один раз, ешь два. ↻ — заменить блюдо.',
+    tabMenu: 'Меню', tabShop: 'Покупки', tabPrep: 'Заготовки', today: 'сегодня',
+    shopFor: n => `Всё на ${n} ${plural(n, 'день', 'дня', 'дней')} по меню недели. Крупы и макароны — в сухом виде.`,
+    catMeat: 'Мясо, рыба, яйца', catDairy: 'Молочное', catGrain: 'Крупы, хлеб, макароны', catFruit: 'Овощи и фрукты', catOther: 'Другое',
+    prepIntro: 'Готовь основу один раз на блок — дальше только разогреть и собрать тарелку. Вес — сырого / сухого продукта.',
+    prepWhen: (d, n) => `${d} — готовишь на ${n} ${plural(n, 'день', 'дня', 'дней')}`, prepNone: 'Здесь ничего заранее — блюда быстрые, 5–10 мин.',
+    prepStore: '🧊 Готовое храни в контейнерах в холодильнике до 3 дней. Овощи для салатов лучше резать в день еды.',
+    remWeighAt: tm => `каждый день в ${tm}, если ещё не записал`, remTime: 'Время напоминания',
     remOff: 'выключены', remOn: n => `включено: ${n}`, saved: 'Сохранено', offline: 'Нет связи — попробуй ещё раз', nShop: 'Покупки',
   },
 };
@@ -703,6 +857,14 @@ function toast(msg) {
   clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 1800);
 }
 async function post(op) {
+  if (DEMO) {   // тренер дивиться план клієнта: усе працює, але нічого не зберігаємо
+    if (op.op === 'weight') {
+      TRACK.weights = TRACK.weights.filter(w => w.day !== op.day);
+      if (op.kg != null) TRACK.weights.push({ day: op.day, kg: op.kg });
+      TRACK.weights.sort((a, b) => (a.day < b.day ? -1 : 1));
+    }
+    return true;
+  }
   if (TRACK.readonly || !API) return false;
   try {
     const r = await fetch(API + '/api/track', { method: 'POST', headers: { 'X-Telegram-Init-Data': INIT, 'Content-Type': 'application/json' }, body: JSON.stringify(op) });
@@ -763,7 +925,7 @@ function fitRecipe(recipe, target, PRODUCTS) {
     if (pr.piece_g && it.pcs) { pcs = Math.max(1, Math.round(g / pr.piece_g)); g = pcs * pr.piece_g; }
     else if (pr.id === 'oil' || pr.id === 'butter') g = Math.max(1, Math.round(g));
     else g = Math.max(5, Math.round(g / 5) * 5);
-    return { n: it.n, g, pcs, p: it.p };
+    return { n: it.n, g, pcs, p: it.p, from: it._from };
   });
   const tot = { kcal: 0, p: 0, f: 0, c: 0 };
   items.forEach(it => {
@@ -778,30 +940,31 @@ function fitRecipe(recipe, target, PRODUCTS) {
 let LIB = { products: {}, recipes: [] };
 const _fitCache = {};
 function libFor(i) {
-  const m = MEALS[i], base = baseKey(m.name), own = new Set(variantsFor(i).map(v => v.name.trim().toLowerCase()));
-  const key = i + '|' + m.kcal + '|' + m.p + '|' + m.f + '|' + m.c;
+  const m = MEALS[i], base = baseKey(m.name), vs = variantsFor(i);
+  const own = new Set(vs.map(v => v.name.trim().toLowerCase())), ownR = new Set(vs.filter(v => v.rid).map(v => ALIAS[v.rid] || v.rid));
+  const key = i + '|' + m.kcal + '|' + m.p + '|' + m.f + '|' + m.c + '|' + SWV;
   if (_fitCache[key]) return _fitCache[key];
   const out = (LIB.recipes || [])
-    .filter(r => (!r.meals || !r.meals.length || r.meals.includes(base)) && !own.has(r.name.trim().toLowerCase()))
-    .map(r => ({ r, fit: fitRecipe(r, { kcal: m.kcal, p: m.p, f: m.f, c: m.c }, LIB.products) }))
+    .filter(r => (!r.meals || !r.meals.length || r.meals.includes(base)) && !own.has(r.name.trim().toLowerCase()) && !ownR.has(r.id))
+    .map(r => ({ r, fit: fitRecipe(applySwaps(r), { kcal: m.kcal, p: m.p, f: m.f, c: m.c }, LIB.products) }))
     .filter(o => o.fit.fit <= 0.15)
     .sort((a, b) => a.fit.fit - b.fit.fit);
   return (_fitCache[key] = out);
 }
 function libAsVariant(o) {
-  const lang = LANG === 'ru' ? 'ru' : 'uk';
+  const lang = LANG === 'ru' ? 'ru' : 'uk', P = LIB.products;
   return {
-    name: o.r.name, photo: o.r.photo, steps: o.r.steps, note: o.r.note,
+    name: rname(o.r), _rid: o.r.id, _items: o.fit.items, photo: o.r.photo, steps: rsteps(o.r), note: rnote(o.r),
     kcal: o.fit.macros.kcal, p: o.fit.macros.p, f: o.fit.macros.f, c: o.fit.macros.c,
-    ingredients: o.fit.items.map(it => it.g ? `${it.pcs ? it.pcs + ' шт' : it.g + ' г'} · ${it.n}` : it.n),
-    _shop: o.fit.items.map(it => it.g && LIB.products[it.p] ? { name: LIB.products[it.p][lang], qty: it.pcs || it.g, unit: it.pcs ? 'шт' : 'г' } : { name: it.n, qty: null, unit: '' }),
+    ingredients: o.fit.items.map(it => it.g ? `${it.pcs ? it.pcs + ' шт' : it.g + ' г'} · ${it.from && P[it.p] ? P[it.p][lang] : it.n}` : it.n),
   };
 }
 function libPick(i, pick) {
   if (typeof pick !== 'string' || !pick.startsWith('r:')) return null;
-  const o = libFor(i).find(o => o.r.id === pick.slice(2)) || (() => {
-    const r = (LIB.recipes || []).find(r => r.id === pick.slice(2)); const m = MEALS[i];
-    return r ? { r, fit: fitRecipe(r, { kcal: m.kcal, p: m.p, f: m.f, c: m.c }, LIB.products) } : null;
+  const id = ALIAS[pick.slice(2)] || pick.slice(2);
+  const o = libFor(i).find(o => o.r.id === id) || (() => {
+    const r = (LIB.recipes || []).find(r => r.id === id); const m = MEALS[i];
+    return r ? { r, fit: fitRecipe(applySwaps(r), { kcal: m.kcal, p: m.p, f: m.f, c: m.c }, LIB.products) } : null;
   })();
   return o ? libAsVariant(o) : null;
 }
@@ -813,7 +976,7 @@ const RCATS = [
   ['salad',  'Салати',         'Салаты',          /салат/i],
   ['fish',   'Риба',           'Рыба',            /тун|треск|тріск|лосос|рыб|риб|минта|хек/i],
   ['meat',   "М'ясо з крупою", 'Мясо с крупой',   /круп.*м[яʼ']?[ая]с|мясо|м'ясо|курк|куриц|куряч|индейк|індич|тефтел|котлет|говяд|ялович/i],
-  ['dairy',  'Сир і коктейлі', 'Творог и коктейли', /творог|творож|кисломол|коктейл|cocktail|йогурт/i],
+  ['dairy',  'Сир і коктейлі', 'Творог и коктейли', /творог|творож|кисломол|коктейл|cocktail|йогурт|^сир |сирн/i],
   ['toast',  'Тости',          'Тосты',           /тост|сэндвич|сендвіч|пита|піта|хліб|хлеб/i],
   ['soup',   'Супи',           'Супы',            /суп/i],
 ];
@@ -824,6 +987,7 @@ function photoFor(v) {
   const r = (LIB.recipes || []).find(r => r.photo && r.name.trim().toLowerCase() === n);
   return r ? r.photo : null;
 }
+const rnames = r => r.name + ' ' + (r.name_ru || '');
 function recipeCats(name) { return RCATS.filter(c => c[3].test(name)).map(c => c[0]); }
 let _libQuery = '', _libCat = 'all';
 function dishCard(v, i, pick, idx) {
@@ -832,7 +996,7 @@ function dishCard(v, i, pick, idx) {
   const pk = typeof pick === 'string' ? `'${pick}'` : pick;
   return `<div class="rcard ${on ? 'on' : ''}" onclick="openDish(${i}, ${pk})">
     <div class="rph">${ph ? `<img src="${esc(ph)}" alt="" loading="lazy" onerror="this.remove()">` : mealIcon(MEALS[i].name)}</div>
-    <div class="rb"><div class="rn">${esc(v.name)}</div><div class="rk">${v.kcal} ${t().kcal} · ${t().prot.charAt(0)}${v.p}</div></div>
+    <div class="rb"><div class="rn">${esc(vname(v))}</div><div class="rk">${v.kcal} ${t().kcal} · ${t().prot.charAt(0)}${v.p}</div></div>
     ${on ? `<span class="rtick">${ICON.check}</span>` : ''}</div>`;
 }
 function renderRecs(i) {
@@ -849,23 +1013,14 @@ function openDish(i, pick) {
   openSheet2(mealLabel(MEALS[i].name), `<div id="dishBody">${variantHTML(v, typeof pick === 'number' ? pick : 0, i, pick, label)}</div>`);
   window._dish = [i, pick];
 }
-function renderLibOld(i) {
-  const L = y(), all = libFor(i);
-  if (!all.length) return '';
-  const q = _libQuery.trim().toLowerCase();
-  const list = q ? all.filter(o => o.r.name.toLowerCase().includes(q)) : all;
-  let html = `<div class="lib-head"><b>${L.libTitle}</b><span class="muted">${all.length}</span></div><div class="lib-hint">${L.libHint}</div>`;
-  if (!_libOpen[i]) return html + `<button class="lib-more" onclick="_libOpen[${i}]=1; $('sLib').innerHTML=renderLib(${i})">${L.libShow(all.length)}</button>`;
-  html += `<input class="lib-search" placeholder="${L.libSearch}" value="${esc(_libQuery)}" oninput="_libQuery=this.value; const el=$('sLibList'); el.innerHTML=libListHTML(${i})">`;
-  return html + `<div id="sLibList">${libListHTML(i)}</div>`;
-}
 function renderLib(i) {
   const L = y(), all = libFor(i);
   if (!all.length) return '';
   const counts = {};
-  all.forEach(o => recipeCats(o.r.name).forEach(c => counts[c] = (counts[c] || 0) + 1));
-  const lang = LANG === 'ru' ? 2 : 1;
+  all.forEach(o => recipeCats(rnames(o.r)).forEach(c => counts[c] = (counts[c] || 0) + 1));
+  const lang = LANG === 'ru' ? 2 : 1, favs = KV.get('fav', []), nfav = all.filter(o => favs.includes('r:' + o.r.id)).length;
   const chips = [`<button class="fchip ${_libCat === 'all' ? 'on' : ''}" onclick="setLibCat(${i}, 'all')">${L.all}<small>${all.length}</small></button>`]
+    .concat(nfav ? [`<button class="fchip ${_libCat === 'fav' ? 'on' : ''}" onclick="setLibCat(${i}, 'fav')">❤️<small>${nfav}</small></button>`] : [])
     .concat(RCATS.filter(c => counts[c[0]]).map(c => `<button class="fchip ${_libCat === c[0] ? 'on' : ''}" onclick="setLibCat(${i}, '${c[0]}')">${c[lang]}<small>${counts[c[0]]}</small></button>`));
   return `<div class="rc-title"><b>${L.libTitle}</b><span>${all.length}</span></div><div class="lib-hint">${L.libHint}</div>
     <div class="chips-row">${chips.join('')}</div>
@@ -875,17 +1030,12 @@ function renderLib(i) {
 function setLibCat(i, c) { _libCat = c; $('sLib').innerHTML = renderLib(i); }
 function libListHTML(i) {
   const q = _libQuery.trim().toLowerCase(), L = y();
-  const list = libFor(i).filter(o => (!q || o.r.name.toLowerCase().includes(q)) && (_libCat === 'all' || recipeCats(o.r.name).includes(_libCat)));
+  const favs = KV.get('fav', []);
+  const list = libFor(i).filter(o => (!q || rnames(o.r).toLowerCase().includes(q))
+    && (_libCat === 'all' || (_libCat === 'fav' ? favs.includes('r:' + o.r.id) : recipeCats(rnames(o.r)).includes(_libCat))));
   if (!list.length) return `<div class="empty">${L.libNone}</div>`;
   return `<div class="rgrid">${list.map(o => dishCard(libAsVariant(o), i, 'r:' + o.r.id)).join('')}</div>`;
 }
-function libListHTMLOld(i) {
-  const q = _libQuery.trim().toLowerCase(), L = y();
-  const list = libFor(i).filter(o => !q || o.r.name.toLowerCase().includes(q));
-  if (!list.length) return `<div class="empty">${L.libNone}</div>`;
-  return list.map((o, k) => variantHTML(libAsVariant(o), k, i, 'r:' + o.r.id, L.libLabel)).join('');
-}
-
 // ── «Мій день» ────────────────────────────────────────────────────────────
 function today() {
   const d = TRACK.days[localDay()] || { picks: {}, done: [] };
@@ -894,7 +1044,7 @@ function today() {
 let _dayTimer = null;
 function saveDay(d) {
   TRACK.days[localDay()] = d;
-  try { localStorage.setItem('sn-day-' + localDay(), JSON.stringify(d)); } catch (e) {}
+  try { localStorage.setItem('sn-' + KVP + 'day-' + localDay(), JSON.stringify(d)); } catch (e) {}
   clearTimeout(_dayTimer);
   _dayTimer = setTimeout(() => post({ op: 'day', day: localDay(), picks: d.picks, done: d.done }), 500);
 }
@@ -905,23 +1055,28 @@ function pickedVariant(i) {
   return (k != null && vs[k]) ? vs[k] : null;
 }
 function toggleDone(i, ev) {
-  ev.stopPropagation();
-  if (TRACK.readonly) return;
+  ev && ev.stopPropagation();
+  if (!canEdit()) return;
   const d = today(), at = d.done.indexOf(i);
-  if (at >= 0) d.done.splice(at, 1); else d.done.push(i);
-  saveDay(d);
-  if (window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.impactOccurred?.('light');
+  if (at >= 0) d.done.splice(at, 1);
+  else {
+    d.done.push(i);
+    if (d.picks[String(i)] == null) { const p = planDay(localDay())[i]; if (p && p.pick != null) d.picks[String(i)] = p.pick; }
+  }
+  saveDay(d); haptic();
   renderMeals();
+  if (openIdx === i) refreshSheet(i);
+  if (at < 0) celebrateIfDone();
 }
 function pickVariant(i, k, ev) {
   ev.stopPropagation();
-  if (TRACK.readonly) return;
+  if (!canEdit()) return;
   const d = today();
   if (d.picks[String(i)] === k) delete d.picks[String(i)]; else d.picks[String(i)] = k;
   saveDay(d);
   if (window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.selectionChanged?.();
   renderMeals();
-  if (openIdx === i) { $('sVariants').innerHTML = renderRecs(i); const g = $('sLibList'); if (g) g.innerHTML = libListHTML(i); }
+  if (openIdx === i) refreshSheet(i);
   if (window._dish && window._dish[0] === i && $('sheet2').classList.contains('open')) {
     const [di, dp] = window._dish, v = typeof dp === 'string' ? libPick(di, dp) : variantsFor(di)[dp];
     if (v) $('dishBody').innerHTML = variantHTML(v, typeof dp === 'number' ? dp : 0, di, dp, typeof dp === 'string' ? y().libLabel : x().variant + ' ' + (dp + 1));
@@ -947,9 +1102,9 @@ function sparkline(points) {
 }
 function renderWeight() {
   const L = y(), ws = TRACK.weights || [];
-  $('weightSection').classList.toggle('hidden', !ws.length && TRACK.readonly);
+  $('weightSection').classList.toggle('hidden', !ws.length && !canEdit());
   $('tWeight').textContent = L.weight;
-  const btn = TRACK.readonly ? '' : `<button class="pill-btn" onclick="openWeight()">${ws.length && ws[ws.length - 1].day === localDay() ? L.editWeight : '+ ' + L.addWeight}</button>`;
+  const btn = !canEdit() ? '' : `<button class="pill-btn" onclick="openWeight()">${ws.length && ws[ws.length - 1].day === localDay() ? L.editWeight : '+ ' + L.addWeight}</button>`;
   if (!ws.length) {
     $('weightCard').innerHTML = `<div class="w-empty">${L.wEmpty}</div>${btn}`;
     return;
@@ -988,17 +1143,21 @@ async function saveWeight(del) {
 // ── Нагадування ───────────────────────────────────────────────────────────
 function renderRemRow() {
   const L = y(), r = TRACK.reminders || {}, n = ['meals', 'weigh', 'shop'].filter(k => r[k]).length;
-  $('remRow').classList.toggle('hidden', !!TRACK.readonly);
+  $('remRow').classList.toggle('hidden', !canEdit());
   $('remIco').innerHTML = ICON.bell; $('remChev').innerHTML = ICON.chev;
   $('tRem').textContent = L.rem;
   $('remState').textContent = n ? L.remOn(n) : L.remOff;
 }
 function openReminders() {
-  const L = y(), r = TRACK.reminders || {};
-  const row = (k, t, s) => `<label class="toggle-row"><div><div>${t}</div><div class="muted">${s}</div></div>
+  const L = y(), r = TRACK.reminders || {}, at = r.weigh_at || '08:00';
+  const row = (k, t, sub) => `<label class="toggle-row"><div><div>${t}</div><div class="muted">${sub}</div></div>
       <input type="checkbox" ${r[k] ? 'checked' : ''} onchange="setReminder('${k}', this.checked)"><span class="switch"></span></label>`;
+  const times = [];
+  for (let h = 5; h <= 12; h++) ['00', '30'].forEach(mm => times.push(`${String(h).padStart(2, '0')}:${mm}`));
+  if (!times.includes(at)) times.push(at);
+  const timeRow = r.weigh && r.time_ok !== false ? `<div class="time-row"><span>${L.remTime}</span><select onchange="setWeighAt(this.value)">${times.map(tm => `<option ${tm === at ? 'selected' : ''}>${tm}</option>`).join('')}</select></div>` : '';
   openSheet2(L.rem, `<div class="muted" style="font-size:13px;margin:0 2px 12px">${L.remSub}</div>
-    <div class="card" style="padding:4px 16px">${row('meals', L.remMeals, L.remMealsSub)}${row('weigh', L.remWeigh, L.remWeighSub)}${row('shop', L.remShop, L.remShopSub)}</div>`);
+    <div class="card" style="padding:4px 16px">${row('weigh', L.remWeigh, L.remWeighAt(at))}${timeRow}${row('meals', L.remMeals, L.remMealsSub)}${row('shop', L.remShop, L.remShopSub)}</div>`);
 }
 async function setReminder(k, on) {
   const r = { ...(TRACK.reminders || {}), [k]: on };
@@ -1006,6 +1165,13 @@ async function setReminder(k, on) {
   renderRemRow();
   await post({ op: 'reminders', reminders: r });
   renderRemRow();
+  if (k === 'weigh' && $('sheet2').classList.contains('open')) openReminders();
+}
+async function setWeighAt(v) {
+  TRACK.reminders = { ...(TRACK.reminders || {}), weigh: true, weigh_at: v };
+  await post({ op: 'reminders', reminders: TRACK.reminders });
+  renderRemRow(); toast(y().saved);
+  if ($('sheet2').classList.contains('open')) openReminders();
 }
 
 // ── Друга шторка (вага, нагадування) ──────────────────────────────────────
@@ -1022,29 +1188,28 @@ function closeSheet2() {
 
 // ── Покупки ───────────────────────────────────────────────────────────────
 const SHOP_KEY = 'sn-shop';
-function shopState() {
-  let s = null; try { s = JSON.parse(localStorage.getItem(SHOP_KEY) || 'null'); } catch (e) {}
-  s = s || {};
-  s.days = [3, 5, 7].includes(s.days) ? s.days : 7;
-  s.sel = s.sel || {}; s.checked = s.checked || {};
-  MEALS.forEach((m, i) => {
-    const vs = variantsFor(i);
-    const tp = today().picks[String(i)];
-    const cur = (s.sel[i] || []).filter(k => (typeof k === 'string' ? !!libPick(i, k) : k < vs.length));
-    s.sel[i] = cur.length ? cur : (tp != null && pickedVariant(i) ? [tp] : (vs.length ? [0] : []));
-  });
-  return s;
-}
-function saveShop(s) { try { localStorage.setItem(SHOP_KEY, JSON.stringify(s)); } catch (e) {} }
 function parseIngredient(raw) {
   // «110г вівсяної крупи», «2 яйця + 1 білок», «1.5 банана (~180г)», «Овочі» → [{name, qty, unit}]
   const out = [];
-  String(raw).split(/\s\+\s/).forEach(part => {
+  // «+» і коми розділяють продукти (коми в дужках — ні)
+  const parts = [];
+  let depth = 0, cur = '';
+  const str = String(raw);
+  for (let k = 0; k < str.length; k++) {
+    const ch = str[k];
+    if (ch === '(') depth++; else if (ch === ')') depth = Math.max(0, depth - 1);
+    if (!depth && (ch === ',' || (ch === '+' && str[k - 1] === ' '))) { parts.push(cur); cur = ''; continue; }
+    cur += ch;
+  }
+  parts.push(cur);
+  parts.forEach(part => {
     let p = part.trim(); if (!p) return;
-    const paren = p.match(/\(\s*~?\s*(\d+(?:[.,]\d+)?)\s*(г|гр|g|мл|ml)\s*\)/i);
+    const tail = p.match(/^(.*?[^\d\s].*?)\s+(\d+(?:[.,]\d+)?)\s*(г|гр|g|мл|ml)\.?$/i);   // «Огурец 120г»
+    if (tail) { out.push({ name: tail[1].trim(), qty: parseFloat(tail[2].replace(',', '.')), unit: /мл|ml/i.test(tail[3]) ? 'мл' : 'г' }); return; }
+    const paren = p.match(/\([^()]*?~?\s*(\d+(?:[.,]\d+)?)\s*(г|гр|g|мл|ml)\s*\)/i);
     let name = p.replace(/\(.*?\)/g, '').trim();
     let m = name.match(/^(\d+(?:[.,]\d+)?)\s*(кг|kg|г|гр|g|мл|ml|л|l|шт\.?|штук[иа]?|ст\.?\s*л\.?|ч\.?\s*л\.?)?\s*(.*)$/i);
-    if (paren && m) { out.push({ name: m[3] || name, qty: parseFloat(paren[1].replace(',', '.')), unit: /мл|ml/i.test(paren[2]) ? 'мл' : 'г' }); return; }
+    if (paren) { out.push({ name: (m && m[3]) || name, qty: parseFloat(paren[1].replace(',', '.')), unit: /мл|ml/i.test(paren[2]) ? 'мл' : 'г' }); return; }
     if (!m || !m[3]) { out.push({ name, qty: null, unit: '' }); return; }
     let qty = parseFloat(m[1].replace(',', '.')), u = (m[2] || '').toLowerCase().replace(/\s|\./g, '');
     let unit = 'шт';
@@ -1070,57 +1235,6 @@ function fmtQty(q, unit) {
   const r = unit === 'шт' ? Math.ceil(q * 2) / 2 : Math.round(q / 5) * 5 || Math.round(q);
   return String(r).replace('.', ',') + ' ' + unit;
 }
-function buildShopList(s) {
-  const items = {}, free = {};
-  MEALS.forEach((m, i) => {
-    const vs = variantsFor(i), sel = s.sel[i] || [];
-    if (!sel.length) return;
-    const share = s.days / sel.length;
-    sel.forEach(k => {
-      const lv = typeof k === 'string' ? libPick(i, k) : null;
-      const parsed = lv ? lv._shop : (vs[k]?.ingredients || []).flatMap(raw => parseIngredient(typeof raw === 'object' ? raw.name : raw));
-      parsed.forEach(it => {
-        const key = normName(it.name) + '|' + it.unit;
-        if (it.qty == null) { free[normName(it.name)] = it.name; return; }
-        items[key] = items[key] || { name: it.name, unit: it.unit, qty: 0 };
-        items[key].qty += it.qty * share;
-      });
-    });
-  });
-  return { items: Object.entries(items).sort((a, b) => a[1].name.localeCompare(b[1].name, 'uk')), free: Object.values(free) };
-}
-function renderShop() {
-  const L = y(), s = shopState();
-  $('tShop').textContent = L.shop; $('tShopSub').textContent = L.shopSub;
-  $('shopDays').innerHTML = [3, 5, 7].map(d => `<button class="seg ${s.days === d ? 'on' : ''}" onclick="setShopDays(${d})">${d} ${L.days}</button>`).join('');
-  $('tShopWhat').textContent = L.shopWhat;
-  $('shopSel').innerHTML = MEALS.map((m, i) => {
-    const vs = variantsFor(i);
-    const tp = today().picks[String(i)], lv = typeof tp === 'string' ? libPick(i, tp) : null;
-    const extra = [...new Set([...(s.sel[i] || []).filter(k => typeof k === 'string'), ...(lv ? [tp] : [])])];
-    if (!vs.length && !extra.length) return '';
-    return `<div class="card shop-meal"><div class="shop-meal-name">${esc(mealLabel(m.name))}</div><div class="tags">${
-      vs.map((v, k) => `<button class="tag ${s.sel[i].includes(k) ? 'on' : ''}" onclick="toggleShopSel(${i},${k})">${esc(v.name)}</button>`).join('')
-      + extra.map(k => { const v = libPick(i, k); return v ? `<button class="tag ${s.sel[i].includes(k) ? 'on' : ''}" onclick="toggleShopSel(${i},'${k}')">📚 ${esc(v.name)}</button>` : ''; }).join('')}</div></div>`;
-  }).join('');
-  $('tShopList').textContent = L.shopList; $('shopHow').textContent = L.shopHow(s.days);
-  const { items, free } = buildShopList(s);
-  if (!items.length && !free.length) { $('shopList').innerHTML = `<div class="empty">${L.shopEmpty}</div>`; return; }
-  const row = (key, label, qty) => `<label class="shop-row ${s.checked[key] ? 'done' : ''}"><input type="checkbox" ${s.checked[key] ? 'checked' : ''} onchange="toggleShopCheck('${encodeURIComponent(key)}')"><span class="box">${ICON.check}</span><span class="s-name">${esc(label)}</span><span class="s-qty">${qty}</span></label>`;
-  $('shopList').innerHTML = `<div class="card" style="padding:4px 16px">${items.map(([key, it]) => row(key, cap(it.name), fmtQty(it.qty, it.unit))).join('')}</div>`
-    + (free.length ? `<div class="section-title" style="margin-top:14px">${L.shopFree}</div><div class="card" style="padding:4px 16px">${free.map(n => row('free|' + normName(n), cap(n), '')).join('')}</div>` : '')
-    + `<button class="text-btn" onclick="resetShopChecks()">${L.shopReset}</button>`;
-}
-function setShopDays(d) { const s = shopState(); s.days = d; saveShop(s); renderShop(); }
-function toggleShopSel(i, k) {
-  const s = shopState(), a = s.sel[i], at = a.indexOf(k);
-  if (at >= 0) { if (a.length > 1) a.splice(at, 1); } else a.push(k);
-  saveShop(s); renderShop();
-}
-function toggleShopCheck(enc) { const s = shopState(), key = decodeURIComponent(enc); s.checked[key] = !s.checked[key]; saveShop(s); renderShop(); }
-function resetShopChecks() { const s = shopState(); s.checked = {}; saveShop(s); renderShop(); }
-
-// ── Рендер ────────────────────────────────────────────────────────────────
 function renderStatic() {
   const L = t();
   document.documentElement.lang = LANG === 'ru' ? 'ru' : 'uk';
@@ -1149,7 +1263,8 @@ function renderStatic() {
       <button class="row-btn" onclick="toggleFaq(${i})"><span>${q}</span><span class="chev">${ICON.chev}</span></button>
       <div class="faq-a">${a}</div>
     </div>`).join('');
-  $('nPlan').innerHTML = ICON.plan; $('nShop').innerHTML = ICON.cart; $('nRules').innerHTML = ICON.rules; $('nFaq').innerHTML = ICON.faq;
+  $('nPlan').innerHTML = ICON.plan; $('nShop').innerHTML = ICON.cal; $('nShop').setAttribute('aria-label', y().week);
+  $('tRhythm').textContent = y().rhythm; $('cookClose').innerHTML = ICON.close; $('nRules').innerHTML = ICON.rules; $('nFaq').innerHTML = ICON.faq;
   $('nPlan').setAttribute('aria-label', L.nPlan); $('nRules').setAttribute('aria-label', L.nRules); $('nFaq').setAttribute('aria-label', L.nFaq);
   $('sClose').innerHTML = ICON.close;
   $('previewBanner').textContent = L.preview;
@@ -1181,26 +1296,6 @@ function variantsFor(i) {
   return [];
 }
 
-function renderMeals() {
-  const L = t(), d = today(), n = MEALS.length, done = d.done.filter(i => i < n);
-  let eaten = 0;
-  $('meals').innerHTML = MEALS.map((m, i) => {
-    const isDone = done.includes(i), nv = variantsFor(i).length, pv = pickedVariant(i);
-    if (isDone) eaten += (pv ? pv.kcal : m.kcal) || 0;
-    const sub = pv ? `<span class="picked">${esc(pv.name)}</span> · ${pv.kcal} ${L.kcal}`
-                   : esc([m.time, `${m.kcal} ${L.kcal}`, (nv || libFor(i).length) ? null : L.noVariants].filter(Boolean).join(' · '));
-    return `
-      <div class="card meal ${isDone ? 'done' : ''}" onclick="openSheet(${i})">
-        <span class="ico">${mealIcon(m.name)}</span>
-        <div class="meal-info"><div class="meal-name">${esc(mealLabel(m.name))}</div><div class="meal-sub">${sub}</div></div>
-        ${TRACK.readonly ? '' : `<button class="meal-check" aria-label="${L.mark}" onclick="toggleDone(${i}, event)">${ICON.check}</button>`}
-      </div>`;
-  }).join('');
-  const target = (PLAN.daily && PLAN.daily.kcal) || MEALS.reduce((a, m) => a + (m.kcal || 0), 0);
-  $('todayProgress').innerHTML = y().eatenOf(`<b>${fmtNum(eaten)}</b>`, fmtNum(target)) + ` <span class="muted">· ${y().mealsDone(done.length, n)}</span>`;
-  $('segments').innerHTML = MEALS.map((_, i) => `<i class="${i < done.length ? 'on' : ''}"></i>`).join('');
-}
-
 function ingredientRow(it) {
   if (it && typeof it === 'object') {
     return `<li><span>${esc(it.name)}</span><span class="grams">${it.kcal != null ? it.kcal + ' ' + t().kcal : ''}</span></li>`;
@@ -1218,17 +1313,20 @@ function variantHTML(v, i, mealIdx, pick = i, label = null) {
   const steps = (v.steps || []).filter(Boolean);
   const id = `r${mealIdx}_${typeof pick === 'string' ? pick.replace(':', '') : i}`;
   const mac = (lbl, val, unit) => `<div><span>${lbl}</span><b>${val ?? '—'}${val != null ? unit : ''}</b></div>`;
+  const pkq = typeof pick === 'string' ? `'${pick}'` : pick;
+  const favBtn = `<button class="fav-btn ${isFav(mealIdx, pick) ? 'on' : ''}" aria-label="${y().favAdded}" onclick="toggleFav(${mealIdx}, ${pkq}, event)">♥</button>`;
   return `
     <div class="variant">
-      ${photoHTML}
+      ${photoHTML}${favBtn}
       <div class="variant-body">
         <div class="variant-label">${label || x().variant + ' ' + (i + 1)}</div>
-        <div class="variant-name">${esc(v.name)}</div>
-        ${(v.ingredients || []).length ? `<ul class="ing">${v.ingredients.map(ingredientRow).join('')}</ul>` : ''}
+        <div class="variant-name">${esc(vname(v))}</div>
+        ${ingRowsHTML(v, mealIdx, pick)}
         <div class="v-macros">${mac(L.kcal, v.kcal, '')}${mac(L.prot, v.p, 'г')}${mac(L.fat, v.f, 'г')}${mac(L.carb, v.c, 'г')}</div>
-        ${TRACK.readonly ? '' : (() => { const pk = typeof pick === 'string' ? `'${pick}'` : pick; return today().picks[String(mealIdx)] === pick
+        ${!canEdit() ? '' : (() => { const pk = typeof pick === 'string' ? `'${pick}'` : pick; return today().picks[String(mealIdx)] === pick
           ? `<button class="pick-btn on" onclick="pickVariant(${mealIdx}, ${pk}, event)">${ICON.check} ${y().picked}</button>`
           : `<button class="pick-btn" onclick="pickVariant(${mealIdx}, ${pk}, event)">${y().pickToday}</button>`; })()}
+        ${dishActions(v, mealIdx, pick)}
         ${steps.length || v.note ? `
           <button class="recipe-btn" onclick="toggleRecipe('${id}', this)"><span>${L.recipe}</span><span class="chev">${ICON.chev}</span></button>
           <div class="recipe" id="${id}">
@@ -1250,10 +1348,10 @@ function openSheet(i) {
   const tip = L.mealTips[baseKey(m.name)];
   $('sTip').innerHTML = tip || '';
   $('sTip').classList.toggle('hidden', !tip);
-  $('sPick').textContent = (vs.length > 1 || libFor(i).length) ? L.pick : '';
+  $('sPick').textContent = '';
   _libQuery = ''; _libCat = 'all';
-  $('sVariants').innerHTML = renderRecs(i);
   $('sLib').innerHTML = renderLib(i);
+  refreshSheet(i);
   if (!vs.length && !libFor(i).length) $('sVariants').innerHTML = `<div class="empty">${L.noVariants}</div>`;
   $('sheet').scrollTop = 0;
   $('overlay').classList.add('open'); $('sheet').classList.add('open');
@@ -1278,6 +1376,7 @@ function toggleHow() {
 }
 function showTab(name) {
   if (name === 'shop') renderShop();
+  if (name === 'plan') renderMeals();
   ['plan', 'shop', 'rules', 'faq'].forEach(n => $('tab-' + n).classList.toggle('hidden', n !== name));
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   window.scrollTo(0, 0);
@@ -1288,8 +1387,616 @@ function showTab(name) {
   const sheet = $('sheet'); let y0 = 0;
   sheet.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, { passive: true });
   sheet.addEventListener('touchend', e => { if (e.changedTouches[0].clientY - y0 > 90 && sheet.scrollTop <= 0) closeSheet(); }, { passive: true });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (COOK) closeCook(); else if ($('sheet2').classList.contains('open')) closeSheet2(); else closeSheet(); } });
 })();
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  «Твій день», тиждень, заміни продуктів, поза домом, фото, режим готування
+// ═══════════════════════════════════════════════════════════════════════════
+let DEMO = false, KVP = '';
+const canEdit = () => !TRACK.readonly || DEMO;
+// Сховище: телефон + хмара Telegram (щоб улюблене й меню тижня були на всіх пристроях)
+const KV = {
+  get(k, d) { try { const v = localStorage.getItem('sn-' + KVP + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) {
+    const s = JSON.stringify(v);
+    try { localStorage.setItem('sn-' + KVP + k, s); } catch (e) {}
+    const cs = window.Telegram?.WebApp?.CloudStorage;
+    if (cs && !DEMO && Telegram.WebApp.isVersionAtLeast?.('6.9') && s.length < 4000) { try { cs.setItem('sn_' + k, s); } catch (e) {} }
+  },
+  sync(keys) {
+    return new Promise(res => {
+      const cs = window.Telegram?.WebApp?.CloudStorage;
+      if (!cs || DEMO || !Telegram.WebApp.isVersionAtLeast?.('6.9')) return res();
+      const timer = setTimeout(res, 1200);
+      try {
+        cs.getItems(keys.map(k => 'sn_' + k), (err, vals) => {
+          if (!err && vals) keys.forEach(k => { const v = vals['sn_' + k]; if (v) { try { localStorage.setItem('sn-' + k, v); } catch (e) {} } });
+          clearTimeout(timer); res();
+        });
+      } catch (e) { clearTimeout(timer); res(); }
+    });
+  },
+};
+const SYNC_KEYS = ['fav', 'swaps', 'week'];
+
+// ── Рецепти: назви двома мовами, старі id злитих дублікатів ─────────────────
+let ALIAS = {};
+function recById(id) { id = ALIAS[id] || id; return (LIB.recipes || []).find(r => r.id === id) || null; }
+function rname(r) { return LANG === 'ru' ? (r.name_ru || r.name) : r.name; }
+function rsteps(r) { return (LANG === 'ru' && r.steps_ru) ? r.steps_ru : r.steps; }
+function rnote(r) { return (LANG === 'ru' && r.note_ru) ? r.note_ru : r.note; }
+function vname(v) { if (v && v.rid) { const r = recById(v.rid); if (r) return rname(r); } return v ? v.name : ''; }
+function prepLibrary() {
+  ALIAS = {};
+  (LIB.recipes || []).forEach(r => (r.aliases || []).forEach(a => ALIAS[a] = r.id));
+  // Страви тренера, прив'язані до бібліотеки, показуємо мовою клієнта і з фото бібліотеки
+  Object.values(PLAN.variants || {}).forEach(list => (list || []).forEach(v => {
+    const r = v.rid && recById(v.rid);
+    if (r) { v.name = rname(r); if (r.photo) v.photo = r.photo; if ((rsteps(r) || []).length) v.steps = rsteps(r); }
+  }));
+}
+
+// ── Заміна продукту в рецепті ───────────────────────────────────────────────
+const SUBS = [
+  ['chicken', 'turkey', 'turkey_mince', 'beef_lean', 'cod', 'tuna_steak', 'tuna_can'],
+  ['rice', 'rice_basmati', 'buckwheat', 'quinoa', 'pasta', 'pasta_wg', 'grain', 'potato', 'sweet_potato'],
+  ['bread_wg', 'pita_wg'], ['banana', 'apple', 'berries'], ['cottage5', 'greek_yog'], ['milk25', 'milk15'],
+  ['avocado', 'cream_cheese', 'feta', 'hummus'], ['oil', 'butter'], ['oats', 'semolina'],
+];
+const MAINM = { protein: 'p', carb: 'c', fat: 'f' };
+let SWV = 0;   // версія замін (для кешу підгонки)
+function subsFor(pid) { const g = SUBS.find(g => g.includes(pid)); return g ? g.filter(x => x !== pid && LIB.products[x]) : []; }
+function swapsOf(rid) { return KV.get('swaps', {})[rid] || {}; }
+function applySwaps(r) {
+  const sw = swapsOf(r.id);
+  if (!Object.keys(sw).length) return r;
+  const P = LIB.products, lang = LANG === 'ru' ? 'ru' : 'uk';
+  return { ...r, ingredients: (r.ingredients || []).map(it => {
+    const to = sw[it.p], a = P[it.p], b = P[to];
+    if (!to || !a || !b || !it.g) return it;
+    const m = MAINM[a.role];
+    const g = m && a[m] > 1 && b[m] > 1 ? it.g * a[m] / b[m] : it.g * a.kcal / Math.max(b.kcal, 1);
+    return { ...it, p: to, g: Math.max(5, g), pcs: b.piece_g ? Math.max(1, Math.round(g / b.piece_g)) : null, n: b[lang], _from: it.p };
+  }) };
+}
+function setSwap(rid, from, to) {
+  const all = KV.get('swaps', {}), cur = { ...(all[rid] || {}) };
+  if (!to || to === from) delete cur[from]; else cur[from] = to;
+  if (Object.keys(cur).length) all[rid] = cur; else delete all[rid];
+  KV.set('swaps', all);
+  SWV++; Object.keys(_fitCache).forEach(k => delete _fitCache[k]); _optCache = {};
+}
+
+// ── Варіанти прийому і підбір дня ───────────────────────────────────────────
+let _optCache = {};
+function pickKey(i, pick) {
+  if (pick === 'out') return 'out';
+  if (typeof pick === 'string') return 'r:' + (ALIAS[pick.slice(2)] || pick.slice(2));
+  const v = variantsFor(i)[pick];
+  return v ? (v.rid ? 'r:' + (ALIAS[v.rid] || v.rid) : 'n:' + v.name.trim().toLowerCase()) : 'x';
+}
+function optsFor(i) {
+  const ck = i + '|' + SWV + '|' + LANG;
+  if (_optCache[ck]) return _optCache[ck];
+  const coach = variantsFor(i).map((v, k) => ({ pick: k, v, key: pickKey(i, k), coach: true, fit: 0 }));
+  const lib = libFor(i).filter(o => o.fit.fit <= 0.12)
+    .map(o => ({ pick: 'r:' + o.r.id, v: libAsVariant(o), key: 'r:' + o.r.id, coach: false, fit: o.fit.fit }));
+  return (_optCache[ck] = coach.concat(lib));
+}
+function outVariant(i) {
+  const m = MEALS[i];
+  return { name: y().outName, kcal: m.kcal, p: m.p, f: m.f, c: m.c, out: true };
+}
+function resolvePick(i, pick) {
+  if (pick == null) return null;
+  if (pick === 'out') return outVariant(i);
+  if (typeof pick === 'string') return libPick(i, pick);
+  return variantsFor(i)[pick] || null;
+}
+function hashF(s) { let h = 2166136261; for (let k = 0; k < s.length; k++) { h ^= s.charCodeAt(k); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
+function dayShift(day, n) { const d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() + n); return localDay(d); }
+function rankFor(i, day, avoid) {
+  const fav = new Set(KV.get('fav', [])), hist = {};
+  Object.entries(TRACK.days || {}).forEach(([d, x]) => {
+    const p = x && x.picks ? x.picks[String(i)] : null;
+    if (d < day && p != null) { const k = pickKey(i, p); hist[k] = (hist[k] || 0) + 1; }
+  });
+  const yp = (TRACK.days[dayShift(day, -1)] || {}).picks?.[String(i)];
+  const yk = yp != null ? pickKey(i, yp) : null;
+  return optsFor(i).map(o => {
+    let s = (o.coach ? 1.6 : 0) + (fav.has(o.key) ? 2.2 : 0) + Math.min(hist[o.key] || 0, 6) * 0.2 - o.fit * 4 + hashF(day + '|' + i + '|' + o.key) * 1.8;
+    if (o.key === yk) s -= 1.2;
+    if (avoid && avoid.has(o.key)) s -= 5;
+    return { ...o, s };
+  }).sort((a, b) => b.s - a.s);
+}
+// План дня: що вже обрано → що в меню тижня → пропозиція
+function planDay(day) {
+  const rec = TRACK.days[day] || { picks: {}, done: [] }, wk = weekPicks(day), used = new Set();
+  return MEALS.map((m, i) => {
+    let pick = (rec.picks || {})[String(i)], state = 'picked';
+    if (pick == null || !resolvePick(i, pick)) {
+      pick = wk ? wk[i] : null; state = 'week';
+      if (pick == null || !resolvePick(i, pick)) {
+        const o = rankFor(i, day, used)[0];
+        if (!o) return { pick: null, v: null, state: 'none' };
+        pick = o.pick; state = 'sugg';
+      }
+    }
+    used.add(pickKey(i, pick));
+    return { pick, v: resolvePick(i, pick), state };
+  });
+}
+function haptic(kind) {
+  const h = window.Telegram?.WebApp?.HapticFeedback;
+  if (!h) return;
+  if (kind === 'success') h.notificationOccurred?.('success'); else if (kind === 'sel') h.selectionChanged?.(); else h.impactOccurred?.('light');
+}
+function reroll(i, ev) {
+  ev && ev.stopPropagation();
+  if (!canEdit()) return;
+  const day = localDay(), plan = planDay(day);
+  const avoid = new Set();
+  plan.forEach((p, j) => { if (j !== i && p.pick != null) avoid.add(pickKey(j, p.pick)); });
+  const curKey = plan[i].pick != null ? pickKey(i, plan[i].pick) : null;
+  const ranked = rankFor(i, day, avoid);
+  if (ranked.length < 2) return;
+  const at = ranked.findIndex(o => o.key === curKey);
+  const next = ranked[(at + 1) % ranked.length];
+  const d = today(); d.picks[String(i)] = next.pick; saveDay(d);
+  haptic('sel');
+  renderMeals();
+  if (openIdx === i) refreshSheet(i);
+}
+function takeDay() {
+  if (!canEdit()) return;
+  const d = today();
+  planDay(localDay()).forEach((p, i) => { if (p.pick != null && d.picks[String(i)] == null) d.picks[String(i)] = p.pick; });
+  saveDay(d); haptic('success'); toast(y().dayTaken); renderMeals();
+}
+
+// ── Серія днів і тиждень ────────────────────────────────────────────────────
+function dayFull(day) { const x = TRACK.days[day]; return !!x && (x.done || []).filter(i => i < MEALS.length).length >= MEALS.length && MEALS.length > 0; }
+function dayPart(day) { const x = TRACK.days[day]; return !!x && (x.done || []).length > 0; }
+function streak() { let d = localDay(), s = 0; if (!dayFull(d)) d = dayShift(d, -1); while (dayFull(d) && s < 400) { s++; d = dayShift(d, -1); } return s; }
+function mondayOf(day) { const d = new Date(day + 'T12:00:00'); const w = (d.getDay() + 6) % 7; return dayShift(day, -w); }
+function renderRhythm() {
+  const L = y(), td = localDay(), mon = mondayOf(td), s = streak();
+  const dots = L.wd.map((w, k) => {
+    const day = dayShift(mon, k), cls = dayFull(day) ? 'full' : dayPart(day) ? 'part' : day > td ? 'future' : '';
+    return `<div class="wdot ${cls} ${day === td ? 'today' : ''}"><i>${dayFull(day) ? ICON.check : ''}</i><span>${w}</span></div>`;
+  }).join('');
+  const lm = dayShift(mon, -7);
+  let last = 0, any = false;
+  for (let k = 0; k < 7; k++) { const d = dayShift(lm, k); if (TRACK.days[d]) any = true; if (dayFull(d)) last++; }
+  $('rhythm').innerHTML = `<div class="rh-top"><b>${s ? L.streak(s) : L.streak0}</b></div><div class="wdots">${dots}</div>`
+    + (any ? `<div class="muted rh-last">${L.lastWeek(last)}</div>` : '');
+}
+
+// ── Коментар тренера ────────────────────────────────────────────────────────
+function renderNote() {
+  const n = PLAN.coach_note, el = $('coachNote');
+  if (!n || !n.text || KV.get('noteSeen', '') === n.at) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="card note"><div class="note-h">💬 ${y().coachNote}</div><div class="note-t">${esc(n.text)}</div>
+    <button class="pill-btn" onclick="KV.set('noteSeen', PLAN.coach_note.at); renderNote(); haptic()">${y().thanks}</button></div>`;
+}
+
+// ── Поза домом ──────────────────────────────────────────────────────────────
+function openOut(i) {
+  const L = y(), m = MEALS[i];
+  const meat = Math.max(80, Math.round(m.p * 0.85 / 0.27 / 10) * 10), side = Math.round(m.c * 0.85 / 0.28 / 10) * 10;
+  const rows = [['🥩', L.outProt(meat, Math.max(1, Math.round(meat / 110 * 2) / 2))]];
+  if (m.c >= 20) rows.push(['🍚', L.outCarb(side, Math.max(0.5, Math.round(side / 150 * 2) / 2))]);
+  else rows.push(['🚫', L.outNoCarb]);
+  rows.push(['🥗', L.outVeg], ['🥑', L.outFat(m.f)]);
+  const done = today().done.includes(i) && today().picks[String(i)] === 'out';
+  openSheet2(L.outTitle, `<div class="muted" style="font-size:13px;margin:0 2px 12px">${L.outIntro}</div>
+    <div class="card out-goal"><b>${m.kcal}</b> ${t().kcal} · ${t().prot} <b>${m.p}г</b> · ${t().fat} <b>${m.f}г</b> · ${t().carb} <b>${m.c}г</b></div>
+    <div class="card" style="padding:6px 16px;margin-top:8px">${rows.map(([e, s]) => `<div class="out-row"><span>${e}</span><div>${s}</div></div>`).join('')}</div>
+    <div class="card tip" style="margin-top:8px">${L.outTips}</div>
+    ${canEdit() ? `<button class="main-btn" ${done ? 'disabled' : ''} onclick="markOut(${i})">${done ? L.outDone : L.outMark}</button>` : ''}`);
+}
+function markOut(i) {
+  const d = today(); d.picks[String(i)] = 'out'; if (!d.done.includes(i)) d.done.push(i);
+  saveDay(d); haptic('success'); closeSheet2(); closeSheet(); renderMeals(); toast(y().outDone); celebrateIfDone();
+}
+
+// ── Фото тарілки → тренеру ──────────────────────────────────────────────────
+let _photoMeal = null;
+function photoPick(i) {
+  if (DEMO) { toast(y().photoDemo); return; }
+  if (!canEdit()) return;
+  _photoMeal = i; const el = $('photoIn'); el.value = ''; el.click();
+}
+function shrinkImage(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg', 0.82).split(',')[1]);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(); };
+    img.src = url;
+  });
+}
+async function photoChosen(input) {
+  const f = input.files && input.files[0], i = _photoMeal;
+  if (!f || i == null) return;
+  const L = y(); toast(L.photoSending);
+  try {
+    const img = await shrinkImage(f), p = planDay(localDay())[i];
+    const r = await fetch(API + '/api/photo', { method: 'POST', headers: { 'X-Telegram-Init-Data': INIT, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ img, meal: mealLabel(MEALS[i].name), dish: p && p.v ? vname(p.v) : '' }) });
+    toast(r.ok ? L.photoSent : r.status === 429 ? L.photoLimit : L.photoErr);
+    if (r.ok) haptic('success');
+  } catch (e) { toast(L.photoErr); }
+}
+
+// ── Улюблене ────────────────────────────────────────────────────────────────
+function favKeyOf(i, pick) { return pickKey(i, pick); }
+function isFav(i, pick) { return KV.get('fav', []).includes(favKeyOf(i, pick)); }
+function toggleFav(i, pick, ev) {
+  ev && ev.stopPropagation();
+  const k = favKeyOf(i, pick), a = KV.get('fav', []), at = a.indexOf(k);
+  if (at >= 0) a.splice(at, 1); else a.push(k);
+  KV.set('fav', a.slice(-80)); haptic('sel');
+  document.querySelectorAll('.fav-btn').forEach(b => b.classList.toggle('on', isFav(i, pick)));
+  if (at < 0) toast(y().favAdded);
+}
+
+// ── Режим готування ─────────────────────────────────────────────────────────
+let COOK = null;
+function openCook(i, pick) {
+  const v = resolvePick(i, pick);
+  if (!v) return;
+  COOK = { i, pick, v, k: 0, steps: (v.steps || []).filter(Boolean), timer: null, left: 0 };
+  $('cook').classList.remove('hidden'); document.body.style.overflow = 'hidden';
+  renderCook();
+}
+function closeCook() {
+  if (COOK && COOK.timer) clearInterval(COOK.timer);
+  COOK = null; $('cook').classList.add('hidden');
+  if (!$('sheet').classList.contains('open')) document.body.style.overflow = '';
+}
+function cookMinutes(s) {
+  const m = String(s).match(/(\d+)(?:\s*[-–—]\s*(\d+))?\s*(хв|хвилин|мин|минут)/i);
+  return m ? parseInt(m[2] || m[1], 10) : null;
+}
+function renderCook() {
+  const L = y(), C = COOK, n = C.steps.length;
+  $('cookProg').innerHTML = Array.from({ length: n + 1 }, (_, k) => `<i class="${k <= C.k ? 'on' : ''}"></i>`).join('');
+  $('cookName').textContent = vname(C.v);
+  let body;
+  if (C.k === 0) {
+    body = `<div class="cook-lbl">${L.cookIng}</div><div class="cook-ing">${(C.v.ingredients || []).map(it => {
+      const s = typeof it === 'object' ? it.name : it;
+      return `<label class="shop-row" onclick="this.classList.toggle('done')"><span class="box">${ICON.check}</span><span class="s-name">${esc(s)}</span></label>`; }).join('')}</div>`;
+  } else {
+    const s = C.steps[C.k - 1], mins = cookMinutes(s);
+    body = `<div class="cook-lbl">${L.cookStep(C.k, n)}</div><div class="cook-text">${esc(s)}</div>`
+      + (mins ? `<button class="cook-timer" id="cookTimer" onclick="startTimer(${mins})">${C.timer ? fmtLeft(C.left) : L.timer(mins)}</button>` : '');
+  }
+  $('cookBody').innerHTML = body;
+  $('cookPrev').textContent = L.back; $('cookPrev').style.visibility = C.k ? 'visible' : 'hidden';
+  const last = C.k >= n;
+  const doneAlready = today().done.includes(C.i);
+  $('cookNext').textContent = last ? (canEdit() && !doneAlready ? L.cookMark : L.cookDone) : L.next;
+}
+function fmtLeft(s) { return `⏱ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+function startTimer(mins) {
+  const C = COOK; if (!C) return;
+  if (C.timer) { clearInterval(C.timer); C.timer = null; renderCook(); return; }
+  C.left = mins * 60;
+  C.timer = setInterval(() => {
+    if (!COOK) return;
+    C.left--; const b = $('cookTimer'); if (b) b.textContent = fmtLeft(Math.max(C.left, 0));
+    if (C.left <= 0) { clearInterval(C.timer); C.timer = null; haptic('success'); try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {} toast(y().timeUp); renderCook(); }
+  }, 1000);
+  renderCook();
+}
+function cookStep(dir) {
+  const C = COOK; if (!C) return;
+  if (C.timer && dir) { clearInterval(C.timer); C.timer = null; }
+  if (dir > 0 && C.k >= C.steps.length) {
+    if (canEdit() && !today().done.includes(C.i)) {
+      const d = today(); if (d.picks[String(C.i)] == null) d.picks[String(C.i)] = C.pick; d.done.push(C.i); saveDay(d); renderMeals(); celebrateIfDone();
+    }
+    closeCook(); return;
+  }
+  C.k = Math.max(0, C.k + dir); renderCook();
+}
+
+// ── Тиждень: меню → покупки → заготовки ─────────────────────────────────────
+function weekState() {
+  const w = KV.get('week', null);
+  if (!w || !w.start || !w.days || dayShift(w.start, (w.n || 7) - 1) < localDay()) return null;
+  return w;
+}
+function weekPicks(day) { const w = weekState(); return w && w.days[day] ? w.days[day] : null; }
+function weekBlocks(n) { const out = []; let left = n; while (left > 0) { const b = Math.min(2, left); out.push(b); left -= b; } return out; }
+function buildWeek(n) {
+  if (!MEALS.length) return;
+  const start = localDay(), days = {}, blocks = weekBlocks(n);
+  for (let k = 0; k < n; k++) days[dayShift(start, k)] = {};
+  MEALS.forEach((m, i) => {
+    let d = 0; const used = {};
+    blocks.forEach((len, b) => {
+      const day = dayShift(start, d);
+      const avoid = new Set(Object.entries(days[day]).map(([j, p]) => pickKey(+j, p)));
+      let pick = null;
+      const conf = b === 0 ? (TRACK.days[start] || {}).picks?.[String(i)] : null;
+      if (conf != null && resolvePick(i, conf)) pick = conf;
+      else {
+        const ranked = rankFor(i, day, avoid).map(o => ({ ...o, s: o.s - (used[o.key] || 0) * 3 })).sort((a, b2) => b2.s - a.s);
+        pick = ranked.length ? ranked[0].pick : null;
+      }
+      if (pick != null) { used[pickKey(i, pick)] = (used[pickKey(i, pick)] || 0) + 1; for (let k = 0; k < len; k++) days[dayShift(start, d + k)][i] = pick; }
+      d += len;
+    });
+  });
+  const old = KV.get('week', {}) || {};
+  KV.set('week', { start, n, days, checked: {}, view: old.view || 'menu' });
+  haptic('success');
+}
+function weekRuns() {   // блоки днів з однаковим меню
+  const w = weekState(); if (!w) return [];
+  const runs = []; let cur = null;
+  for (let k = 0; k < w.n; k++) {
+    const day = dayShift(w.start, k), sig = JSON.stringify(w.days[day] || {});
+    if (cur && cur.sig === sig && cur.days.length < 2) cur.days.push(day);
+    else { cur = { sig, days: [day], picks: w.days[day] || {} }; runs.push(cur); }
+  }
+  return runs;
+}
+function weekReroll(run, i) {
+  const w = weekState(); if (!w) return;
+  const runs = weekRuns(), R = runs[run]; if (!R) return;
+  const day = R.days[0], cur = R.picks[i];
+  const avoid = new Set(Object.entries(R.picks).filter(([j]) => +j !== i).map(([j, p]) => pickKey(+j, p)));
+  const usedWeek = {}; runs.forEach((r, k) => { if (k !== run && r.picks[i] != null) { const kk = pickKey(i, r.picks[i]); usedWeek[kk] = (usedWeek[kk] || 0) + 1; } });
+  const ranked = rankFor(i, day, avoid).map(o => ({ ...o, s: o.s - (usedWeek[o.key] || 0) * 3 })).sort((a, b) => b.s - a.s);
+  if (ranked.length < 2) return;
+  const at = ranked.findIndex(o => o.key === pickKey(i, cur));
+  const next = ranked[(at + 1) % ranked.length];
+  R.days.forEach(d => { w.days[d] = { ...(w.days[d] || {}), [i]: next.pick }; });
+  KV.set('week', w); haptic('sel'); renderShop();
+}
+function fmtDay(day, opts) { return new Date(day + 'T12:00:00').toLocaleDateString(x().locale, opts || { weekday: 'short', day: 'numeric', month: 'short' }); }
+function runTitle(R) {
+  const a = fmtDay(R.days[0], { weekday: 'short' }), b = R.days.length > 1 ? fmtDay(R.days[R.days.length - 1], { weekday: 'short' }) : null;
+  const d1 = fmtDay(R.days[0], { day: 'numeric', month: 'short' });
+  return cap(b ? `${a} – ${b}` : a) + ` <span class="muted">· ${d1}${b ? ' – ' + fmtDay(R.days[R.days.length - 1], { day: 'numeric', month: 'short' }) : ''}</span>`;
+}
+
+// Продукти з будь-якої страви: бібліотека знає id, текст тренера — розпізнаємо за ключами
+function matchProduct(name) {
+  const n = String(name).toLowerCase().replace(/ё/g, 'е');
+  for (const [id, p] of Object.entries(LIB.products || {})) {
+    if ((p.keys || []).some(k => n.includes(k)) && !(p.neg || []).some(k => n.includes(k))) return id;
+  }
+  return null;
+}
+function itemsOf(i, pick) {
+  const v = resolvePick(i, pick);
+  if (!v || v.out) return [];
+  const lang = LANG === 'ru' ? 'ru' : 'uk';
+  if (v._items) return v._items.map(it => {
+    const pr = LIB.products[it.p];
+    return pr && it.g ? { p: it.p, name: pr[lang], g: it.g, pcs: it.pcs } : { p: null, name: it.n, g: null };
+  });
+  return (v.ingredients || []).flatMap(raw => parseIngredient(typeof raw === 'object' ? raw.name : raw)).map(it => {
+    const p = matchProduct(it.name), pr = p && LIB.products[p];
+    let g = null, pcs = null;
+    if (it.qty != null) {
+      if (it.unit === 'г' || it.unit === 'мл') g = it.qty;
+      else if (it.unit === 'шт') { pcs = it.qty; g = pr && pr.piece_g ? it.qty * pr.piece_g : null; }
+      else if (it.unit === 'ст. л.') g = it.qty * 14; else if (it.unit === 'ч. л.') g = it.qty * 5;
+    }
+    return { p, name: pr ? pr[lang] : it.name, g, pcs, unit: it.unit, qty: it.qty };
+  });
+}
+const SHOP_CATS = [
+  ['meat', ['chicken', 'turkey', 'turkey_mince', 'beef_lean', 'cod', 'tuna_steak', 'tuna_can', 'salmon_salted', 'bacon', 'egg', 'egg_white']],
+  ['dairy', ['cottage5', 'greek_yog', 'greek_yog10', 'milk25', 'milk15', 'cream_cheese', 'feta', 'butter', 'whey']],
+  ['grain', ['rice', 'rice_basmati', 'buckwheat', 'quinoa', 'oat_flour', 'oats', 'semolina', 'pasta', 'pasta_wg', 'grain', 'pita_wg', 'bread_wg', 'beans_white']],
+  ['fruit', ['banana', 'apple', 'berries', 'avocado', 'potato', 'sweet_potato']],
+];
+function weekShopList() {
+  const w = weekState(); if (!w) return null;
+  const items = {}, free = {};
+  Object.values(w.days).forEach(dp => Object.entries(dp).forEach(([i, pick]) => itemsOf(+i, pick).forEach(it => {
+    if (it.g == null && it.pcs == null) { free[normName(it.name)] = it.name; return; }
+    const key = it.p || normName(it.name) + '|' + (it.unit || 'г');
+    const e = items[key] = items[key] || { name: it.name, p: it.p, g: 0, pcs: 0, unit: it.unit || 'г', qty: 0 };
+    if (it.g != null) e.g += it.g; else if (it.pcs != null) e.pcs += it.pcs;
+    if (!it.p && it.qty != null && it.g == null) e.qty += it.qty;
+  })));
+  const groups = { meat: [], dairy: [], grain: [], fruit: [], other: [] };
+  Object.entries(items).forEach(([key, e]) => {
+    const pr = e.p && LIB.products[e.p];
+    let qty;
+    if (pr && pr.piece_g && /^(egg|egg_white|banana|apple)$/.test(e.p)) qty = Math.ceil((e.g / pr.piece_g + e.pcs) - 0.25) + ' шт';
+    else if (e.g) qty = fmtQty(e.g, 'г'); else if (e.qty) qty = fmtQty(e.qty, e.unit); else qty = '';
+    const cat = (SHOP_CATS.find(c => e.p && c[1].includes(e.p)) || ['other'])[0];
+    groups[cat].push({ key, name: cap(e.name), qty });
+  });
+  Object.values(groups).forEach(g => g.sort((a, b) => a.name.localeCompare(b.name, 'uk')));
+  const freeL = Object.values(free).filter(nm => { const p = matchProduct(nm); return !(p && items[p]); });
+  return { groups, free: [...new Set(freeL.map(cap))] };
+}
+const PREP = {
+  chicken:      ['🍗', 'запекти 25 хв при 200°C або відварити 20 хв', 'запечь 25 мин при 200°C или отварить 20 мин'],
+  turkey:       ['🍗', 'запекти 25 хв при 200°C або потушити', 'запечь 25 мин при 200°C или потушить'],
+  turkey_mince: ['🧆', 'зліпити котлети / тефтелі й запекти 20 хв при 190°C', 'слепить котлеты / тефтели и запечь 20 мин при 190°C'],
+  beef_lean:    ['🥩', 'потушити 50–60 хв', 'потушить 50–60 мин'],
+  buckwheat:    ['🍚', 'зварити: 1 : 2 з водою, 15 хв', 'сварить: 1 : 2 с водой, 15 мин'],
+  rice:         ['🍚', 'зварити: 1 : 2 з водою, 15–18 хв', 'сварить: 1 : 2 с водой, 15–18 мин'],
+  rice_basmati: ['🍚', 'зварити: 1 : 1,5 з водою, 12–15 хв', 'сварить: 1 : 1,5 с водой, 12–15 мин'],
+  grain:        ['🍚', 'зварити рис або гречку, 15–18 хв', 'сварить рис или гречку, 15–18 мин'],
+  quinoa:       ['🍚', 'зварити: 1 : 2 з водою, 15 хв', 'сварить: 1 : 2 с водой, 15 мин'],
+  pasta:        ['🍝', 'зварити до al dente, збризнути олією', 'сварить до al dente, сбрызнуть маслом'],
+  pasta_wg:     ['🍝', 'зварити до al dente, збризнути олією', 'сварить до al dente, сбрызнуть маслом'],
+  potato:       ['🥔', 'запекти скибками 30–35 хв при 200°C', 'запечь дольками 30–35 мин при 200°C'],
+  sweet_potato: ['🍠', 'запекти 30 хв при 200°C', 'запечь 30 мин при 200°C'],
+  cod:          ['🐟', 'рибу краще готувати в день їжі: 15–20 хв у духовці', 'рыбу лучше готовить в день еды: 15–20 мин в духовке'],
+};
+function weekPrep() {
+  const lang = LANG === 'ru' ? 2 : 1;
+  return weekRuns().map(R => {
+    const sum = {};
+    R.days.forEach(day => Object.entries((weekState().days[day]) || {}).forEach(([i, pick]) => itemsOf(+i, pick).forEach(it => {
+      if (it.p && PREP[it.p] && it.g) sum[it.p] = (sum[it.p] || 0) + it.g;
+    })));
+    const rows = Object.entries(sum).map(([p, g]) => ({ ico: PREP[p][0], name: cap(LIB.products[p][LANG === 'ru' ? 'ru' : 'uk']), g, how: PREP[p][lang] }));
+    return { R, rows };
+  });
+}
+
+// ── Рендер: «Твій день» ─────────────────────────────────────────────────────
+function thumbHTML(v, m) {
+  const ph = v && !v.out && photoFor(v);
+  if (ph) return `<span class="thumb"><img src="${esc(ph)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()"></span>`;
+  return `<span class="thumb noimg">${v && v.out ? '🍽' : mealIcon(m.name)}</span>`;
+}
+function renderMeals() {
+  const L = t(), Yl = y(), d = today(), n = MEALS.length, done = d.done.filter(i => i < n), plan = planDay(localDay());
+  let eaten = 0, pending = 0;
+  $('meals').innerHTML = MEALS.map((m, i) => {
+    const isDone = done.includes(i), p = plan[i], v = p.v;
+    if (isDone) eaten += (v ? v.kcal : m.kcal) || 0;
+    const sugg = p.state === 'sugg' || p.state === 'week';
+    if (sugg && !isDone) pending++;
+    const head = `${esc(mealLabel(m.name))}${m.time ? ` · ${esc(m.time)}` : ''}`;
+    const body = v
+      ? `<div class="meal-dish">${esc(vname(v))}</div><div class="meal-sub">${sugg && !isDone ? `<span class="sugg">${p.state === 'week' ? Yl.fromWeek : Yl.suggested}</span> · ` : ''}${v.kcal} ${L.kcal}</div>`
+      : `<div class="meal-sub">${m.kcal} ${L.kcal} · ${L.noVariants}</div>`;
+    const canSwap = canEdit() && v && !v.out && !isDone && optsFor(i).length > 1;
+    return `
+      <div class="card meal ${isDone ? 'done' : ''} ${sugg && !isDone ? 'is-sugg' : ''}" onclick="openSheet(${i})">
+        ${thumbHTML(v, m)}
+        <div class="meal-info"><div class="meal-name">${head}</div>${body}</div>
+        ${canSwap ? `<button class="meal-swap" aria-label="${Yl.another}" onclick="reroll(${i}, event)">${ICON.shuffle}</button>` : ''}
+        ${canEdit() ? `<button class="meal-check" aria-label="${L.mark}" onclick="toggleDone(${i}, event)">${ICON.check}</button>` : ''}
+      </div>`;
+  }).join('');
+  const target = (PLAN.daily && PLAN.daily.kcal) || MEALS.reduce((a, m) => a + (m.kcal || 0), 0);
+  $('todayProgress').innerHTML = y().eatenOf(`<b>${fmtNum(eaten)}</b>`, fmtNum(target)) + ` <span class="muted">· ${y().mealsDone(done.length, n)}</span>`;
+  $('segments').innerHTML = MEALS.map((_, i) => `<i class="${i < done.length ? 'on' : ''}"></i>`).join('');
+  $('takeDay').innerHTML = canEdit() && pending ? `<button class="main-btn take" onclick="takeDay()">${Yl.takeDay}</button><div class="muted take-hint">${Yl.takeHint}</div>` : '';
+  renderRhythm();
+}
+function celebrateIfDone() {
+  if (dayFull(localDay())) { haptic('success'); setTimeout(() => toast(y().dayClosed(streak())), 350); renderRhythm(); }
+}
+
+// ── Шторка прийому ──────────────────────────────────────────────────────────
+function refreshSheet(i) {
+  const L = t(), Yl = y(), p = planDay(localDay())[i], d = today();
+  const isDone = d.done.includes(i);
+  $('sActions').innerHTML = canEdit() ? `<button class="act" onclick="openOut(${i})">🍽 ${Yl.outBtn}</button><button class="act" onclick="photoPick(${i})">📸 ${Yl.photoBtn}</button>` : '';
+  if (p && p.v) {
+    const pk = typeof p.pick === 'string' ? `'${p.pick}'` : p.pick;
+    const sub = p.v.out ? Yl.outName : `${p.v.kcal} ${L.kcal} · ${L.prot.charAt(0)}${p.v.p} ${L.fat.charAt(0)}${p.v.f} ${L.carb.charAt(0)}${p.v.c}`;
+    $('sToday').innerHTML = `<div class="rc-title"><b>${isDone ? Yl.eatenTitle : Yl.todayDish}</b><span>${p.state === 'picked' ? '' : (p.state === 'week' ? Yl.fromWeek : Yl.suggested)}</span></div>
+      <div class="card today-dish" onclick="${p.v.out ? `openOut(${i})` : `openDish(${i}, ${pk})`}">${thumbHTML(p.v, MEALS[i])}
+        <div class="meal-info"><div class="meal-dish">${esc(vname(p.v))}</div><div class="meal-sub">${sub}</div></div><span class="chev-r">${ICON.chev}</span></div>
+      ${canEdit() && !isDone && !p.v.out && optsFor(i).length > 1 ? `<button class="text-btn" style="margin-top:4px" onclick="reroll(${i})">${ICON.shuffle} ${Yl.another}</button>` : ''}`;
+  } else $('sToday').innerHTML = '';
+  $('sVariants').innerHTML = renderRecs(i);
+  const g = $('sLibList'); if (g) g.innerHTML = libListHTML(i); else $('sLib').innerHTML = renderLib(i);
+}
+
+// ── Деталі страви: улюблене, заміна продуктів, режим готування ─────────────
+function dishActions(v, mealIdx, pick) {
+  const Yl = y(), pk = typeof pick === 'string' ? `'${pick}'` : pick;
+  const btns = [];
+  if ((v.steps || []).filter(Boolean).length) btns.push(`<button class="main-btn cook-btn" onclick="openCook(${mealIdx}, ${pk})">${Yl.cook}</button>`);
+  if (typeof pick === 'number' && v.rid && recById(v.rid) && (recById(v.rid).ingredients || []).some(it => subsFor(it.p).length))
+    btns.push(`<button class="text-btn" onclick="openDish(${mealIdx}, 'r:${esc(recById(v.rid).id)}'); toast(y().swapFromCoach)">⇄ ${Yl.swapCoach}</button>`);
+  return btns.join('');
+}
+function ingRowsHTML(v, mealIdx, pick) {
+  if (!v._items) return (v.ingredients || []).length ? `<ul class="ing">${v.ingredients.map(ingredientRow).join('')}</ul>` : '';
+  const rid = v._rid, lang = LANG === 'ru' ? 'ru' : 'uk';
+  return `<ul class="ing">${v._items.map(it => {
+    const pr = it.p && LIB.products[it.p], orig = it.from || it.p;
+    const qty = it.g ? (it.pcs ? `${it.pcs} шт` : `${it.g} г`) : '';
+    const name = pr ? cap(pr[lang]) : it.n;
+    const can = canEdit() && pr && subsFor(orig).length;
+    return `<li><span>${esc(name)}${it.from ? ` <small class="swapped">${y().swapped}</small>` : ''}</span><span class="ing-r"><span class="grams">${qty}</span>${can ? `<button class="swap-btn" onclick="openSwap('${rid}', '${orig}', ${mealIdx}, '${pick}')">⇄</button>` : ''}</span></li>`;
+  }).join('')}</ul>`;
+}
+function openSwap(rid, orig, mealIdx, pick) {
+  const L = y(), lang = LANG === 'ru' ? 'ru' : 'uk', cur = swapsOf(rid)[orig] || orig;
+  const opts = [orig].concat(subsFor(orig));
+  openSheet2(L.swapTitle, `<div class="muted" style="font-size:13px;margin:0 2px 12px">${L.swapHint}</div>
+    <div class="card" style="padding:4px 16px">${opts.map(p => `<button class="swap-row ${p === cur ? 'on' : ''}" onclick="doSwap('${rid}', '${orig}', '${p}', ${mealIdx}, '${pick}')">
+      <span>${esc(cap(LIB.products[p][lang]))}${p === orig ? ` <small class="muted">· ${L.swapOrig}</small>` : ''}</span>${p === cur ? `<span class="tick">${ICON.check}</span>` : ''}</button>`).join('')}</div>`);
+}
+function doSwap(rid, orig, to, mealIdx, pick) {
+  setSwap(rid, orig, to);
+  haptic('sel'); toast(y().swapDone);
+  openDish(mealIdx, pick);
+  renderMeals(); if (openIdx != null) refreshSheet(openIdx);
+}
+
+// ── Вкладка «Тиждень» ───────────────────────────────────────────────────────
+function renderShop() {
+  const L = y(), w = weekState();
+  $('tShop').textContent = L.week; $('tShopSub').textContent = L.weekSub;
+  if (!w) {
+    const n = KV.get('weekN', 7);
+    $('shopBody').innerHTML = `<div class="section"><div class="section-title">${L.weekHow}</div>
+      <div class="segs">${[3, 5, 7].map(d => `<button class="seg ${n === d ? 'on' : ''}" onclick="KV.set('weekN', ${d}); renderShop()">${d} ${L.days}</button>`).join('')}</div>
+      <div class="card week-how">${L.weekSteps.map((s, k) => `<div class="how-step"><div class="how-num">${k + 1}</div><div>${s}</div></div>`).join('')}</div>
+      <button class="main-btn" style="margin-top:12px" onclick="buildWeek(${n}); renderShop(); renderMeals()">${L.weekBuild}</button></div>`;
+    return;
+  }
+  const view = w.view || 'menu';
+  const tabs = [['menu', L.tabMenu], ['shop', L.tabShop], ['prep', L.tabPrep]];
+  let html = `<div class="section"><div class="segs">${tabs.map(([k, s]) => `<button class="seg ${view === k ? 'on' : ''}" onclick="setWeekView('${k}')">${s}</button>`).join('')}</div></div>`;
+  if (view === 'menu') {
+    html += `<div class="shop-how" style="margin-top:12px">${L.weekBlocks}</div>` + weekRuns().map((R, run) => `
+      <div class="section-title" style="margin-top:14px"><span>${runTitle(R)}</span>${R.days.includes(localDay()) ? `<span class="badge">${L.today}</span>` : ''}</div>
+      <div class="card week-run">${MEALS.map((m, i) => {
+        const pick = R.picks[i], v = resolvePick(i, pick);
+        if (!v) return '';
+        const pk = typeof pick === 'string' ? `'${pick}'` : pick;
+        return `<div class="wk-row" onclick="openDish(${i}, ${pk})">${thumbHTML(v, m)}<div class="meal-info"><div class="meal-name">${esc(mealLabel(m.name))}</div><div class="meal-dish">${esc(vname(v))}</div></div>
+          ${optsFor(i).length > 1 ? `<button class="meal-swap" onclick="event.stopPropagation(); weekReroll(${run}, ${i})">${ICON.shuffle}</button>` : ''}</div>`;
+      }).join('')}</div>`).join('');
+  } else if (view === 'shop') {
+    const S = weekShopList(), ch = w.checked || {};
+    const row = (key, label, qty) => `<label class="shop-row ${ch[key] ? 'done' : ''}"><input type="checkbox" ${ch[key] ? 'checked' : ''} onchange="toggleShopCheck('${encodeURIComponent(key)}')"><span class="box">${ICON.check}</span><span class="s-name">${esc(label)}</span><span class="s-qty">${qty}</span></label>`;
+    html += `<div class="shop-how" style="margin-top:12px">${L.shopFor(w.n)}</div>`;
+    [['meat', L.catMeat], ['dairy', L.catDairy], ['grain', L.catGrain], ['fruit', L.catFruit], ['other', L.catOther]].forEach(([k, title]) => {
+      if (S.groups[k].length) html += `<div class="section-title" style="margin-top:14px">${title}</div><div class="card" style="padding:4px 16px">${S.groups[k].map(it => row(it.key, it.name, it.qty)).join('')}</div>`;
+    });
+    if (S.free.length) html += `<div class="section-title" style="margin-top:14px">${L.shopFree}</div><div class="card" style="padding:4px 16px">${S.free.map(nm => row('free|' + normName(nm), cap(nm), '')).join('')}</div>`;
+    html += `<button class="text-btn" onclick="resetShopChecks()">${L.shopReset}</button>`;
+  } else {
+    const P = weekPrep();
+    html += `<div class="shop-how" style="margin-top:12px">${L.prepIntro}</div>` + P.map(({ R, rows }) => `
+      <div class="section-title" style="margin-top:14px"><span>${L.prepWhen(cap(fmtDay(R.days[0], { weekday: 'long' })), R.days.length)}</span></div>
+      <div class="card" style="padding:6px 16px">${rows.length ? rows.map(r => `<div class="out-row"><span>${r.ico}</span><div><b>${esc(r.name)} — ${fmtQty(r.g, 'г')}</b><div class="muted">${esc(r.how)}</div></div></div>`).join('') : `<div class="empty">${L.prepNone}</div>`}</div>`).join('')
+      + `<div class="card tip" style="margin-top:12px">${L.prepStore}</div>`;
+  }
+  html += `<button class="text-btn" onclick="weekResetAsk()">${L.weekRebuild}</button>`;
+  $('shopBody').innerHTML = html;
+}
+function setWeekView(v) { const w = weekState(); if (!w) return; w.view = v; KV.set('week', w); renderShop(); window.scrollTo(0, 0); }
+function toggleShopCheck(enc) { const w = weekState(); if (!w) return; const key = decodeURIComponent(enc); w.checked = w.checked || {}; w.checked[key] = !w.checked[key]; KV.set('week', w); renderShop(); }
+function resetShopChecks() { const w = weekState(); if (!w) return; w.checked = {}; KV.set('week', w); renderShop(); }
+function weekResetAsk() {
+  const go = () => { KV.set('week', null); renderShop(); renderMeals(); };
+  const tg = window.Telegram?.WebApp;
+  if (tg?.showConfirm && tg.isVersionAtLeast?.('6.2')) tg.showConfirm(y().weekReset, ok => { if (ok) go(); });
+  else if (confirm(y().weekReset)) go();
+}
 
 function render(plan) {
   PLAN = plan;
@@ -1306,20 +2013,24 @@ function render(plan) {
   $('how').classList.toggle('open', !seen);
   TRACK = plan.track || { weights: [], days: {}, reminders: {}, readonly: true, ok: false };
   LIB = plan.library || { products: {}, recipes: [] };
+  prepLibrary();
   const GOALS = { cut: ['Сушка · 3 прийоми', 'Сушка · 3 приёма'], mass: ['Набір · 4 прийоми', 'Набор · 4 приёма'], keep: ['Підтримка · 3 прийоми', 'Поддержка · 3 приёма'] };
   $('goalPill').classList.toggle('hidden', !GOALS[plan.goal]);
   if (GOALS[plan.goal]) $('goalPill').textContent = GOALS[plan.goal][LANG === 'ru' ? 1 : 0];
   if (!TRACK.days[localDay()]) {   // запасна копія дня з телефона (якщо сервер був недоступний)
-    try { const loc = JSON.parse(localStorage.getItem('sn-day-' + localDay()) || 'null'); if (loc) TRACK.days[localDay()] = loc; } catch (e) {}
+    try { const loc = JSON.parse(localStorage.getItem('sn-' + KVP + 'day-' + localDay()) || 'null'); if (loc) TRACK.days[localDay()] = loc; } catch (e) {}
   }
   renderWeight();
   renderRemRow();
+  renderNote();
   renderMeals();
   renderPrinciples();
   $('splash').classList.add('hidden');
   $('main').classList.remove('hidden');
   $('nav').classList.remove('hidden');
   $('navFade').classList.remove('hidden');
+  const open = new URLSearchParams(location.search).get('open');
+  if (open === 'weight' && canEdit()) setTimeout(openWeight, 300);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1353,7 +2064,7 @@ function apiBase() {
       try { tg.disableVerticalSwipes(); } catch (e) {}
       syncFs();
     }
-    if (tg.BackButton) tg.BackButton.onClick(() => { if ($('sheet2').classList.contains('open')) closeSheet2(); else closeSheet(); });
+    if (tg.BackButton) tg.BackButton.onClick(() => { if (COOK) closeCook(); else if ($('sheet2').classList.contains('open')) closeSheet2(); else closeSheet(); });
     // Мова екрана завантаження: з посилання бота → з минулого відкриття → з Telegram
     const qLang = new URLSearchParams(location.search).get('lang');
     let saved = null; try { saved = localStorage.getItem('sn-lang'); } catch (e) {}
@@ -1368,7 +2079,7 @@ function apiBase() {
   API = api; INIT = initData;
   const headers = { 'X-Telegram-Init-Data': initData };
   const preview = new URLSearchParams(location.search).get('preview');
-  if (preview) headers['X-Preview-Client'] = preview;  // тренер дивиться план клієнта (бот перевіряє, що це тренер)
+  if (preview) { headers['X-Preview-Client'] = preview; DEMO = true; KVP = 'pv-' + preview + '-'; }  // тренер дивиться план клієнта (бот перевіряє, що це тренер)
   fetch(api + '/api/plan', { headers, cache: 'no-store' })
     .then(r => r.json().catch(() => ({})).then(body => ({ status: r.status, body })))
     .then(({ status, body }) => {
@@ -1377,8 +2088,10 @@ function apiBase() {
         if (!preview) { try { localStorage.setItem('sn-lang', LANG); } catch (e) {} }
       }
       if (status === 200) {
-        render(body);
-        if (preview) $('previewBanner').classList.remove('hidden');
+        return KV.sync(SYNC_KEYS).then(() => {
+          render(body);
+          if (preview) $('previewBanner').classList.remove('hidden');
+        });
       }
       else if (status === 403) showSplash('expired');
       else if (status === 404 && body.error === 'not_ready') showSplash('not_ready');
