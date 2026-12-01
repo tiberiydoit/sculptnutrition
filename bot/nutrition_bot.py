@@ -520,7 +520,11 @@ def _parse_variants_text(text: str) -> dict | None:
             continue
         h = _meal_header(line)
         if h:
-            headers.append((i, *h))
+            headers.append((i, *h, None))
+            continue
+        hi = _meal_header_inline(line)
+        if hi:
+            headers.append((i, *hi))
     if not headers:
         return None
 
@@ -528,23 +532,27 @@ def _parse_variants_text(text: str) -> dict | None:
     meals_order = []
     warnings: list[str] = []
     seen: dict[str, int] = {}
-    for n, (start, base, label) in enumerate(headers):
+    for n, (start, base, label, norm) in enumerate(headers):
         end = headers[n + 1][0] if n + 1 < len(headers) else len(lines)
         if summary_idx is not None and start < summary_idx < end:
             end = summary_idx
         parsed, bad = _parse_meal_block(lines[start + 1:end])
+        # Рядок лише з ккал/БЖВ без назви й інгредієнтів — це норма прийому, а не страва
+        for v in list(parsed):
+            if not v["ingredients"] and not v["steps"] and _is_totals_line(v["name"]):
+                parsed.remove(v)
+                norm = norm or (v["kcal"], v["p"], v["f"], v["c"])
         for b in bad:
             warnings.append(f"{label}: не розпізнав «{b[:40]}» — немає рядка з ккал і БЖВ")
-        if not parsed:
-            warnings.append(f"{label}: жодної страви не розпізнано")
+        if not parsed and not norm:
+            warnings.append(f"{label}: немає ні норми (ккал і БЖВ), ні страв")
             continue
         seen[base] = seen.get(base, 0) + 1
         key = base if seen[base] == 1 else f"{base}_{seen[base]}"
         variants[key] = parsed
-        first = parsed[0]
-        meals_order.append({"key": key, "label": label,
-                            "kcal": first["kcal"], "p": first["p"], "f": first["f"], "c": first["c"]})
-    if not variants:
+        k, pp, f, c = norm or (parsed[0]["kcal"], parsed[0]["p"], parsed[0]["f"], parsed[0]["c"])
+        meals_order.append({"key": key, "label": label, "kcal": k, "p": pp, "f": f, "c": c})
+    if not meals_order:
         return None
 
     # 2) Підсумок дня (необов'язковий): «Калорії: 2400 ккал | Б: 188 г | Ж: 80 г | В: 227 г»
@@ -582,6 +590,21 @@ def _meal_header(line: str):
     num = re.search(r"\d+", re.sub(r"\(.*?\)", "", rest))
     label = m.group(1).capitalize() + (f" №{num.group()}" if num else "")
     return base, label
+
+def _meal_header_inline(line: str):
+    """«Сніданок: 550 ккал | 40Б / 15Ж / 60В», «Обід №2 — 600 ккал, Б 45 Ж 15 В 70» → (base, label, totals)."""
+    m = re.match(rf"^[^{_L}\d]*([{_L}]+)\s*(?:№\s*)?(\d+)?\s*(?:\([^)]*\))?\s*[:\-–—]?\s*(.*)$", line)
+    if not m:
+        return None
+    word = m.group(1).lower()
+    base = next((b for b, forms in _MEAL_WORDS if word in forms), None)
+    if not base or not re.search(r"ккал|kcal", m.group(3) or "", re.I):
+        return None
+    t = _totals_from(m.group(3))
+    if not t:
+        return None
+    label = m.group(1).capitalize() + (f" №{m.group(2)}" if m.group(2) else "")
+    return base, label, t
 
 def _macro(chunk: str, letters: str, words: str):
     m = re.search(rf"(?<![{_L}])(?:{letters}|{words})\s*[:\-=]?\s*{_NUM}", chunk, re.I)
@@ -887,7 +910,7 @@ def _plan_issues(c: dict) -> list[str]:
         key = base if seen[base] == 1 else f"{base}_{seen[base]}"
         if not variants.get(key):
             no_vars.append(m["name"])
-    if no_vars and c.get("variants"):
+    if no_vars and any((c.get("variants") or {}).values()):
         issues.append("без варіантів страв: " + ", ".join(no_vars))
     bad_vars = sum(
         1 for vs in variants.values() for v in vs
@@ -1099,19 +1122,27 @@ def _new_slug() -> str:
             return slug
 
 RATION_HELP = (
-    "Встав текст раціону — можна частинами або файлом <b>.txt</b>. Потім натисни <b>👀 Перевірити</b>: "
-    "я покажу, що розпізнав, і збережу тільки після твого «✅ Зберегти».\n\n"
-    "<i>Формат гнучкий: заголовок прийому (СНІДАНОК, ОБІД №1…), далі страви «Варіант 1: Назва», "
-    "інгредієнти і рядок з ккал та БЖВ. Повний приклад — кнопка «📄 Шаблон».</i>"
+    "Надішли <b>норму на кожен прийом</b> — по рядку на прийом:\n"
+    "<code>Сніданок: 550 ккал | 40Б / 15Ж / 60В\n"
+    "Обід №1: 600 ккал | 45Б / 15Ж / 70В\n"
+    "Обід №2: 600 ккал | 45Б / 15Ж / 70В\n"
+    "Вечеря: 450 ккал | 40Б / 15Ж / 35В</code>\n\n"
+    "Цього досить: страви з бази рецептів застосунок сам підбере й перерахує під ці цифри. "
+    "Потім натисни <b>👀 Перевірити</b> → <b>✅ Зберегти</b>.\n\n"
+    "<i>Хочеш дати клієнту ще й свої страви — додай під прийомом «Варіант 1: Назва», інгредієнти і рядок з ккал та БЖВ "
+    "(приклад — «📄 Шаблон»). Можна частинами або файлом .txt.</i>"
 )
 RATION_TEMPLATE = (
+    "Сніданок: 550 ккал | 40Б / 15Ж / 60В\n"
+    "Обід №1: 600 ккал | 45Б / 15Ж / 70В\n"
+    "Обід №2: 600 ккал | 45Б / 15Ж / 70В\n"
+    "Вечеря: 450 ккал | 40Б / 15Ж / 35В"
+)
+RATION_TEMPLATE_DISHES = (
     "СНІДАНОК\n---\nВаріант 1: Вівсянка + Протеїн + Арахісова паста\n110г вівсяної крупи\n30г протеїну\n25г арахісової пасти\n"
-    "Разом: 715 ккал | 40Б / 20Ж / 94В\nПриготування:\n1. Залий вівсянку окропом на 3–5 хв\n2. Додай протеїн і пасту\n---\n"
-    "Варіант 2: Омлет з тостами\n3 яйця\n2 тости\nРазом: 700 ккал | 42Б / 25Ж / 70В\n\n"
+    "Разом: 715 ккал | 40Б / 20Ж / 94В\nПриготування:\n1. Залий вівсянку окропом на 3–5 хв\n2. Додай протеїн і пасту\n\n"
     "ОБІД №1\n---\nВаріант 1: Крупа + Куряча грудка + Овочі\n100г крупи (рис/гречка)\n160г курячого філе\n"
-    "Разом: 585 ккал | 38Б / 9Ж / 88В\n\n"
-    "ВЕЧЕРЯ\n---\nВаріант 1: Творог + Ягоди\n200г творогу (5%)\n100г ягід\nРазом: 565 ккал | 44Б / 23Ж / 45В\n\n"
-    "ПІДСУМОК:\nКалорії: 1865 ккал | Б: 122 г | Ж: 52 г | В: 227 г"
+    "Разом: 585 ккал | 38Б / 9Ж / 88В"
 )
 DISH_HELP = (
     "Надішли страву одним повідомленням:\n"
@@ -1144,6 +1175,8 @@ def _ration_preview_text(result: dict, who: str) -> str:
         vs = result["variants"].get(mo["key"], [])
         tmp["meals"].append({"name": mo["label"], "kcal": mo["kcal"], "p": mo["p"], "f": mo["f"], "c": mo["c"]})
         lines.append(f"<b>{html.escape(mo['label'])}</b> — {mo['kcal']} ккал · Б{mo['p']} Ж{mo['f']} В{mo['c']}")
+        if not vs:
+            lines.append("   <i>страви підбере застосунок з бази рецептів</i>")
         for k, v in enumerate(vs, 1):
             extra = " · 👨‍🍳" if v.get("steps") else ""
             lines.append(f"   {k}. {html.escape(v['name'])} — {v['kcal']} ккал{extra}")
@@ -1174,8 +1207,8 @@ async def _save_ration(update: Update, ctx):
     result = _parse_variants_text(buf)
     if not result:
         aw["buf"] = ""; aw["parts"] = 0
-        await _reply(update, "❌ Не знайшов жодного прийому зі стравами. Перевір, що є заголовки (СНІДАНОК, ОБІД…) "
-                             "і в кожної страви є рядок з ккал і БЖВ. Надішли текст ще раз — попередній я очистив.",
+        await _reply(update, "❌ Не знайшов жодного прийому. Найпростіше — по рядку на прийом, напр. "
+                             "«Сніданок: 550 ккал | 40Б / 15Ж / 60В». Надішли текст ще раз — попередній я очистив.",
                      _ration_kb(aw.get("slug")))
         return
     aw["result"] = result
@@ -1208,7 +1241,8 @@ async def _confirm_ration(update: Update, ctx):
     _save_client(client)
     _clear_await(ctx)
     total = sum(len(v) for v in result["variants"].values())
-    note = f"✅ Раціон збережено: {len(client['meals'])} прийоми, {total} страв."
+    note = (f"✅ Раціон збережено: {len(client['meals'])} прийоми, {total} страв." if total else
+            f"✅ Норми збережено: {len(client['meals'])} прийоми. Страви клієнт обиратиме з бази рецептів.")
     if not client.get("telegram_id"):
         note += f"\n\n🔗 Перешли клієнту посилання — план підключиться, щойно він відкриє бота:\n<code>{_build_invite_link(client['slug'])}</code>"
     else:
@@ -1397,7 +1431,8 @@ async def admin_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE, data: s
         aw = ctx.user_data.get("await") or {}
         if data == "r:tpl":
             await update.effective_message.reply_text(
-                "📄 Шаблон раціону — скопіюй, заміни на свої страви і надішли мені:\n\n<code>" + html.escape(RATION_TEMPLATE) + "</code>",
+                "📄 <b>Тільки норми</b> (страви підбере застосунок) — скопіюй, заміни цифри й надішли:\n\n<code>" + html.escape(RATION_TEMPLATE) + "</code>"
+                "\n\n📄 <b>З власними стравами</b> (необов'язково):\n\n<code>" + html.escape(RATION_TEMPLATE_DISHES) + "</code>",
                 parse_mode="HTML")
             return True
         if data == "r:cancel" or aw.get("kind") != "ration":
