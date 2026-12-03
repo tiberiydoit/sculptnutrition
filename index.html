@@ -1111,7 +1111,7 @@ function fitRecipe(recipe, target, PRODUCTS) {
         num += w * groups[g][m] * (t - rest);
         den += w * groups[g][m] ** 2;
       });
-      x[g] = Math.min(HI, Math.max(LO, num / den));
+      x[g] = Math.min(g === 'carb' && recipe.carb_max ? recipe.carb_max : HI, Math.max(LO, num / den));   // carb_max: «трохи» гарніру (вечеря)
       moved = Math.max(moved, Math.abs(x[g] - before));
     });
     if (moved < 1e-4) break;   // зійшлося — далі рахувати немає сенсу
