@@ -1111,7 +1111,7 @@ function fitRecipe(recipe, target, PRODUCTS) {
         num += w * groups[g][m] * (t - rest);
         den += w * groups[g][m] ** 2;
       });
-      x[g] = Math.min(g === 'carb' && recipe.carb_max ? recipe.carb_max : HI, Math.max(LO, num / den));   // carb_max: «трохи» гарніру (вечеря)
+      x[g] = Math.min(HI, Math.max(LO, num / den));
       moved = Math.max(moved, Math.abs(x[g] - before));
     });
     if (moved < 1e-4) break;   // зійшлося — далі рахувати немає сенсу
@@ -1144,6 +1144,23 @@ function mealOk(r, base) {
   const m = r.meals || [];
   return !m.length || m.includes(base);
 }
+// Автогарнір: якщо в рецепті не вистачає вуглеводів до норми прийому — додаємо гарнір за типом прийому,
+// а кількість рахує той самий підбір під КБЖВ клієнта (мало вуглеводів у нормі → мало гарніру, 0 → без гарніру)
+const AUTO_SIDE = { 'сніданок': ['bread_wg', 50], 'обід': ['grain', 60], 'вечеря': ['potato', 150] };
+const SIDE_STEP = {
+  bread_wg: ['Подати з підсушеним цільнозерновим хлібом.', 'Подать с подсушенным цельнозерновым хлебом.'],
+  grain: ['Гарнір: відварити рис або гречку (вага в рецепті — суха крупа).', 'Гарнир: отварить рис или гречку (вес в рецепте — сухая крупа).'],
+  potato: ['Гарнір: відварена або запечена картопля.', 'Гарнир: отварной или запечённый картофель.'],
+};
+function fitMeal(r, m) {
+  const P = LIB.products, t = { kcal: m.kcal, p: m.p, f: m.f, c: m.c };
+  const f = fitRecipe(r, t, P), side = AUTO_SIDE[baseKey(m.name)];
+  if (!side || !P[side[0]] || (t.c || 0) < 15 || (t.c || 0) - f.macros.c < 15) return f;
+  const f2 = fitRecipe({ ...r, ingredients: [...(r.ingredients || []), { p: side[0], g: side[1], n: P[side[0]].uk, _from: 1 }] }, t, P);
+  if (f2.fit > 0.12 && f2.fit > f.fit) return f;
+  f2.side = side[0];
+  return f2;
+}
 const _fitCache = {};
 function libFor(i) {
   const m = MEALS[i], base = baseKey(m.name), vs = variantsFor(i);
@@ -1152,7 +1169,7 @@ function libFor(i) {
   if (_fitCache[key]) return _fitCache[key];
   const out = (LIB.recipes || [])
     .filter(r => mealOk(r, base) && !own.has(r.name.trim().toLowerCase()) && !ownR.has(r.id))
-    .map(r => ({ r, fit: fitRecipe(applySwaps(r), { kcal: m.kcal, p: m.p, f: m.f, c: m.c }, LIB.products) }))
+    .map(r => ({ r, fit: fitMeal(applySwaps(r), m) }))
     .filter(o => o.fit.fit <= 0.15)
     .sort((a, b) => a.fit.fit - b.fit.fit);
   return (_fitCache[key] = out);
@@ -1160,7 +1177,8 @@ function libFor(i) {
 function libAsVariant(o) {
   const lang = LANG === 'ru' ? 'ru' : 'uk', P = LIB.products;
   return {
-    name: rname(o.r), _rid: o.r.id, _items: o.fit.items, photo: o.r.photo, steps: rsteps(o.r), note: rnote(o.r),
+    name: rname(o.r), _rid: o.r.id, _items: o.fit.items, photo: o.r.photo, note: rnote(o.r),
+    steps: o.fit.side && SIDE_STEP[o.fit.side] ? [...(rsteps(o.r) || []), SIDE_STEP[o.fit.side][lang === 'ru' ? 1 : 0]] : rsteps(o.r),
     kcal: o.fit.macros.kcal, p: o.fit.macros.p, f: o.fit.macros.f, c: o.fit.macros.c,
     ingredients: o.fit.items.map(it => it.g ? `${it.pcs ? it.pcs + ' шт' : it.g + ' г'} · ${it.from && P[it.p] ? P[it.p][lang] : it.n}` : it.n),
   };
@@ -1170,7 +1188,7 @@ function libPick(i, pick) {
   const id = ALIAS[pick.slice(2)] || pick.slice(2);
   const o = libFor(i).find(o => o.r.id === id) || (() => {
     const r = (LIB.recipes || []).find(r => r.id === id); const m = MEALS[i];
-    return r ? { r, fit: fitRecipe(applySwaps(r), { kcal: m.kcal, p: m.p, f: m.f, c: m.c }, LIB.products) } : null;
+    return r ? { r, fit: fitMeal(applySwaps(r), m) } : null;
   })();
   return o ? libAsVariant(o) : null;
 }
