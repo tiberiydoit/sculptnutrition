@@ -1138,11 +1138,11 @@ function fitRecipe(recipe, target, PRODUCTS) {
 }
 
 let LIB = { products: {}, recipes: [] };
-// Обід і вечеря — це «основні страви»: рецепт з одного підходить і для іншого
-const MAIN_MEALS = ['обід', 'вечеря'];
+// Рецепт показуємо лише в тому прийомі, для якого він позначений:
+// обід — білок + гарнір (крупа, картопля, паста), вечеря — переважно білок, сніданок — свій набір
 function mealOk(r, base) {
   const m = r.meals || [];
-  return !m.length || m.includes(base) || (MAIN_MEALS.includes(base) && m.some(x => MAIN_MEALS.includes(x)));
+  return !m.length || m.includes(base);
 }
 const _fitCache = {};
 function libFor(i) {
@@ -1914,7 +1914,9 @@ function planDay(day) {
     if (!ok(pick)) {
       // Пропозиція на сьогодні не змінюється протягом дня (навіть якщо додали улюблене чи оновилась база)
       const k = mem ? mem[String(i)] : null;
-      if (ok(k) && !used.has(pickKey(i, k))) { pick = k; state = 'sugg'; }
+      // …але якщо збережена пропозиція не для цього прийому (напр. обідня страва на вечерю) — підбираємо нову
+      const fitsMeal = k => typeof k !== 'string' || !k.startsWith('r:') || (r => !r || mealOk(r, baseKey(m.name)))((LIB.recipes || []).find(r => r.id === (ALIAS[k.slice(2)] || k.slice(2))));
+      if (ok(k) && fitsMeal(k) && !used.has(pickKey(i, k))) { pick = k; state = 'sugg'; }
       else {
         const o = rankFor(i, day, used)[0];
         if (!o) { out.push({ pick: null, v: null, state: 'none' }); return; }
