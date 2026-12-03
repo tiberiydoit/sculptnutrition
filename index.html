@@ -1081,51 +1081,64 @@ async function post(op, quiet) {
 // фіксована (соуси) і овочі (не рахуються). Шукаємо множники для трьох частин,
 // щоб Б/Ж/В прийому збіглися з ціллю, далі округлюємо грами.
 function fitRecipe(recipe, target, PRODUCTS) {
-  const groups = { protein: { p: 0, f: 0, c: 0 }, carb: { p: 0, f: 0, c: 0 }, fat: { p: 0, f: 0, c: 0 } };
-  const fixed = { p: 0, f: 0, c: 0 };
-  (recipe.ingredients || []).forEach(it => {
-    const pr = PRODUCTS[it.p];
-    if (!pr || !it.g) return;
-    const k = it.g / 100, bucket = groups[pr.role] || fixed;
-    bucket.p += pr.p * k; bucket.f += pr.f * k; bucket.c += pr.c * k;
-  });
-  const keys = ['protein', 'carb', 'fat'].filter(g => groups[g].p + groups[g].f + groups[g].c > 0.5);
-  const T = { p: Math.max(target.p || 0, 0), f: Math.max(target.f || 0, 0), c: Math.max(target.c || 0, 0) };
-  // Головне — калорії й білок; жири й вуглеводи — м'якше (ваги відносні)
-  const TK = 4 * T.p + 9 * T.f + 4 * T.c;
-  const W = { p: 1.5 / Math.max(T.p, 10) ** 2, f: 0.6 / Math.max(T.f, 15) ** 2, c: 0.8 / Math.max(T.c, 20) ** 2 };
-  const WK = 3 / Math.max(TK, 150) ** 2;
-  Object.keys(groups).forEach(g => groups[g].k = 4 * groups[g].p + 9 * groups[g].f + 4 * groups[g].c);
-  fixed.k = 4 * fixed.p + 9 * fixed.f + 4 * fixed.c;
-  const LAMBDA = 0.002, LO = 0.35, HI = 3.5;
-  const x = { protein: 1, carb: 1, fat: 1 };
-  for (let it = 0; it < 200; it++) {
-    let moved = 0;
-    keys.forEach(g => {
-      const before = x[g];
-      let num = LAMBDA, den = LAMBDA;
-      ['p', 'f', 'c', 'k'].forEach(m => {
-        let rest = fixed[m];
-        keys.forEach(h => { if (h !== g) rest += x[h] * groups[h][m]; });
-        const w = m === 'k' ? WK : W[m], t = m === 'k' ? TK : T[m];
-        num += w * groups[g][m] * (t - rest);
-        den += w * groups[g][m] ** 2;
-      });
-      x[g] = Math.min(HI, Math.max(LO, num / den));
-      moved = Math.max(moved, Math.abs(x[g] - before));
-    });
-    if (moved < 1e-4) break;   // зійшлося — далі рахувати немає сенсу
-  }
-  // Грами після масштабу, з округленням: штуки — цілі, протеїн/олія — до 5/1 г, решта — до 5 г
-  const items = (recipe.ingredients || []).map(it => {
-    const pr = PRODUCTS[it.p];
-    if (!pr || !it.g) return { n: it.n, g: null, pcs: null, p: null };
-    const scale = groups[pr.role] ? x[pr.role] : 1;
-    let g = it.g * scale, pcs = null;
+  // Покрокова формула (так рахує тренер), кожен крок можна перевірити на калькуляторі:
+  //  1) білкові продукти (м'ясо, риба, яйця, сир, йогурт, тофу) дають 80% норми білка — це основа прийому;
+  //  2) жирові продукти (олія, авокадо, горіхи, сир) докладають жири до норми; якщо м'ясо вже дало більше — мінімум;
+  //  3) вуглеводні продукти (крупа, хліб, картопля, фрукти) добирають калорії до норми;
+  //  4) якщо калорій усе ще забагато — урізаємо жири; якщо замало і немає вуглеводів — додаємо білок, потім жири.
+  // Не змінюються: соуси/спеції та дрібні вуглеводні добавки (≤20 г у рецепті: мед, вівсянка в котлетах, родзинки).
+  const PROT_SHARE = 0.8, LO = 0.2, HI = 4;
+  const ings = recipe.ingredients || [];
+  const T = { kcal: Math.max(target.kcal || 0, 0), p: Math.max(target.p || 0, 0), f: Math.max(target.f || 0, 0), c: Math.max(target.c || 0, 0) };
+  if (!T.kcal) T.kcal = 4 * T.p + 9 * T.f + 4 * T.c;
+  const roleOf = it => {
+    const pr = PRODUCTS[it.p]; if (!pr || !it.g) return null;
+    if (pr.role === 'carb' && it.g <= 20 && !it._from) return 'fixed';
+    return ['protein', 'carb', 'fat'].includes(pr.role) ? pr.role : 'fixed';
+  };
+  const grams = (it, s) => {   // округлення: штуки — цілі, олія/масло — до 1 г, решта — до 5 г
+    const pr = PRODUCTS[it.p]; let g = it.g * s, pcs = null;
     if (pr.piece_g && it.pcs) { pcs = Math.max(1, Math.round(g / pr.piece_g)); g = pcs * pr.piece_g; }
     else if (it.p === 'oil' || it.p === 'butter') g = Math.max(1, Math.round(g));
     else g = Math.max(5, Math.round(g / 5) * 5);
-    return { n: it.n, g, pcs, p: it.p, from: it._from };
+    return { g, pcs };
+  };
+  const sum = (role, s) => {
+    const t = { kcal: 0, p: 0, f: 0, c: 0 };
+    ings.forEach(it => { if (roleOf(it) !== role) return; const pr = PRODUCTS[it.p], k = (role === 'fixed' ? it.g : grams(it, s).g) / 100;
+      t.kcal += pr.kcal * k; t.p += pr.p * k; t.f += pr.f * k; t.c += pr.c * k; });
+    return t;
+  };
+  const has = r => ings.some(it => roleOf(it) === r);
+  const clamp = v => Math.min(HI, Math.max(LO, isFinite(v) ? v : 1));
+  const x = { protein: 1, carb: 1, fat: 1 };
+  const fixed = sum('fixed', 1), base = { protein: sum('protein', 1), carb: sum('carb', 1), fat: sum('fat', 1) };
+  // 1) білок
+  if (has('protein') && T.p && base.protein.p > 0) x.protein = clamp(PROT_SHARE * T.p / base.protein.p);
+  let prot = sum('protein', x.protein);
+  // 2) жири
+  if (has('fat') && base.fat.f > 0) x.fat = clamp((T.f - fixed.f - prot.f - base.carb.f) / base.fat.f);
+  let fat = sum('fat', x.fat);
+  // 3) вуглеводи — добирають калорії
+  if (has('carb') && base.carb.kcal > 0) x.carb = clamp((T.kcal - fixed.kcal - prot.kcal - fat.kcal) / base.carb.kcal);
+  let carb = sum('carb', x.carb);
+  // 4) докоригувати калорії
+  let diff = T.kcal - (fixed.kcal + prot.kcal + fat.kcal + carb.kcal);
+  if (diff < 0 && has('fat') && base.fat.kcal > 0) { x.fat = clamp(x.fat + diff / base.fat.kcal); fat = sum('fat', x.fat); }
+  else if (diff > 0 && !has('carb')) {
+    if (has('protein') && base.protein.kcal > 0) {   // спершу білок — до 110% норми
+      const capP = Math.max(x.protein, 1.1 * T.p / Math.max(base.protein.p, 1));
+      x.protein = clamp(Math.min(capP, x.protein + diff / base.protein.kcal)); prot = sum('protein', x.protein);
+      diff = T.kcal - (fixed.kcal + prot.kcal + fat.kcal);
+    }
+    if (diff > 0 && has('fat') && base.fat.kcal > 0) { x.fat = clamp(x.fat + diff / base.fat.kcal); fat = sum('fat', x.fat); }
+  }
+  const items = ings.map(it => {
+    const role = roleOf(it);
+    if (!role) return { n: it.n, g: null, pcs: null, p: null };
+    if (role === 'fixed') return { n: it.n, g: it.g, pcs: it.pcs || null, p: it.p, from: it._from };
+    const r = grams(it, x[role]);
+    return { n: it.n, g: r.g, pcs: r.pcs, p: it.p, from: it._from };
   });
   const tot = { kcal: 0, p: 0, f: 0, c: 0 };
   items.forEach(it => {
@@ -1133,7 +1146,11 @@ function fitRecipe(recipe, target, PRODUCTS) {
     const k = it.g / 100; tot.kcal += pr.kcal * k; tot.p += pr.p * k; tot.f += pr.f * k; tot.c += pr.c * k;
   });
   Object.keys(tot).forEach(k => tot[k] = Math.round(tot[k]));
-  const err = target.kcal ? Math.abs(tot.kcal - target.kcal) / target.kcal : 0;
+  let err = target.kcal ? Math.abs(tot.kcal - target.kcal) / target.kcal : 0;
+  // Страва не підходить цій нормі (не показуємо), якщо через склад рецепта:
+  //  жири вийшли більше ніж у 1,5 раза понад норму (мінімум +8 г), або вуглеводів менше половини норми
+  if (tot.f > Math.max(T.f * 1.5, T.f + 8)) err = Math.max(err, 1);
+  if (T.c >= 30 && tot.c < T.c * 0.5) err = Math.max(err, 1);
   return { items, macros: tot, scale: x, fit: err };
 }
 
@@ -1155,7 +1172,9 @@ const SIDE_STEP = {
 function fitMeal(r, m) {
   const P = LIB.products, t = { kcal: m.kcal, p: m.p, f: m.f, c: m.c };
   const f = fitRecipe(r, t, P), side = AUTO_SIDE[baseKey(m.name)];
-  if (!side || !P[side[0]] || (t.c || 0) < 15 || (t.c || 0) - f.macros.c < 15) return f;
+  // гарнір — лише якщо в рецепті немає свого джерела вуглеводів (крупа, хліб, картопля, фрукти)
+  const ownCarb = (r.ingredients || []).some(it => it.g > 20 && P[it.p] && P[it.p].role === 'carb');
+  if (!side || !P[side[0]] || ownCarb || (t.c || 0) < 15 || (t.c || 0) - f.macros.c < 15) return f;
   const f2 = fitRecipe({ ...r, ingredients: [...(r.ingredients || []), { p: side[0], g: side[1], n: P[side[0]].uk, _from: 1 }] }, t, P);
   if (f2.fit > 0.12 && f2.fit > f.fit) return f;
   f2.side = side[0];
