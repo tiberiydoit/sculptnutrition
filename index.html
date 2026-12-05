@@ -1211,19 +1211,6 @@ function libPick(i, pick) {
   })();
   return o ? libAsVariant(o) : null;
 }
-const RCATS = [
-  ['bowl',   'Боули',          'Боулы',           /боул|bowl|поке/i],
-  ['porr',   'Каші',           'Каши',            /каш|пшон|овсян|вівсян|манн|запеченн.*овс|вівсянка/i],
-  ['eggs',   'Яйця',           'Яйца',            /омлет|яичниц|яєчн|яйц|яєць|скрембл|скрэмбл|фрітат|фриттат|шакшук|бенедикт|benedict/i],
-  ['pan',    'Млинці',         'Блины',           /блин|млинц|оладь|сирник|сырник/i],
-  ['salad',  'Салати',         'Салаты',          /салат/i],
-  ['fish',   'Риба',           'Рыба',            /тун|треск|тріск|лосос|(^|[^г])р[иы]б|минта|хек|кревет|кальмар|форел|скумбр|сьомг|семг|тилап|дорад|сибас|мідії|мидии|сардин/i],
-  ['meat',   "М'ясо з крупою", 'Мясо с крупой',   /круп.*м[яʼ']?[ая]с|мясо|м'ясо|курк|куриц|куряч|индейк|індич|тефтел|котлет|говяд|ялович|свин|печін|печень|стегн|бедр|фарш|шаурм|плов|тако|телятин|теляч|стейк з ялович|бефстроган|фрикадел|чилі кон|чили кон/i],
-  ['dairy',  'Сир і коктейлі', 'Творог и коктейли', /творог|творож|кисломол|коктейл|cocktail|йогурт|^сир |сирн/i],
-  ['toast',  'Тости',          'Тосты',           /тост|сэндвич|сендвіч|пита|піта|хліб|хлеб|бейгл|лаваш|тортиль|кесадиль|буріто|буррито|такос|тако|круас/i],
-  ['plant',  'Тофу і темпе',   'Тофу и темпе',    /тофу|темпе|сейтан/i],
-  ['soup',   'Супи',           'Супы',            /суп/i],
-];
 // Фото рецептів: мініатюра t/… (360px) для карток і списків, стиснуте o/… (800px) для відкритого рецепта.
 // Якщо готової версії ще нема (нове фото з бота) — показуємо оригінал.
 function phUrl(p, kind) {
@@ -1269,7 +1256,83 @@ function photoFor(v) {
   return r ? r.photo : null;
 }
 const rnames = r => r.name + ' ' + (r.name_ru || '');
-function recipeCats(name) { return RCATS.filter(c => c[3].test(name)).map(c => c[0]); }
+// ── Розділи бібліотеки рецептів: за основним продуктом (з інгредієнтів) + тип страви (з назви) ──
+// [ключ, укр, рос, емодзі]
+const RTAGS = {
+  eggs:     ['Яйця', 'Яйца', '🍳'],
+  porridge: ['Каші й вівсянка', 'Каши и овсянка', '🥣'],
+  dairy:    ['Сир і йогурт', 'Творог и йогурт', '🥛'],
+  whey:     ['З протеїном', 'С протеином', '💪'],
+  pancakes: ['Сирники й млинці', 'Сырники и блины', '🥞'],
+  sandwich: ['Сендвічі й тости', 'Сэндвичи и тосты', '🥪'],
+  bowl:     ['Боули', 'Боулы', '🥙'],
+  salad:    ['Салати', 'Салаты', '🥗'],
+  chicken:  ['Курка', 'Курица', '🍗'],
+  turkey:   ['Індичка', 'Индейка', '🦃'],
+  meat:     ["Яловичина й свинина", 'Говядина и свинина', '🥩'],
+  fish:     ['Риба й морепродукти', 'Рыба и морепродукты', '🐟'],
+  veg:      ["Без м'яса", 'Без мяса', '🌱'],
+  pasta:    ['Паста й локшина', 'Паста и лапша', '🍝'],
+  grain:    ['З крупою', 'С крупой', '🍚'],
+  potato:   ['Картопля й батат', 'Картофель и батат', '🥔'],
+  cutlet:   ['Котлети й тефтелі', 'Котлеты и тефтели', '🧆'],
+  bake:     ['Запіканки', 'Запеканки', '🥘'],
+  soup:     ['Супи', 'Супы', '🍲'],
+  sweet:    ['Солодке', 'Сладкое', '🍓'],
+};
+// Порядок розділів у кожному прийомі — найпотрібніші першими
+const RTAG_ORDER = {
+  'сніданок': ['eggs', 'porridge', 'dairy', 'whey', 'pancakes', 'sandwich', 'sweet', 'grain', 'fish', 'bowl', 'salad', 'veg', 'chicken', 'turkey', 'meat'],
+  'обід':     ['chicken', 'turkey', 'meat', 'fish', 'veg', 'pasta', 'grain', 'potato', 'bowl', 'salad', 'cutlet', 'bake', 'soup', 'eggs'],
+  'вечеря':   ['chicken', 'turkey', 'meat', 'fish', 'eggs', 'dairy', 'veg', 'salad', 'cutlet', 'bake', 'soup', 'bowl'],
+};
+const RTAG_PROT = {
+  chicken: ['chicken', 'chicken_thigh', 'chicken_mince', 'liver_chicken'],
+  turkey: ['turkey', 'turkey_mince', 'ham'],
+  meat: ['beef_lean', 'beef_mince', 'pork_lean', 'bacon'],
+  fish: ['cod', 'tilapia', 'tuna_steak', 'tuna_can', 'salmon', 'salmon_salted', 'trout', 'mackerel', 'sardines', 'herring', 'hake', 'shrimp', 'squid', 'mussels'],
+  eggs: ['egg', 'egg_white'],
+  dairy: ['cottage5', 'cottage_low', 'cottage9', 'cottage_grain', 'greek_yog', 'greek_yog10', 'ricotta', 'kefir'],
+  veg: ['tofu', 'tempeh', 'seitan', 'falafel', 'edamame', 'beans_white', 'beans_red', 'beans_tomato', 'chickpeas', 'chickpeas_can', 'lentils'],
+};
+const RTAG_BASE = {
+  porridge: [['oats', 'oat_flour', 'granola', 'muesli', 'millet', 'semolina'], 30],
+  pasta: [['pasta', 'pasta_wg', 'soba', 'rice_noodles', 'glass_noodles'], 30],
+  grain: [['rice', 'rice_basmati', 'brown_rice', 'buckwheat', 'quinoa', 'bulgur', 'couscous', 'barley', 'grain', 'millet'], 30],
+  potato: [['potato', 'sweet_potato'], 100],
+};
+const RTAG_NAME = [
+  ['porridge', /каш[аі]|вівсянк|овсянк|вівсяна|овсяная|гранол|мюсл/i],
+  ['pancakes', /млин|сирник|сырник|оладь|панкейк|блин|деруни|драник/i],
+  ['salad', /^(теплий |тёплый |зелений |зелёный |грецький |греческий )?салат/i],
+  ['bowl', /боул|bowl|поке|-дон\b/i],
+  ['cutlet', /котлет|тефтел|фрикадел/i],
+  ['bake', /запік|запек|гратен/i],
+  ['soup', /суп/i],
+  ['sandwich', /сендвіч|сэндвич|бутерброд|піта|пита|лаваш|тортиль|кесадиль|буріто|буррито|такос|тако|бейгл|круас|на тості|на тосте|^тост/i],
+];
+const _rtagCache = {};
+function recipeTags(r) {
+  if (_rtagCache[r.id]) return _rtagCache[r.id];
+  const P = LIB.products || {}, ings = (r.ingredients || []).filter(it => it.p && it.g && P[it.p]);
+  const tags = new Set(), gOf = ids => ings.filter(it => ids.includes(it.p)).reduce((s, it) => s + it.g, 0);
+  // головний білок — продукт, що дає найбільше білка
+  const byGroup = {};
+  ings.forEach(it => { for (const [k, ids] of Object.entries(RTAG_PROT)) if (ids.includes(it.p)) byGroup[k] = (byGroup[k] || 0) + P[it.p].p * it.g / 100; });
+  const groups = Object.entries(byGroup).sort((a, b) => b[1] - a[1]);
+  if (groups.length) tags.add(groups[0][0]);
+  if (gOf(RTAG_PROT.dairy.filter(p => p.startsWith('cottage') || p === 'ricotta')) >= 100) tags.add('dairy');
+  if (gOf(['whey']) > 0) tags.add('whey');
+  for (const [k, [ids, min]] of Object.entries(RTAG_BASE)) if (gOf(ids) >= min) tags.add(k);
+  if (gOf(['banana', 'berries', 'apple', 'honey', 'jam', 'syrup', 'dark_choc', 'cocoa', 'dates', 'raisins', 'mango', 'pear', 'peach']) >= 60 && !['chicken', 'turkey', 'meat', 'fish'].some(k => byGroup[k])) tags.add('sweet');
+  // «… + тост» — це гарнір, а не тип страви; «без лаваша» — не сендвіч
+  const nm = (r.name.split('+')[0] + ' ' + (r.name_ru || '').split('+')[0]).replace(/без лаваш\S*/gi, '');
+  RTAG_NAME.forEach(([k, re]) => { if (re.test(nm)) tags.add(k); });
+  // від 2 яєць — страва з яйцями (але не каша чи млинці, де яйця лише зв'язують тісто)
+  if (tags.has('porridge') || tags.has('pancakes')) tags.delete('eggs');
+  else if (gOf(RTAG_PROT.eggs) >= 100) tags.add('eggs');
+  return (_rtagCache[r.id] = [...tags]);
+}
 let _libQuery = '', _libCat = 'all';
 function dishCard(v, i, pick, idx) {
   const on = today().picks[String(i)] === pick;
@@ -1298,11 +1361,15 @@ function renderLib(i) {
   const L = y(), all = libFor(i);
   if (!all.length) return '';
   const counts = {};
-  all.forEach(o => recipeCats(rnames(o.r)).forEach(c => counts[c] = (counts[c] || 0) + 1));
-  const lang = LANG === 'ru' ? 2 : 1, favs = KV.get('fav', []), nfav = all.filter(o => favs.includes('r:' + o.r.id)).length;
+  all.forEach(o => recipeTags(o.r).forEach(c => counts[c] = (counts[c] || 0) + 1));
+  const lang = LANG === 'ru' ? 1 : 0, favs = KV.get('fav', []), nfav = all.filter(o => favs.includes('r:' + o.r.id)).length;
+  // розділи: у порядку для цього прийому; лише ті, де ≥2 рецепти і не всі підряд
+  const order = RTAG_ORDER[baseKey(MEALS[i].name)] || Object.keys(RTAGS);
+  const cats = order.filter(k => counts[k] >= 2 && counts[k] < all.length);
+  if (_libCat !== 'all' && _libCat !== 'fav' && !cats.includes(_libCat)) _libCat = 'all';
   const chips = [`<button class="fchip ${_libCat === 'all' ? 'on' : ''}" onclick="setLibCat(${i}, 'all')">${L.all}<small>${all.length}</small></button>`]
     .concat(nfav ? [`<button class="fchip ${_libCat === 'fav' ? 'on' : ''}" onclick="setLibCat(${i}, 'fav')">❤️<small>${nfav}</small></button>`] : [])
-    .concat(RCATS.filter(c => counts[c[0]]).map(c => `<button class="fchip ${_libCat === c[0] ? 'on' : ''}" onclick="setLibCat(${i}, '${c[0]}')">${c[lang]}<small>${counts[c[0]]}</small></button>`));
+    .concat(cats.map(k => `<button class="fchip ${_libCat === k ? 'on' : ''}" onclick="setLibCat(${i}, '${k}')">${RTAGS[k][2]} ${RTAGS[k][lang]}<small>${counts[k]}</small></button>`));
   return `<div class="rc-title"><b>${L.libTitle}</b><span>${all.length}</span></div><div class="lib-hint">${L.libHint}</div>
     <div class="chips-row">${chips.join('')}</div>
     <input class="lib-search" placeholder="${L.libSearch}" value="${esc(_libQuery)}" oninput="_libQuery=this.value; $('sLibList').innerHTML=libListHTML(${i})">
@@ -1313,7 +1380,7 @@ function libListHTML(i) {
   const q = _libQuery.trim().toLowerCase(), L = y();
   const favs = KV.get('fav', []);
   const list = libFor(i).filter(o => (!q || rnames(o.r).toLowerCase().includes(q))
-    && (_libCat === 'all' || (_libCat === 'fav' ? favs.includes('r:' + o.r.id) : recipeCats(rnames(o.r)).includes(_libCat))));
+    && (_libCat === 'all' || (_libCat === 'fav' ? favs.includes('r:' + o.r.id) : recipeTags(o.r).includes(_libCat))));
   if (!list.length) return `<div class="empty">${L.libNone}</div>`;
   return `<div class="rgrid">${list.map(o => dishCard(libAsVariant(o), i, 'r:' + o.r.id)).join('')}</div>`;
 }
