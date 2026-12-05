@@ -1220,8 +1220,8 @@ const RCATS = [
   ['fish',   'Риба',           'Рыба',            /тун|треск|тріск|лосос|(^|[^г])р[иы]б|минта|хек|кревет|кальмар|форел|скумбр|сьомг|семг|тилап|дорад|сибас|мідії|мидии|сардин/i],
   ['meat',   "М'ясо з крупою", 'Мясо с крупой',   /круп.*м[яʼ']?[ая]с|мясо|м'ясо|курк|куриц|куряч|индейк|індич|тефтел|котлет|говяд|ялович|свин|печін|печень|стегн|бедр|фарш|шаурм|плов|тако|телятин|теляч|стейк з ялович|бефстроган|фрикадел|чилі кон|чили кон/i],
   ['dairy',  'Сир і коктейлі', 'Творог и коктейли', /творог|творож|кисломол|коктейл|cocktail|йогурт|^сир |сирн/i],
-  ['toast',  'Тости',          'Тосты',           /тост|сэндвич|сендвіч|пита|піта|хліб|хлеб|бейгл/i],
-  ['plant',  'Тофу і темпе',   'Тофу и темпе',    /тофу|темпе/i],
+  ['toast',  'Тости',          'Тосты',           /тост|сэндвич|сендвіч|пита|піта|хліб|хлеб|бейгл|лаваш|тортиль|кесадиль|буріто|буррито|такос|тако|круас/i],
+  ['plant',  'Тофу і темпе',   'Тофу и темпе',    /тофу|темпе|сейтан/i],
   ['soup',   'Супи',           'Супы',            /суп/i],
 ];
 // Фото рецептів: мініатюра t/… (360px) для карток і списків, стиснуте o/… (800px) для відкритого рецепта.
@@ -2332,9 +2332,9 @@ function itemsOf(i, pick) {
   });
 }
 const SHOP_CATS = [
-  ['meat', ['chicken', 'chicken_thigh', 'chicken_mince', 'turkey', 'turkey_mince', 'beef_lean', 'beef_mince', 'pork_lean', 'liver_chicken', 'cod', 'tilapia', 'tuna_steak', 'tuna_can', 'salmon', 'salmon_salted', 'trout', 'mackerel', 'shrimp', 'squid', 'bacon', 'egg', 'egg_white', 'tofu']],
+  ['meat', ['chicken', 'chicken_thigh', 'chicken_mince', 'turkey', 'turkey_mince', 'beef_lean', 'beef_mince', 'pork_lean', 'liver_chicken', 'cod', 'tilapia', 'tuna_steak', 'tuna_can', 'salmon', 'salmon_salted', 'trout', 'mackerel', 'shrimp', 'squid', 'bacon', 'egg', 'egg_white', 'tofu', 'herring', 'hake', 'seitan', 'tempeh', 'ham', 'sardines', 'mussels']],
   ['dairy', ['cottage5', 'cottage_low', 'cottage9', 'cottage_grain', 'greek_yog', 'greek_yog10', 'milk25', 'milk15', 'kefir', 'oat_milk', 'almond_milk', 'cream_cheese', 'feta', 'mozzarella', 'ricotta', 'hard_cheese', 'parmesan', 'adyghe', 'sour_cream', 'cream10', 'butter', 'whey']],
-  ['grain', ['rice', 'rice_basmati', 'brown_rice', 'buckwheat', 'quinoa', 'bulgur', 'couscous', 'millet', 'barley', 'oat_flour', 'oats', 'muesli', 'granola', 'semolina', 'flour', 'pasta', 'pasta_wg', 'soba', 'rice_noodles', 'grain', 'pita_wg', 'bread_wg', 'bread_rye', 'tortilla', 'lavash', 'crispbread', 'rice_cakes', 'beans_white', 'beans_red', 'chickpeas', 'chickpeas_can', 'lentils', 'corn']],
+  ['grain', ['rice', 'rice_basmati', 'brown_rice', 'buckwheat', 'quinoa', 'bulgur', 'couscous', 'millet', 'barley', 'oat_flour', 'oats', 'muesli', 'granola', 'semolina', 'flour', 'pasta', 'pasta_wg', 'soba', 'rice_noodles', 'grain', 'pita_wg', 'bread_wg', 'bread_rye', 'tortilla', 'lavash', 'crispbread', 'rice_cakes', 'beans_white', 'beans_red', 'chickpeas', 'chickpeas_can', 'lentils', 'corn', 'glass_noodles', 'breadcrumbs', 'croissant', 'bagel', 'falafel']],
   ['fruit', ['banana', 'apple', 'berries', 'orange', 'mandarin', 'pear', 'kiwi', 'mango', 'pineapple', 'grapes', 'peach', 'dates', 'raisins', 'dried_apricot', 'avocado', 'potato', 'sweet_potato']],
 ];
 function weekShopList() {
