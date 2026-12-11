@@ -314,6 +314,43 @@
   .spinner { width: 32px; height: 32px; border-radius: 50%; border: 3px solid var(--card2); border-top-color: var(--accent); animation: spin .8s linear infinite; margin-bottom: 18px; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
+  /* ── v4: розмиття, преміальні дрібниці ── */
+  .overlay { background: rgba(6,6,8,.34); backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); }
+  .overlay.overlay2 { background: rgba(0,0,0,.2); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  html.sh-open .app { filter: none; }
+  .sheet { background: linear-gradient(180deg, #19191e 0, var(--bg) 160px); }
+  .card { box-shadow: inset 0 1px 0 rgba(255,255,255,.035); }
+  .meal { transition: transform .18s ease; } .meal:active { transform: scale(.985); }
+  .meal.pop .meal-check { animation: pop .42s cubic-bezier(.3,1.7,.5,1); }
+  @keyframes pop { 0% { transform: scale(.55); } 100% { transform: scale(1); } }
+  #main > section:not(.hidden) { animation: tabIn .32s cubic-bezier(.32,.72,0,1); }
+  @keyframes tabIn { from { opacity: 0; transform: translateY(8px); } }
+  .ph-chip.cta { background: var(--accent); color: #fff; border: 0; font-weight: 600; }
+  .w-prog { display: block; width: 100%; margin-top: 12px; padding-top: 12px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
+  #rulesSegs { margin: 4px 0 6px; }
+  .sys-task { background: var(--accent-dim); border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; font-size: 14px; color: var(--text2); }
+  .sys-task b { color: var(--accent); }
+  .search-box { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 14px; padding: 0 14px; margin: 6px 0 4px; color: var(--muted); }
+  .search-box svg { width: 18px; height: 18px; flex: none; }
+  .search-box input { flex: 1; background: none; border: 0; outline: none; color: var(--text); font: inherit; font-size: 16px; padding: 13px 0; }
+  .chat { display: flex; flex-direction: column; gap: 12px; }
+  .msg { display: flex; gap: 10px; align-items: flex-end; }
+  .msg.me { justify-content: flex-end; }
+  .msg .bub { padding: 11px 14px; border-radius: 18px; font-size: 15px; line-height: 1.45; max-width: 86%; }
+  .msg.me .bub { background: var(--accent); color: #fff; border-bottom-right-radius: 6px; font-weight: 600; }
+  .msg.coach .bub { background: var(--card); color: var(--text2); border-bottom-left-radius: 6px; max-width: 100%; }
+  .msg.coach > div { max-width: 86%; }
+  .msg .bub ul, .msg .bub ol { padding-left: 18px; margin: 4px 0; }
+  .msg .bub p { margin: 0 0 6px; }
+  .msg .who { font-size: 12px; color: var(--muted); margin: 0 0 4px 4px; }
+  .msg .av { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #fff; background: linear-gradient(135deg, #3b4d5c, #0b1015); border: 1px solid rgba(255,255,255,.25); }
+  .day-pills { display: flex; gap: 6px; overflow-x: auto; margin-top: 10px; padding-bottom: 2px; scrollbar-width: none; }
+  .day-pills::-webkit-scrollbar { display: none; }
+  .dp { flex: 1 0 44px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; border-radius: 12px; border: 0; background: var(--card); color: var(--muted); font: inherit; cursor: pointer; }
+  .dp b { font-size: 16px; color: var(--text); } .dp small { font-size: 11px; text-transform: capitalize; }
+  .dp.on { background: var(--accent); color: rgba(255,255,255,.85); } .dp.on b { color: #fff; }
+  .swap-row small.mac { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+
   /* ── Шторки v3: стос як в iOS ── */
   html.sh-open, html.sh-open body { background: #000; }
   .app { transition: transform .5s cubic-bezier(.32,.72,0,1), filter .5s ease, border-radius .5s; transform-origin: 50% var(--oy, 50vh); }
@@ -700,6 +737,10 @@
       <h1 class="hello"><span id="tHello"></span> <span class="name" id="clientName"></span></h1>
       <span class="goal-pill hidden" id="goalPill"></span>
       <div id="coachNote"></div>
+      <div class="section" id="weightSection">
+        <div class="section-title"><span id="tWeight"></span></div>
+        <div class="card" id="weightCard"></div>
+      </div>
 
       <div class="section">
         <div class="section-title"><span id="tNorm"></span></div>
@@ -734,10 +775,6 @@
         <div class="card" id="rhythm"></div>
       </div>
 
-      <div class="section" id="weightSection">
-        <div class="section-title"><span id="tWeight"></span></div>
-        <div class="card" id="weightCard"></div>
-      </div>
 
       <div class="section">
         <div class="card how" id="how">
@@ -754,15 +791,17 @@
     <section id="tab-rules" class="hidden">
       <h1 class="hello" id="tRulesTitle"></h1>
       <p class="sub" id="tRulesSub"></p>
-      <div class="section">
+      <div class="segs" id="rulesSegs"></div>
+      <div class="section" id="rsSys">
         <div class="section-title" id="tPrinciples"></div>
         <div id="principles"></div>
       </div>
-      <div class="section">
+      <div class="section hidden" id="rsProd"><div id="prodBody"></div></div>
+      <div class="section rs-mode">
         <div class="section-title" id="tTiming"></div>
         <div class="card acc" id="accTiming"><button class="acc-h" onclick="this.parentNode.classList.toggle('open')"><span class="num" id="timingIco"></span><span class="t" id="timingTitle"></span><span class="chev" id="timingChev"></span></button><div class="acc-b"><p id="timingBody"></p></div></div>
       </div>
-      <div class="section">
+      <div class="section rs-mode">
         <div class="section-title" id="tRule"></div>
         <div class="card">
           <div class="pie-wrap">
@@ -776,7 +815,6 @@
         <div class="card acc" style="margin-top:8px"><button class="acc-h" onclick="this.parentNode.classList.toggle('open')"><span class="num">?</span><span class="t" id="ruleHow"></span><span class="chev" id="ruleChev"></span></button>
           <div class="acc-b"><div id="ruleText"></div><div class="tags" id="ruleTags"></div></div></div>
       </div>
-      <div class="section" id="refBody"></div>
     </section>
 
     <!-- ── Прогрес: календар, фото, статистика ── -->
@@ -1107,6 +1145,7 @@ const ICON = {
   clock: SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
   bulb: SV('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/>'),
   chev: SV('<path d="M9 6l6 6-6 6"/>', 2.2),
+  search: SV('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', 2.2),
   check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2.6),
   close: SV('<path d="M6 6l12 12M18 6L6 18"/>', 2.2),
   shuffle: SV('<path d="M20 11a8 8 0 0 0-14.9-3.9M4 4v4h4M4 13a8 8 0 0 0 14.9 3.9M20 20v-4h-4"/>', 2),
@@ -1684,6 +1723,7 @@ function toggleDone(i, ev) {
     if (d.picks[String(i)] == null || !resolvePick(i, d.picks[String(i)])) { const p = planDay(localDay())[i]; if (p && p.pick != null) d.picks[String(i)] = p.pick; }
   }
   saveDay(d); haptic(at < 0 ? 'medium' : 'light');
+  window._pop = at < 0 ? i : null;
   renderMeals();
   if (openIdx === i) refreshSheet(i);
   if (at < 0) { celebrateIfDone(); if (canPhoto() && !dayPhotos(localDay())[String(i)]) setTimeout(() => snack(y().snackPhoto, y().snackBtn, () => photoPick(i)), dayFull(localDay()) ? 2300 : 200); }
@@ -1737,7 +1777,7 @@ function renderWeight() {
   $('weightCard').innerHTML = `
     <div class="w-top"><div><div class="w-val">${fmtKg(last.kg)}<small> ${L.kg}</small></div><div class="muted w-date">${lastDate}</div></div>${btn}</div>
     ${sparkline(recent)}
-    <div class="w-avg">${a0 != null ? `${L.wAvg}: <b>${fmtKg(a0)} ${L.kg}</b>` : ''}${dstr ? `<div class="muted">${dstr}</div>` : ''}</div>${weightNoteHTML()}`;
+    <div class="w-avg">${a0 != null ? `${L.wAvg}: <b>${fmtKg(a0)} ${L.kg}</b>` : ''}${dstr ? `<div class="muted">${dstr}</div>` : ''}</div>${weightNoteHTML()}${typeof SYS2 !== 'undefined' ? `<button class="w-prog" onclick="showTab('prog')">📈 ${S2().prog} →</button>` : ''}`;
 }
 function openWeight() {
   const L = y(), ws = TRACK.weights || [], todayW = ws.find(w => w.day === localDay());
@@ -1879,12 +1919,13 @@ function renderStatic() {
   $('ruleText').innerHTML = L.ruleBody.map(p => `<p style="margin-bottom:10px">${p}</p>`).join('');
   $('ruleTags').innerHTML = L.tags80.map(s => `<span class="tag">${s}</span>`).join('') + L.tags20.map(s => `<span class="tag o">${s}</span>`).join('');
   $('tFaqTitle').textContent = L.faqTitle; $('tFaqSub').textContent = L.faqSub;
-  $('faqList').innerHTML = L.faq.map(([, q, a], i) => `
+  if (typeof SYS2 !== 'undefined' && K()) renderFaq(); else $('faqList').innerHTML = L.faq.map(([, q, a], i) => `
     <div class="card faq" id="faq${i}">
       <button class="row-btn" onclick="toggleFaq(${i})"><span>${q}</span><span class="chev">${ICON.chev}</span></button>
       <div class="faq-a">${a}</div>
     </div>`).join('');
   $('nProg').innerHTML = ICON.chart; $('nProg').setAttribute('aria-label', y().progTitle);
+  if (K()) { $('nProg').classList.add('hidden'); $('nProg').parentNode.classList.add('four'); }   // прогрес відкривається з картки ваги
   $('nPlan').innerHTML = ICON.plan; $('nShop').innerHTML = ICON.cal; $('nShop').setAttribute('aria-label', y().week);
   $('tRhythm').textContent = y().rhythm; $('cookClose').innerHTML = ICON.close; $('nRules').innerHTML = ICON.rules; $('nFaq').innerHTML = ICON.faq;
   $('nPlan').setAttribute('aria-label', L.nPlan); $('nRules').setAttribute('aria-label', L.nRules); $('nFaq').setAttribute('aria-label', L.nFaq);
@@ -2016,7 +2057,7 @@ function showTab(name) {
   if (name === 'shop') renderShop();
   if (name === 'plan') renderMeals();
   if (name === 'prog') renderProgress();
-  if (name === 'rules') renderPrinciples();
+  if (name === 'rules') { renderPrinciples(); rulesSeg(); }
   ['plan', 'shop', 'prog', 'rules', 'faq'].forEach(n => $('tab-' + n).classList.toggle('hidden', n !== name));
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   window.scrollTo(0, 0);
@@ -2641,7 +2682,8 @@ const SHOP_CATS = [
 function weekShopList() {
   const w = weekState(); if (!w) return null;
   const items = {}, free = {};
-  Object.entries(w.days).filter(([d]) => d >= localDay()).forEach(([, dp]) => Object.entries(dp).forEach(([i, pick]) => itemsOf(+i, pick).forEach(it => {
+  const sel = typeof SYS2 !== 'undefined' ? shopDaysSel() : null;
+  Object.entries(w.days).filter(([d]) => d >= localDay() && (!sel || sel.includes(d))).forEach(([, dp]) => Object.entries(dp).forEach(([i, pick]) => itemsOf(+i, pick).forEach(it => {
     if (it.g == null && it.pcs == null) { free[normName(it.name)] = it.name; return; }
     const key = it.p || normName(it.name) + '|' + (it.unit || 'г');
     const e = items[key] = items[key] || { name: it.name, p: it.p, g: 0, pcs: 0, unit: it.unit || 'г', qty: 0 };
@@ -2858,11 +2900,11 @@ function renderMeals() {
     if (sugg && !isDone) pending++;
     const head = `${esc(mealLabel(m.name))}${m.time ? ` · ${esc(m.time)}` : ''}`;
     const body = v
-      ? `<div class="meal-dish">${esc(vname(v))}</div><div class="meal-sub">${sugg && !isDone ? `<span class="sugg">${stateLabel(p.state)}</span> · ` : ''}${isDone ? fmtNum(Math.round(mealEaten(i, v).kcal)) : v.kcal} ${L.kcal}${isDone && portionOf(i) !== 1 ? ` <span class="ph-chip">×${String(portionOf(i)).replace('.', ',')}</span>` : ''}${dayPhotos(localDay())[String(i)] ? ` <span class="ph-chip ok">✓ ${Yl.photoDone}</span>` : isDone && canPhoto() ? ` <button class="ph-chip" onclick="event.stopPropagation(); photoPick(${i})">📸 ${Yl.addPhoto}</button>` : ''}</div>`
+      ? `<div class="meal-dish">${esc(vname(v))}</div><div class="meal-sub">${sugg && !isDone ? `<span class="sugg">${stateLabel(p.state)}</span> · ` : ''}${isDone ? fmtNum(Math.round(mealEaten(i, v).kcal)) : v.kcal} ${L.kcal}${isDone && portionOf(i) !== 1 ? ` <span class="ph-chip">×${String(portionOf(i)).replace('.', ',')}</span>` : ''}${dayPhotos(localDay())[String(i)] ? ` <span class="ph-chip ok">✓ ${Yl.photoDone}</span>` : isDone && canPhoto() ? ` <button class="ph-chip cta" onclick="event.stopPropagation(); photoPick(${i})">📸 ${Yl.addPhoto}</button>` : ''}</div>`
       : `<div class="meal-sub">${m.kcal} ${L.kcal} · ${L.noVariants}</div>`;
     const canSwap = canEdit() && v && !v.out && !isDone && optsFor(i).length > 1;
     return `
-      <div class="card meal ${isDone ? 'done' : ''} ${sugg && !isDone ? 'is-sugg' : ''}" onclick="openSheet(${i})">
+      <div class="card meal ${isDone ? 'done' : ''} ${sugg && !isDone ? 'is-sugg' : ''} ${window._pop === i ? 'pop' : ''}" onclick="openSheet(${i})">
         ${thumbHTML(v, m)}
         <div class="meal-info"><div class="meal-name">${head}</div>${body}</div>
         ${canSwap ? `<button class="meal-swap" aria-label="${Yl.another}" onclick="reroll(${i}, event)">${ICON.shuffle}</button>` : ''}
@@ -2875,6 +2917,7 @@ function renderMeals() {
   renderMacToday(plan, done);
   $('macToday').insertAdjacentHTML('beforeend', adaptHTML(plan, done));
   $('takeDay').innerHTML = canEdit() && pending ? `<button class="main-btn take" onclick="takeDay()">${Yl.takeDay}</button><div class="muted take-hint">${Yl.takeHint}</div>` : '';
+  window._pop = null;
   renderRhythm();
   $('sosWrap').innerHTML = K() ? sosBtnHTML() : ''; renderSysCard();
   renderTip();
@@ -2942,7 +2985,7 @@ function openSwap(rid, orig, mealIdx, pick) {
   const opts = [orig].concat(subsFor(orig));
   openSheet2(L.swapTitle, `<div class="muted" style="font-size:13px;margin:0 2px 12px">${L.swapHint}</div>
     <div class="card" style="padding:4px 16px">${opts.map(p => `<button class="swap-row ${p === cur ? 'on' : ''}" onclick="doSwap('${rid}', '${orig}', '${p}', ${mealIdx}, '${pick}')">
-      <span>${esc(cap(LIB.products[p][lang]))}${p === orig ? ` <small class="muted">· ${L.swapOrig}</small>` : ''}</span>${p === cur ? `<span class="tick">${ICON.check}</span>` : ''}</button>`).join('')}</div>`);
+      <span>${esc(cap(LIB.products[p][lang]))}${p === orig ? ` <small class="muted">· ${L.swapOrig}</small>` : ''}${typeof SYS2 !== 'undefined' ? `<small class="mac">${Math.round(LIB.products[p].kcal)} ${t().kcal} · Б ${Math.round(LIB.products[p].p)} · Ж ${Math.round(LIB.products[p].f)} · В ${Math.round(LIB.products[p].c)} ${S2().per100}</small>` : ''}</span>${p === cur ? `<span class="tick">${ICON.check}</span>` : ''}</button>`).join('')}</div>`);
 }
 function doSwap(rid, orig, to, mealIdx, pick) {
   setSwap(rid, orig, to);
@@ -3063,13 +3106,22 @@ function markSkip(i) {
 }
 
 // ── Ресторан: кухні ──
-function cuisineHTML(sel) {
+function cuisineBodyHTML(sel) {
   const k = K(), c = k.cuisines.find(c => c[0] === sel);
-  return `<div class="chips-row">${k.cuisines.map(([id, e, n]) => `<button class="fchip ${id === sel ? 'on' : ''}" onclick="pickCuisine('${id}')">${e} ${n}</button>`).join('')}</div>
-    <div id="cuisineBody">${c ? `<div class="card cz"><div class="cz-h good">✅ ${k.good}</div>${c[3].map(s => `<div class="cz-r">${esc(s)}</div>`).join('')}
-      <div class="cz-h warn">⚠️ ${k.bad}</div>${c[4].map(s => `<div class="cz-r">${esc(s)}</div>`).join('')}${c[5] ? `<div class="cz-tip">💡 ${esc(c[5])}</div>` : ''}</div>` : ''}</div>`;
+  return c ? `<div class="card cz"><div class="cz-h good">✅ ${k.good}</div>${c[3].map(s => `<div class="cz-r">${esc(s)}</div>`).join('')}
+      <div class="cz-h warn">⚠️ ${k.bad}</div>${c[4].map(s => `<div class="cz-r">${esc(s)}</div>`).join('')}${c[5] ? `<div class="cz-tip">💡 ${esc(c[5])}</div>` : ''}</div>` : '';
 }
-function pickCuisine(id) { window._cz = window._cz === id ? null : id; const el = $('czWrap'); if (el) el.innerHTML = cuisineHTML(window._cz); }
+function cuisineHTML(sel) {
+  const k = K();
+  return `<div class="chips-row">${k.cuisines.map(([id, e, n]) => `<button class="fchip ${id === sel ? 'on' : ''}" data-cz="${id}" onclick="pickCuisine('${id}')">${e} ${n}</button>`).join('')}</div>
+    <div id="cuisineBody">${cuisineBodyHTML(sel)}</div>`;
+}
+// Перемикаємо тільки підсвітку й опис — рядок кухонь лишається там, куди його догортали
+function pickCuisine(id) {
+  window._cz = window._cz === id ? null : id; haptic('sel');
+  document.querySelectorAll('#czWrap .fchip[data-cz]').forEach(b => b.classList.toggle('on', b.dataset.cz === window._cz));
+  const el = $('cuisineBody'); if (el) el.innerHTML = cuisineBodyHTML(window._cz);
+}
 
 // ── Знання: вкладка ──
 function lessonState() { return KV.get('lessons', {}); }
@@ -3393,7 +3445,7 @@ function renderSystem() {
         : q === 'r4' && canEdit() ? `<button class="act ${stepsDone() ? 'on' : ''}" style="margin-top:10px;width:100%" onclick="event.stopPropagation(); toggleSteps()">${stepsDone() ? '✓ ' + s.stepsDone : '👟 ' + s.stepsDone}</button>`
         : q === 'r5' && struct ? `<p class="sys-why">${struct}</p>` : '';
       return `<div class="card acc sys-r ${stt}"><button class="acc-h" onclick="this.parentNode.classList.toggle('open')"><span class="num">${stt === 'ok' ? '✓' : j + 1}</span><span class="t">${h}<small>${line}</small></span><span class="chev">${ICON.chev}</span></button>
-        <div class="acc-b"><p class="sys-why">${why}</p><div class="sys-how">${s.how}</div>${prac.map(x => `<div class="sys-p">• ${x}</div>`).join('')}${extra}</div></div>`;
+        <div class="acc-b"><p class="sys-why">${why}</p><div class="sys-task"><b>${S2().task}:</b> ${{ r1: S2().t1, r2: S2().t2, r3: S2().t3, r4: S2().t4(steps), r5: S2().t5(n) }[q]}</div><div class="sys-how">${s.how}</div>${prac.map(x => `<div class="sys-p">• ${x}</div>`).join('')}${extra}</div></div>`;
     }).join('');
   // Довідник: повні гайди — згорнуто, внизу
   const k = K(), ref = $('refBody');
@@ -3408,6 +3460,107 @@ function sheetsSync() {
   if (s1 || s2) document.documentElement.style.setProperty('--oy', (window.scrollY + window.innerHeight / 2) + 'px');
   document.documentElement.classList.toggle('sh-open', s1 || s2);
   $('sheet').classList.toggle('behind', s1 && s2);
+}
+
+// ── v4: принципи з продуктами, питання як чат, покупки по днях ───────────────
+const SYS2 = {
+  uk: {
+    segs: [['sys', 'Система'], ['prod', 'Продукти'], ['mode', 'Режим']],
+    task: 'Твоя задача',
+    t1: 'Щодня вкладатися в калорії плану (±100 ккал) і добирати білок. Це 80% результату.',
+    t2: 'Тримати 4 з 5 прийомів за планом. Солодке чи фастфуд — не частіше за 1 прийом із 5, і завжди вписане в калорії.',
+    t3: 'Не пропускати порцію білка з плану в жодному прийомі — навіть коли їси поза домом.',
+    t4: s => `Проходити ${fmtNum(s)} кроків щодня й відмічати це тут кнопкою.`,
+    t5: n => `Їсти ${n} рази на день за структурою плану, без перекусів між прийомами.`,
+    prodIntro: 'Міняй продукт на інший з тієї ж групи — порції в групі рівноцінні між собою.',
+    veg: '🥦 Овочі — у кожен прийом і без зважування: огірки, помідори, капуста, броколі, зелень, перець.',
+    faqSearch: 'Пошук по питаннях', faqNone: 'Нічого не знайшлося — спробуй інше слово.', faqMore: 'Ще питання', coach: 'Тиберій · тренер', you: 'Ти',
+    shopDays: 'Купую на', shopAll: 'Усі дні', shopToday: 'Сьогодні', shop2: '2 дні', shop3: '3 дні',
+    shopForDays: n => `Список на ${n} ${plural(n, 'день', 'дні', 'днів')}. Крупи й макарони — у сухому вигляді.`,
+    per100: 'на 100 г', prog: 'Прогрес і фото',
+  },
+  ru: {
+    segs: [['sys', 'Система'], ['prod', 'Продукты'], ['mode', 'Режим']],
+    task: 'Твоя задача',
+    t1: 'Каждый день укладываться в калории плана (±100 ккал) и добирать белок. Это 80% результата.',
+    t2: 'Держать 4 из 5 приёмов по плану. Сладкое или фастфуд — не чаще 1 приёма из 5, и всегда вписанное в калории.',
+    t3: 'Не пропускать порцию белка из плана ни в одном приёме — даже когда ешь вне дома.',
+    t4: s => `Проходить ${fmtNum(s)} шагов каждый день и отмечать это здесь кнопкой.`,
+    t5: n => `Есть ${n} раза в день по структуре плана, без перекусов между приёмами.`,
+    prodIntro: 'Меняй продукт на другой из той же группы — порции в группе равноценны между собой.',
+    veg: '🥦 Овощи — в каждый приём и без взвешивания: огурцы, помидоры, капуста, брокколи, зелень, перец.',
+    faqSearch: 'Поиск по вопросам', faqNone: 'Ничего не нашлось — попробуй другое слово.', faqMore: 'Ещё вопросы', coach: 'Тиберий · тренер', you: 'Ты',
+    shopDays: 'Покупаю на', shopAll: 'Все дни', shopToday: 'Сегодня', shop2: '2 дня', shop3: '3 дня',
+    shopForDays: n => `Список на ${n} ${plural(n, 'день', 'дня', 'дней')}. Крупы и макароны — в сухом виде.`,
+    per100: 'на 100 г', prog: 'Прогресс и фото',
+  },
+};
+const S2 = () => SYS2[LANG === 'ru' ? 'ru' : 'uk'];
+
+// ── Вкладка «Принципи»: Система / Продукти / Режим ──
+function rulesSeg(id) {
+  window._rseg = id || window._rseg || 'sys';
+  const segs = $('rulesSegs'); if (!segs) return;
+  segs.innerHTML = S2().segs.map(([k, s]) => `<button class="seg ${k === window._rseg ? 'on' : ''}" onclick="rulesSeg('${k}'); haptic('sel')">${s}</button>`).join('');
+  $('rsSys').classList.toggle('hidden', window._rseg !== 'sys');
+  $('rsProd').classList.toggle('hidden', window._rseg !== 'prod');
+  document.querySelectorAll('.rs-mode').forEach(el => el.classList.toggle('hidden', window._rseg !== 'mode'));
+  if (window._rseg === 'prod') renderProducts();
+}
+function renderProducts() {
+  const k = K(), s = S2(), el = $('prodBody'); if (!k || !el) return;
+  el.innerHTML = `<div class="muted nh-sub">${s.prodIntro}</div>` + k.swapGroups.map(([g, name, note]) => `
+    <div class="section-title" style="margin-top:14px"><span>${name}</span><span class="muted" style="font-weight:400">${note}</span></div>
+    <div class="card list-card">${k.equiv[g].map(([nm, q, n2]) => `<div class="eq-r"><span>${esc(nm)}${n2 ? `<small>${esc(n2)}</small>` : ''}</span><b>${esc(q)}</b></div>`).join('')}</div>`).join('')
+    + `<div class="card tip" style="margin-top:12px">${s.veg}</div>
+    <div class="card tip" style="margin-top:8px">${k.swapRules.map(x => `• ${esc(x)}`).join('<br>')}</div>`;
+}
+
+// ── Питання: пошук + відповідь як повідомлення від тренера ──
+function faqRows(q) {
+  const L = t(), s = S2(), qq = (q || '').trim().toLowerCase();
+  const list = L.faq.map((f, i) => [f, i]).filter(([[, qu, a]]) => !qq || (qu + ' ' + a.replace(/<[^>]+>/g, '')).toLowerCase().includes(qq));
+  if (!list.length) return `<div class="empty">${s.faqNone}</div>`;
+  return `<div class="card list-card">${list.map(([[e, qu], i]) => `<button class="nh-row" onclick="openFaq(${i})"><span class="nh-e">${e}</span><span class="nh-t"><b>${qu}</b></span><span class="chev">${ICON.chev}</span></button>`).join('')}</div>`;
+}
+function renderFaq() {
+  const s = S2(), wrap = $('faqList'); if (!wrap) return;
+  $('knowBody').innerHTML = `<div class="search-box">${ICON.search || '🔎'}<input id="faqQ" type="search" placeholder="${s.faqSearch}" oninput="$('faqRows').innerHTML = faqRows(this.value)"></div>`;
+  wrap.innerHTML = `<div id="faqRows">${faqRows('')}</div>`;
+}
+function openFaq(i) {
+  const L = t(), s = S2(), [e, q, a] = L.faq[i], n = L.faq.length;
+  const more = [1, 2, 3].map(d => (i + d) % n).filter(j => j !== i);
+  openSheet2(`${e} ${LANG === 'ru' ? 'Вопрос' : 'Питання'}`, `<div class="chat">
+      <div class="msg me"><div class="bub">${q}</div></div>
+      <div class="msg coach"><span class="av">T</span><div><div class="who">${s.coach}</div><div class="bub">${a}</div></div></div>
+    </div>
+    <div class="section-title" style="margin:18px 2px 8px">${s.faqMore}</div>
+    <div class="card list-card">${more.map(j => `<button class="nh-row" onclick="openFaq(${j})"><span class="nh-e">${L.faq[j][0]}</span><span class="nh-t"><b>${L.faq[j][1]}</b></span><span class="chev">${ICON.chev}</span></button>`).join('')}</div>`);
+}
+
+// ── Покупки: обрати дні ──
+function shopDaysAvail() { const w = weekState(); return w ? Object.keys(w.days).filter(d => d >= localDay()).sort() : []; }
+function shopDaysSel() { const w = weekState(), av = shopDaysAvail(); const sel = (w && w.shopDays || []).filter(d => av.includes(d)); return sel.length ? sel : av; }
+function setShopDays(mode, day) {
+  const w = weekState(); if (!w) return;
+  const av = shopDaysAvail();
+  if (mode === 'all') w.shopDays = null;
+  else if (mode === 'n') w.shopDays = av.slice(0, day);
+  else if (mode === 'day') {
+    let sel = shopDaysSel().slice(); if (sel.length === av.length && !w.shopDays) sel = [];
+    sel = sel.includes(day) ? sel.filter(d => d !== day) : sel.concat(day);
+    w.shopDays = sel.length ? sel.sort() : null;
+  }
+  KV.set('week', w); haptic('sel'); renderShop();
+}
+function shopDaysHTML() {
+  const s = S2(), av = shopDaysAvail(), sel = shopDaysSel(), w = weekState(), all = !w.shopDays || sel.length === av.length;
+  const isN = n => w.shopDays && sel.length === n && av.slice(0, n).every((d, k) => sel[k] === d);
+  return `<div class="section-title" style="margin-top:12px">${s.shopDays}</div>
+    <div class="chips-row wrap">${[['all', 0, s.shopAll, all], ['n', 1, s.shopToday, isN(1) && av[0] === localDay()], ['n', 2, s.shop2, isN(2)], ['n', 3, s.shop3, isN(3)]].filter(([m, n]) => m === 'all' || av.length > n).map(([m, n, l, on]) => `<button class="fchip ${on ? 'on' : ''}" onclick="setShopDays('${m}', ${n})">${l}</button>`).join('')}</div>
+    <div class="day-pills">${av.map(d => `<button class="dp ${sel.includes(d) ? 'on' : ''}" onclick="setShopDays('day', '${d}')"><small>${fmtDay(d, { weekday: 'short' })}</small><b>${+d.slice(8)}</b></button>`).join('')}</div>
+    <div class="shop-how" style="margin-top:10px">${s.shopForDays(sel.length)}</div>`;
 }
 
 // ── Вкладка «Тиждень» ───────────────────────────────────────────────────────
@@ -3440,7 +3593,7 @@ function renderShop() {
   } else if (view === 'shop') {
     const S = weekShopList(), ch = w.checked || {};
     const row = (key, label, qty) => `<label class="shop-row ${ch[key] ? 'done' : ''}"><input type="checkbox" ${ch[key] ? 'checked' : ''} onchange="toggleShopCheck('${encodeURIComponent(key)}')"><span class="box">${ICON.check}</span><span class="s-name">${esc(label)}</span><span class="s-qty">${qty}</span></label>`;
-    html += `<div class="shop-how" style="margin-top:12px">${L.shopFor(Object.keys(w.days).filter(d => d >= localDay()).length)}</div>`;
+    html += typeof SYS2 !== 'undefined' ? shopDaysHTML() : `<div class="shop-how" style="margin-top:12px">${L.shopFor(Object.keys(w.days).filter(d => d >= localDay()).length)}</div>`;
     [['meat', L.catMeat], ['dairy', L.catDairy], ['grain', L.catGrain], ['fruit', L.catFruit], ['other', L.catOther]].forEach(([k, title]) => {
       if (S.groups[k].length) html += `<div class="section-title" style="margin-top:14px">${title}</div><div class="card" style="padding:4px 16px">${S.groups[k].map(it => row(it.key, it.name, it.qty)).join('')}</div>`;
     });
