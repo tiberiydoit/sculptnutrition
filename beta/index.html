@@ -314,7 +314,7 @@
   @keyframes spin { to { transform: rotate(360deg); } }
 
   /* Капсула-завантажувач — один в один як на tiberiy.online (мобільна версія сайту) */
-  #pl { position: fixed; inset: 0; z-index: 9999; background: radial-gradient(60% 50% at 50% 50%, #f3f5f6 0%, #fff 70%); display: grid; place-items: center; transition: opacity .45s ease; }
+  #pl { position: fixed; inset: 0; z-index: 9999; background: radial-gradient(60% 50% at 50% 50%, #151a20 0%, #0d0f14 70%); display: grid; place-items: center; transition: opacity .45s ease; }
   #pl.out { opacity: 0; pointer-events: none; }
   #pl canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
   .pl-wrap { position: relative; z-index: 2; width: 90vw; max-width: 760px; aspect-ratio: 760/270; animation: plFloat 6s ease-in-out infinite; }
@@ -342,7 +342,7 @@
   .pl-pill.broken i { display: none; }
   .pl-burst { position: absolute; left: 50%; top: 50%; width: 80vmin; height: 80vmin; margin: -40vmin 0 0 -40vmin; border-radius: 50%; opacity: 0; pointer-events: none;
     background: radial-gradient(circle, rgba(255,255,255,.9) 0%, rgba(190,225,250,.55) 22%, rgba(190,225,250,0) 60%); }
-  .pl-tag { position: absolute; top: calc(50% + 26vw); left: 50%; transform: translateX(-50%); font-family: Inter, -apple-system, sans-serif; font-size: 11px; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: #505050; white-space: nowrap; transition: opacity .2s; }
+  .pl-tag { position: absolute; top: calc(50% + 26vw); left: 50%; transform: translateX(-50%); font-family: Inter, -apple-system, sans-serif; font-size: 11px; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: #8a8f98; white-space: nowrap; transition: opacity .2s; }
   @media (min-width: 641px) { .pl-wrap { width: min(84vw, 760px); } .pl-half em { font-size: clamp(22px, 4.6vw, 50px); } .pl-tag { top: calc(50% + min(22vw, 150px)); font-size: 13px; } }
   @media (prefers-reduced-motion: reduce) { .pl-wrap, .pl-half i { animation: none; } }
   /* ── Твій день ── */
@@ -992,7 +992,7 @@ function plBreak() {
     const P = [];
     const add = (x, y, burst, dir) => P.push({ x, y: y + (Math.random() - .5) * r.height * .7,
       vx: burst ? (Math.random() - .5) * 260 : dir * (20 + Math.random() * 60) + (Math.random() - .5) * 40, vy: burst ? -60 - Math.random() * 220 : -10 + Math.random() * 60,
-      r: Math.random() < .8 ? .7 + Math.random() * 1.5 : 1.8 + Math.random() * 1.6, c: Math.random() < .22 ? COL[5 + ((Math.random() * 3) | 0)] : COL[(Math.random() * 5) | 0] });
+      r: Math.random() < .8 ? .7 + Math.random() * 1.5 : 1.8 + Math.random() * 1.6, c: Math.random() < .7 ? COL[5 + ((Math.random() * 3) | 0)] : COL[2 + ((Math.random() * 2) | 0)] });
     for (let k = 0; k < 110; k++) add(cx + (Math.random() - .5) * 16, cy, true);
     const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
     const DUR = 1100, start = performance.now(); let last = start;
