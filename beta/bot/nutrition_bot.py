@@ -3200,8 +3200,10 @@ def _track_write(init_data: str, body: dict) -> tuple[int, dict]:
             day = _valid_day(body.get("day"))
             picks = {}
             for k, v in (body.get("picks") or {}).items():
-                if isinstance(v, str) and (re.fullmatch(r"r:[a-z0-9]{1,24}", v) or v == "out"):
-                    picks[str(int(k))] = v            # рецепт з бібліотеки або «поза домом»
+                if isinstance(k, str) and re.fullmatch(r"m\d", k):
+                    picks[k] = max(25, min(300, int(v)))   # порція прийому у %, напр. 50 / 150
+                elif isinstance(v, str) and (re.fullmatch(r"r:[a-z0-9]{1,24}", v) or v in ("out", "skip")):
+                    picks[str(int(k))] = v            # рецепт з бібліотеки, «поза домом» або «пропустив»
                 else:
                     picks[str(int(k))] = int(v)       # рекомендований варіант тренера
             done = sorted({int(x) for x in (body.get("done") or []) if 0 <= int(x) < 10})

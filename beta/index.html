@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>План харчування · BETA</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="beta/knowledge.js?v=1"></script>
 <style>
   /* Стиль як у Sculpt Diary: системний шрифт, сірі картки без рамок, один синій акцент */
   :root {
@@ -525,6 +526,61 @@
   .badge { background: var(--accent-dim); color: var(--accent); font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 100px; }
   .time-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
   .time-row select { background: var(--card2); color: var(--text); border: 0; border-radius: 10px; font: inherit; font-size: 15px; padding: 6px 10px; }
+
+  /* ── Знання, «не за планом», порції ── */
+  .list-card { padding: 2px 0; }
+  .nh-row { width: 100%; display: flex; align-items: center; gap: 12px; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--text); font: inherit; text-align: left; padding: 12px 16px; cursor: pointer; }
+  .nh-row:last-child { border-bottom: 0; }
+  .nh-e { font-size: 22px; width: 28px; text-align: center; flex: none; }
+  .nh-t { flex: 1; min-width: 0; } .nh-t b { display: block; font-size: 15px; font-weight: 600; } .nh-t small { display: block; color: var(--muted); font-size: 13px; margin-top: 1px; }
+  .nh-row .chev { color: var(--muted); flex: none; } .nh-row .chev svg, .chev-r svg { width: 16px; height: 16px; }
+  .nh-sub { font-size: 13px; margin: 0 2px 12px; }
+  .por { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 2px 0; font-size: 13px; }
+  .por-c { display: flex; gap: 6px; }
+  .adapt { margin-top: 10px; font-size: 13px; color: var(--text2); background: var(--accent-dim); border-radius: 12px; padding: 9px 12px; line-height: 1.4; }
+  .wk-line { font-size: 13px; color: var(--text2); margin-top: 10px; } .wk-line .good { color: #4ade80; } .wk-line .warn { color: #f5a524; }
+  .rh-back { font-size: 13px; color: var(--text2); margin: 6px 0 2px; }
+  .w-note { font-size: 13px; color: var(--text2); background: var(--card2); border-radius: 12px; padding: 9px 12px; margin-top: 10px; line-height: 1.4; }
+  .tipc { display: flex; align-items: center; gap: 12px; cursor: pointer; padding: 12px 14px; }
+  .tipc-e { font-size: 26px; width: 40px; height: 40px; display: grid; place-items: center; background: var(--card2); border-radius: 12px; flex: none; }
+  .tipc-l { font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: var(--accent); }
+  .les { padding: 0 2px 6px; } .les-e { font-size: 40px; } .les h3 { font-size: 20px; margin: 6px 0 10px; }
+  .les-b { font-size: 15px; line-height: 1.5; color: var(--text2); } .les-b p { margin-bottom: 8px; } .les-b b { color: var(--text); }
+  .les-q { font-size: 14px; margin: 14px 0 10px; color: var(--text2); } .les-q b { color: var(--text); }
+  .les-o { display: block; width: 100%; text-align: left; background: var(--card); color: var(--text); border: 2px solid transparent; border-radius: 14px; font: inherit; font-size: 15px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer; }
+  .les-o.ok { border-color: #4ade80; } .les-o.bad { border-color: #f87171; opacity: .8; } .les-o:disabled { cursor: default; color: var(--text); }
+  .les-w { font-size: 14px; color: var(--text2); margin-top: 4px; line-height: 1.45; } .les-w b { color: #f87171; } .les-w.good b { color: #4ade80; }
+  .les-bar { height: 4px; background: var(--card); border-radius: 4px; margin: 0 8px 10px; overflow: hidden; } .les-bar i { display: block; height: 100%; background: var(--accent); }
+  .les-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .les-c { background: var(--card); border: 0; border-radius: 14px; color: var(--text2); font: inherit; padding: 10px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 84px; }
+  .les-c span { font-size: 22px; } .les-c small { font-size: 11px; line-height: 1.25; text-align: center; }
+  .les-c.ok { box-shadow: inset 0 0 0 1.5px #4ade80; } .les-c.seen { box-shadow: inset 0 0 0 1.5px var(--line); opacity: .85; }
+  .g-ch { border-top: 1px solid var(--line); }
+  .g-h { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; background: none; border: 0; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-align: left; padding: 11px 0; cursor: pointer; }
+  .g-h .chev { color: var(--muted); transition: transform .2s; flex: none; } .g-h .chev svg { width: 14px; height: 14px; }
+  .g-ch.open .g-h .chev { transform: rotate(90deg); }
+  .g-b { display: none; font-size: 14px; line-height: 1.5; color: var(--text2); padding-bottom: 12px; }
+  .g-ch.open .g-b { display: block; }
+  .g-b p { margin-bottom: 8px; } .g-b ul, .g-b ol { padding-left: 18px; margin-bottom: 6px; } .g-b li { margin-bottom: 4px; } .g-b b { color: var(--text); }
+  .chips-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; scrollbar-width: none; } .chips-row::-webkit-scrollbar { display: none; }
+  .chips-row.wrap { flex-wrap: wrap; overflow: visible; }
+  .cz { padding: 12px 16px; } .cz-h { font-size: 13px; font-weight: 700; margin: 4px 0 6px; } .cz-h.good { color: #4ade80; } .cz-h.warn { color: #f5a524; margin-top: 12px; }
+  .cz-r { font-size: 14px; color: var(--text2); padding: 3px 0; } .cz-tip { font-size: 13px; color: var(--text2); margin-top: 10px; }
+  .out-logs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .out-logs .act { display: flex; flex-direction: column; gap: 3px; font-size: 13px; padding: 10px 6px; } .out-logs .act small { color: var(--muted); font-weight: 500; font-size: 11px; }
+  .act.on { background: var(--accent); color: #fff; } .act.on small { color: #fff; opacity: .8; }
+  .shop-set { padding: 12px 16px; margin-top: 8px; } .ss-h { font-size: 15px; margin-bottom: 6px; } .ss-r { font-size: 14px; color: var(--text2); padding: 3px 0 3px 26px; }
+  .seg2 { display: flex; background: var(--card); border-radius: 12px; padding: 3px; margin: 4px 0 10px; }
+  .seg2 button { flex: 1; background: none; border: 0; color: var(--text2); font: inherit; font-size: 13px; font-weight: 600; padding: 8px 6px; border-radius: 10px; cursor: pointer; }
+  .seg2 button.on { background: var(--accent); color: #fff; }
+  .calc-res { font-size: 18px; text-align: center; margin: 14px 0 6px; min-height: 26px; } .calc-res b { color: var(--accent); font-size: 26px; }
+  .calc-note { font-size: 12px; text-align: center; margin: 0 8px; }
+  .calc-in { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--text2); }
+  .calc-in:last-child { border-bottom: 0; }
+  .calc-in input { width: 90px; background: var(--card2); border: 0; outline: 0; border-radius: 10px; color: var(--text); font: inherit; font-size: 17px; font-weight: 600; padding: 8px 10px; text-align: right; }
+  .eq-r { display: flex; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .eq-r:last-child { border-bottom: 0; } .eq-r small { display: block; color: var(--muted); font-size: 12px; } .eq-r b { flex: none; font-weight: 600; text-align: right; }
+  .ck-h { display: block; color: var(--muted); font-size: 11px; font-weight: 500; text-align: right; }
 </style>
 </head>
 <body>
@@ -577,6 +633,7 @@
         </div>
         <div id="meals" style="margin-top:10px"></div>
         <div id="takeDay"></div>
+        <div id="tipCard" style="margin-top:10px"></div>
       </div>
 
       <div class="section">
@@ -646,6 +703,7 @@
     <section id="tab-faq" class="hidden">
       <h1 class="hello" id="tFaqTitle"></h1>
       <p class="sub" id="tFaqSub"></p>
+      <div id="knowBody"></div>
       <div class="section" id="faqList"></div>
     </section>
   </div>
@@ -714,7 +772,7 @@ const T = {
     howTitle: 'Як користуватися планом',
     how: [
       'Щодня тут уже <strong>зібраний твій день</strong> — страви під твою норму. Підходить — тисни «Беру цей день».',
-      'Не хочеш якусь страву — <strong>↻</strong> поруч замінить її іншою з такими ж калоріями. Натисни на прийом — там усі рецепти, «Поза домом» і фото тарілки для тренера.',
+      'Не хочеш якусь страву — <strong>↻</strong> поруч замінить її іншою з такими ж калоріями. Натисни на прийом — там усі рецепти, кнопка «Не за планом?» (ресторан, магазин, немає продукту) і фото тарілки для тренера.',
       'Поїв — постав ✓. Закриті дні складаються в серію 🔥',
       'Вкладка <strong>Тиждень</strong> — меню наперед, список покупок і план заготовок.',
     ],
@@ -773,7 +831,7 @@ const T = {
     howTitle: 'Как пользоваться планом',
     how: [
       'Каждый день здесь уже <strong>собран твой день</strong> — блюда под твою норму. Подходит — жми «Беру этот день».',
-      'Не хочешь какое-то блюдо — <strong>↻</strong> рядом заменит его другим с такими же калориями. Нажми на приём — там все рецепты, «Вне дома» и фото тарелки для тренера.',
+      'Не хочешь какое-то блюдо — <strong>↻</strong> рядом заменит его другим с такими же калориями. Нажми на приём — там все рецепты, кнопка «Не по плану?» (ресторан, магазин, нет продукта) и фото тарелки для тренера.',
       'Поел — поставь ✓. Закрытые дни складываются в серию 🔥',
       'Вкладка <strong>Неделя</strong> — меню наперёд, список покупок и план заготовок.',
     ],
@@ -888,6 +946,8 @@ const ICON = {
   meal: SV('<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2 1-3 4-3 7h3"/>'),
   plan: SV('<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2 1-3 4-3 7h3"/>'),
   rules: SV('<path d="M4 19.5V5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2Zm0 0A2 2 0 0 0 6 22h14"/>'),
+  cap: SV('<path d="M2 9.5 12 5l10 4.5-10 4.5z"/><path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5"/><path d="M22 9.5V15"/>'),
+  book: SV('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5z"/>'),
   faq: SV('<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.9.8c0 1.7-2.4 2.2-2.4 3.7M12 17h.01"/>'),
   cart: SV('<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2.5l2.2 11h11l2-8H6.3"/>'),
   bell: SV('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16Z"/><path d="M10 20a2 2 0 0 0 4 0"/>'),
@@ -1524,7 +1584,7 @@ function renderWeight() {
   $('weightCard').innerHTML = `
     <div class="w-top"><div><div class="w-val">${fmtKg(last.kg)}<small> ${L.kg}</small></div><div class="muted w-date">${lastDate}</div></div>${btn}</div>
     ${sparkline(recent)}
-    <div class="w-avg">${a0 != null ? `${L.wAvg}: <b>${fmtKg(a0)} ${L.kg}</b>` : ''}${dstr ? `<div class="muted">${dstr}</div>` : ''}</div>`;
+    <div class="w-avg">${a0 != null ? `${L.wAvg}: <b>${fmtKg(a0)} ${L.kg}</b>` : ''}${dstr ? `<div class="muted">${dstr}</div>` : ''}</div>${weightNoteHTML()}`;
 }
 function openWeight() {
   const L = y(), ws = TRACK.weights || [], todayW = ws.find(w => w.day === localDay());
@@ -1672,10 +1732,11 @@ function renderStatic() {
     </div>`).join('');
   $('nProg').innerHTML = ICON.chart; $('nProg').setAttribute('aria-label', y().progTitle);
   $('nPlan').innerHTML = ICON.plan; $('nShop').innerHTML = ICON.cal; $('nShop').setAttribute('aria-label', y().week);
-  $('tRhythm').textContent = y().rhythm; $('cookClose').innerHTML = ICON.close; $('nRules').innerHTML = ICON.rules; $('nFaq').innerHTML = ICON.faq;
+  $('tRhythm').textContent = y().rhythm; $('cookClose').innerHTML = ICON.close; $('nRules').innerHTML = ICON.rules; $('nFaq').innerHTML = K() ? ICON.cap : ICON.faq; if (K()) $('nFaq').setAttribute('aria-label', K().tab);
   $('nPlan').setAttribute('aria-label', L.nPlan); $('nRules').setAttribute('aria-label', L.nRules); $('nFaq').setAttribute('aria-label', L.nFaq);
   $('sClose').innerHTML = ICON.close;
   $('previewBanner').textContent = L.preview;
+  renderKnow();
 }
 
 function renderPrinciples() {
@@ -1796,6 +1857,7 @@ function showTab(name) {
   if (name === 'shop') renderShop();
   if (name === 'plan') renderMeals();
   if (name === 'prog') renderProgress();
+  if (name === 'faq') renderKnow();
   ['plan', 'shop', 'prog', 'rules', 'faq'].forEach(n => $('tab-' + n).classList.toggle('hidden', n !== name));
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   window.scrollTo(0, 0);
@@ -1870,7 +1932,7 @@ const KV = {
     });
   },
 };
-const SYNC_KEYS = ['fav', 'swaps', 'week', 'pins'];
+const SYNC_KEYS = ['fav', 'swaps', 'week', 'pins', 'lessons'];
 
 // ── Рецепти: назви двома мовами, старі id злитих дублікатів ─────────────────
 let ALIAS = {};
@@ -1929,7 +1991,7 @@ function setSwap(rid, from, to) {
 // ── Варіанти прийому і підбір дня ───────────────────────────────────────────
 let _optCache = {};
 function pickKey(i, pick) {
-  if (pick === 'out') return 'out';
+  if (isSpecial(pick)) return pick;
   if (typeof pick === 'string') return 'r:' + (ALIAS[pick.slice(2)] || pick.slice(2));
   const v = variantsFor(i)[pick];
   return v ? (v.rid ? 'r:' + (ALIAS[v.rid] || v.rid) : 'n:' + v.name.trim().toLowerCase()) : 'x';
@@ -1948,6 +2010,7 @@ function outVariant(i) {
 }
 function resolvePick(i, pick) {
   if (pick == null) return null;
+  if (pick === 'skip') return skipVariant(i);
   if (pick === 'out') return outVariant(i);
   if (typeof pick === 'string') return libPick(i, pick);
   return variantsFor(i)[pick] || null;
@@ -1976,7 +2039,7 @@ function leadOf(i) {
   return -1;
 }
 function mapPick(j, pick, i) {
-  if (pick == null || pick === 'out') return null;
+  if (pick == null || isSpecial(pick)) return null;
   const key = pickKey(j, pick), o = optsFor(i).find(o => o.key === key);
   if (o) return o.pick;
   return key.startsWith('r:') && resolvePick(i, key) ? key : null;
@@ -1992,7 +2055,7 @@ function pinnedPick(i) {
 }
 function isPinned(i, pick) { return pick != null && pick !== 'out' && pins()[baseKey(MEALS[i].name)] === pickKey(i, pick); }
 function togglePin(i, pick) {
-  if (!canEdit() || pick == null || pick === 'out') return;
+  if (!canEdit() || pick == null || isSpecial(pick)) return;
   const P = pins(), b = baseKey(MEALS[i].name), on = P[b] === pickKey(i, pick);
   if (on) delete P[b]; else P[b] = pickKey(i, pick);
   KV.set('pins', P);
@@ -2014,7 +2077,7 @@ function togglePin(i, pick) {
   if (dish) dish.outerHTML = pinBtnHTML(i, pick);
 }
 function pinBtnHTML(i, pick) {
-  if (!canEdit() || pick == null || pick === 'out') return '';
+  if (!canEdit() || pick == null || isSpecial(pick)) return '';
   const pk = typeof pick === 'string' ? `'${pick}'` : pick, on = isPinned(i, pick);
   return `<button id="pinBtn" class="text-btn pin-btn ${on ? 'on' : ''}" onclick="togglePin(${i}, ${pk})">${on ? y().pinOn : y().pinOff}</button>`;
 }
@@ -2102,7 +2165,8 @@ function takeDay() {
 // ── Серія днів і тиждень ────────────────────────────────────────────────────
 function dayFull(day) { const x = TRACK.days[day]; return !!x && (x.done || []).filter(i => i < MEALS.length).length >= MEALS.length && MEALS.length > 0; }
 function dayPart(day) { const x = TRACK.days[day]; return !!x && (x.done || []).length > 0; }
-function streak() { let d = localDay(), s = 0; if (!dayFull(d)) d = dayShift(d, -1); while (dayFull(d) && s < 400) { s++; d = dayShift(d, -1); } return s; }
+// «Ніколи не пропускай двічі»: один пропущений день серію не обнуляє, два поспіль — так
+function streak() { let d = localDay(), s = 0, miss = 0, n = 0; if (!dayFull(d)) d = dayShift(d, -1); while (n++ < 500) { if (dayFull(d)) { s++; miss = 0; } else if (++miss >= 2) break; d = dayShift(d, -1); } return s; }
 function mondayOf(day) { const d = new Date(day + 'T12:00:00'); const w = (d.getDay() + 6) % 7; return dayShift(day, -w); }
 function renderRhythm() {
   const L = y(), td = localDay(), mon = mondayOf(td), s = streak();
@@ -2113,8 +2177,9 @@ function renderRhythm() {
   const lm = dayShift(mon, -7);
   let last = 0, any = false;
   for (let k = 0; k < 7; k++) { const d = dayShift(lm, k); if (TRACK.days[d]) any = true; if (dayFull(d)) last++; }
-  $('rhythm').innerHTML = `<div class="rh-top"><b>${s ? L.streak(s) : L.streak0}</b></div><div class="wdots">${dots}</div>`
-    + (any ? `<div class="muted rh-last">${L.lastWeek(last)}</div>` : '');
+  const yd = dayShift(td, -1), back = K() && s > 0 && !dayFull(yd) && dayFull(dayShift(yd, -1)) && !dayFull(td);
+  $('rhythm').innerHTML = `<div class="rh-top"><b>${s ? L.streak(s) : L.streak0}</b></div>${back ? `<div class="rh-back">${K().backDay}</div>` : ''}<div class="wdots">${dots}</div>`
+    + weekLineHTML() + (any ? `<div class="muted rh-last">${L.lastWeek(last)}</div>` : '');
 }
 
 // ── Коментар тренера ────────────────────────────────────────────────────────
@@ -2127,22 +2192,29 @@ function renderNote() {
 
 // ── Поза домом ──────────────────────────────────────────────────────────────
 function openOut(i) {
-  const L = y(), m = MEALS[i];
+  const L = y(), m = MEALS[i], k = K();
   const meat = Math.max(80, Math.round(m.p * 0.85 / 0.27 / 10) * 10), side = Math.round(m.c * 0.85 / 0.28 / 10) * 10;
   const rows = [['🥩', L.outProt(meat, Math.max(1, Math.round(meat / 110 * 2) / 2))]];
   if (m.c >= 20) rows.push(['🍚', L.outCarb(side, Math.max(0.5, Math.round(side / 150 * 2) / 2))]);
   else rows.push(['🚫', L.outNoCarb]);
   rows.push(['🥗', L.outVeg], ['🥑', L.outFat(m.f)]);
-  const done = today().done.includes(i) && today().picks[String(i)] === 'out';
+  const d = today(), done = d.done.includes(i) && d.picks[String(i)] === 'out', cur = done ? Math.round(portionOf(i) * 100) : 0;
+  const logs = !canEdit() ? '' : k
+    ? `<div class="section-title" style="margin:16px 2px 8px">${k.outLog}</div><div class="out-logs">${k.outLogs.map(([id, lbl, f]) => { const pct = Math.round((f || 1) * 100);
+        return `<button class="act ${cur === pct ? 'on' : ''}" onclick="markOut(${i}, ${pct})">${lbl}<small>≈ ${fmtNum(r10(m.kcal * (f || 1)))} ${t().kcal}</small></button>`; }).join('')}</div>`
+    : `<button class="main-btn" ${done ? 'disabled' : ''} onclick="markOut(${i})">${done ? L.outDone : L.outMark}</button>`;
   openSheet2(L.outTitle, `<div class="muted" style="font-size:13px;margin:0 2px 12px">${L.outIntro}</div>
     <div class="card out-goal"><b>${m.kcal}</b> ${t().kcal} · ${t().prot} <b>${m.p}г</b> · ${t().fat} <b>${m.f}г</b> · ${t().carb} <b>${m.c}г</b></div>
     <div class="card" style="padding:6px 16px;margin-top:8px">${rows.map(([e, s]) => `<div class="out-row"><span>${e}</span><div>${s}</div></div>`).join('')}</div>
+    ${k ? `<div class="section-title" style="margin:16px 2px 8px">${k.cuisinesTitle}</div><div id="czWrap">${cuisineHTML(window._cz)}</div>` : ''}
     <div class="card tip" style="margin-top:8px">${L.outTips}</div>
-    ${canEdit() ? `<button class="main-btn" ${done ? 'disabled' : ''} onclick="markOut(${i})">${done ? L.outDone : L.outMark}</button>` : ''}`);
+    ${logs}`);
 }
-function markOut(i) {
+function markOut(i, pct) {
   const d = today(); d.picks[String(i)] = 'out'; if (!d.done.includes(i)) d.done.push(i);
-  saveDay(d); haptic('success'); closeSheet2(); closeSheet(); renderMeals(); toast(y().outDone); celebrateIfDone();
+  if (pct && pct !== 100) d.picks['m' + i] = pct; else delete d.picks['m' + i];
+  saveDay(d); haptic('success'); closeSheet2(); closeSheet(); renderMeals();
+  toast(K() && pct > 100 ? K().outWater : y().outDone); celebrateIfDone();
 }
 
 // ── Фото тарілки → тренеру ──────────────────────────────────────────────────
@@ -2324,7 +2396,7 @@ function buildWeek(mode) {
       const day = B.days[0];
       let pick = null;
       if (j >= 0 && days[day][j] != null) pick = mapPick(j, days[day][j], i);   // Обід №2 = Обід №1
-      if (pick == null && B.days.includes(td)) { const c = (TRACK.days[td] || {}).picks?.[String(i)]; if (c != null && c !== 'out' && resolvePick(i, c)) pick = c; }
+      if (pick == null && B.days.includes(td)) { const c = (TRACK.days[td] || {}).picks?.[String(i)]; if (c != null && !isSpecial(c) && resolvePick(i, c)) pick = c; }
       if (pick == null && pin != null) pick = pin;
       if (pick == null) {
         const avoid = new Set(Object.entries(days[day]).filter(([k]) => baseKey(MEALS[+k].name) !== baseKey(m.name)).map(([k, p]) => pickKey(+k, p)));
@@ -2620,12 +2692,12 @@ function renderMeals() {
   let eaten = 0, pending = 0;
   $('meals').innerHTML = MEALS.map((m, i) => {
     const isDone = done.includes(i), p = plan[i], v = p.v;
-    if (isDone) eaten += (v ? v.kcal : m.kcal) || 0;
+    if (isDone) eaten += mealEaten(i, v).kcal;
     const sugg = p.state !== 'picked' && p.state !== 'none';
     if (sugg && !isDone) pending++;
     const head = `${esc(mealLabel(m.name))}${m.time ? ` · ${esc(m.time)}` : ''}`;
     const body = v
-      ? `<div class="meal-dish">${esc(vname(v))}</div><div class="meal-sub">${sugg && !isDone ? `<span class="sugg">${stateLabel(p.state)}</span> · ` : ''}${v.kcal} ${L.kcal}${dayPhotos(localDay())[String(i)] ? ` <span class="ph-chip ok">✓ ${Yl.photoDone}</span>` : isDone && canPhoto() ? ` <button class="ph-chip" onclick="event.stopPropagation(); photoPick(${i})">📸 ${Yl.addPhoto}</button>` : ''}</div>`
+      ? `<div class="meal-dish">${esc(vname(v))}</div><div class="meal-sub">${sugg && !isDone ? `<span class="sugg">${stateLabel(p.state)}</span> · ` : ''}${isDone ? fmtNum(Math.round(mealEaten(i, v).kcal)) : v.kcal} ${L.kcal}${isDone && portionOf(i) !== 1 ? ` <span class="ph-chip">×${String(portionOf(i)).replace('.', ',')}</span>` : ''}${dayPhotos(localDay())[String(i)] ? ` <span class="ph-chip ok">✓ ${Yl.photoDone}</span>` : isDone && canPhoto() ? ` <button class="ph-chip" onclick="event.stopPropagation(); photoPick(${i})">📸 ${Yl.addPhoto}</button>` : ''}</div>`
       : `<div class="meal-sub">${m.kcal} ${L.kcal} · ${L.noVariants}</div>`;
     const canSwap = canEdit() && v && !v.out && !isDone && optsFor(i).length > 1;
     return `
@@ -2640,8 +2712,10 @@ function renderMeals() {
   $('todayProgress').innerHTML = y().eatenOf(`<b>${fmtNum(eaten)}</b>`, fmtNum(target)) + ` <span class="muted">· ${y().mealsDone(done.length, n)}</span>`;
   $('segments').innerHTML = MEALS.map((_, i) => `<i class="${i < done.length ? 'on' : ''}"></i>`).join('');
   renderMacToday(plan, done);
+  $('macToday').insertAdjacentHTML('beforeend', adaptHTML(plan, done));
   $('takeDay').innerHTML = canEdit() && pending ? `<button class="main-btn take" onclick="takeDay()">${Yl.takeDay}</button><div class="muted take-hint">${Yl.takeHint}</div>` : '';
   renderRhythm();
+  renderTip();
   hydratePhotos($('meals'));
 }
 function stateLabel(st) { const Yl = y(); return st === 'week' ? Yl.fromWeek : st === 'pin' ? Yl.pinnedLbl : st === 'same' ? Yl.sameLbl : Yl.suggested; }
@@ -2649,7 +2723,7 @@ function stateLabel(st) { const Yl = y(); return st === 'week' ? Yl.fromWeek : s
 function renderMacToday(plan, done) {
   const L = t(), Yl = y(), D = PLAN.daily || {};
   const eat = { p: 0, f: 0, c: 0 }, exp = { p: 0, f: 0, c: 0 };
-  done.forEach(i => { const v = plan[i] && plan[i].v, m = MEALS[i]; ['p', 'f', 'c'].forEach(k => { eat[k] += (v ? v[k] : m[k]) || 0; exp[k] += m[k] || 0; }); });
+  done.forEach(i => { const v = plan[i] && plan[i].v, m = MEALS[i], e = mealEaten(i, v); ['p', 'f', 'c'].forEach(k => { eat[k] += e[k] || 0; exp[k] += m[k] || 0; }); });
   const tgt = { p: D.protein || MEALS.reduce((a, m) => a + (m.p || 0), 0), f: D.fat || MEALS.reduce((a, m) => a + (m.f || 0), 0), c: D.carbs || MEALS.reduce((a, m) => a + (m.c || 0), 0) };
   const lvl = k => { if (!done.length) return ''; const dv = Math.abs(eat[k] - exp[k]) / Math.max(exp[k], 10); return dv <= 0.1 ? 'ok' : dv <= 0.2 ? 'mid' : 'bad'; };
   const lv = ['p', 'f', 'c'].map(lvl), worst = lv.includes('bad') ? 'bad' : lv.includes('mid') ? 'mid' : lv.includes('ok') ? 'ok' : '';
@@ -2666,14 +2740,15 @@ function celebrateIfDone() {
 function refreshSheet(i) {
   const L = t(), Yl = y(), p = planDay(localDay())[i], d = today();
   const isDone = d.done.includes(i);
-  $('sActions').innerHTML = canEdit() ? `<button class="act" onclick="openOut(${i})">🍽 ${Yl.outBtn}</button><button class="act" onclick="photoPick(${i})">📸 ${Yl.photoBtn}</button>` : '';
+  $('sActions').innerHTML = canEdit() ? `<button class="act" onclick="${K() ? 'openNH' : 'openOut'}(${i})">${K() ? '🔄 ' + K().nhTitle : '🍽 ' + Yl.outBtn}</button><button class="act" onclick="photoPick(${i})">📸 ${Yl.photoBtn}</button>` : '';
   if (p && p.v) {
     const pk = typeof p.pick === 'string' ? `'${p.pick}'` : p.pick;
-    const sub = p.v.out ? Yl.outName : `${p.v.kcal} ${L.kcal} · ${L.prot.charAt(0)}${p.v.p} ${L.fat.charAt(0)}${p.v.f} ${L.carb.charAt(0)}${p.v.c}`;
+    const sub = p.v.skip ? '0 ' + L.kcal : p.v.out ? Yl.outName : `${p.v.kcal} ${L.kcal} · ${L.prot.charAt(0)}${p.v.p} ${L.fat.charAt(0)}${p.v.f} ${L.carb.charAt(0)}${p.v.c}`;
     $('sToday').innerHTML = `<div class="rc-title"><b>${isDone ? Yl.eatenTitle : Yl.todayDish}</b><span>${p.state === 'picked' ? '' : stateLabel(p.state)}</span></div>
-      <div class="card today-dish" onclick="${p.v.out ? `openOut(${i})` : `openDish(${i}, ${pk})`}">${thumbHTML(p.v, MEALS[i])}
+      <div class="card today-dish" onclick="${p.v.skip ? `openNH(${i})` : p.v.out ? `openOut(${i})` : `openDish(${i}, ${pk})`}">${thumbHTML(p.v, MEALS[i])}
         <div class="meal-info"><div class="meal-dish">${esc(vname(p.v))}</div><div class="meal-sub">${sub}</div></div><span class="chev-r">${ICON.chev}</span></div>
-      ${canEdit() && !isDone && !p.v.out && optsFor(i).length > 1 ? `<button class="text-btn" style="margin-top:4px" onclick="reroll(${i})">${ICON.shuffle} ${Yl.another}</button>` : ''}`;
+      ${canEdit() && !isDone && !p.v.out && optsFor(i).length > 1 ? `<button class="text-btn" style="margin-top:4px" onclick="reroll(${i})">${ICON.shuffle} ${Yl.another}</button>` : ''}
+      ${isDone && !p.v.skip ? portionHTML(i) : ''}`;
   } else $('sToday').innerHTML = '';
   $('sVariants').innerHTML = renderRecs(i);
   const g = $('sLibList'); if (g) g.innerHTML = libListHTML(i); else $('sLib').innerHTML = renderLib(i);
@@ -2697,7 +2772,7 @@ function ingRowsHTML(v, mealIdx, pick) {
     const qty = it.g ? (it.pcs ? `${it.pcs} шт` : `${it.g} г`) : '';
     const name = pr ? cap(pr[lang]) : itN(it);
     const can = canEdit() && pr && subsFor(orig).length;
-    return `<li><span>${esc(name)}${it.from ? ` <small class="swapped">${y().swapped}</small>` : ''}</span><span class="ing-r"><span class="grams">${qty}</span>${can ? `<button class="swap-btn" onclick="openSwap('${rid}', '${orig}', ${mealIdx}, '${pick}')">⇄</button>` : ''}</span></li>`;
+    return `<li><span>${esc(name)}${it.from ? ` <small class="swapped">${y().swapped}</small>` : ''}</span><span class="ing-r"><span class="grams">${qty}${pr ? cookHint(it) : ''}</span>${can ? `<button class="swap-btn" onclick="openSwap('${rid}', '${orig}', ${mealIdx}, '${pick}')">⇄</button>` : ''}</span></li>`;
   }).join('')}</ul>`;
 }
 function openSwap(rid, orig, mealIdx, pick) {
@@ -2712,6 +2787,249 @@ function doSwap(rid, orig, to, mealIdx, pick) {
   haptic('sel'); toast(y().swapDone);
   openDish(mealIdx, pick);
   renderMeals(); if (openIdx != null) refreshSheet(openIdx);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  ЗНАННЯ, «НЕ ЗА ПЛАНОМ», ПОРЦІЇ, АДАПТАЦІЯ ДНЯ, ТИЖНЕВИЙ БЮДЖЕТ
+// ═══════════════════════════════════════════════════════════════════════════
+const K = () => (window.KNOW || {})[LANG === 'ru' ? 'ru' : 'uk'] || null;
+const isSpecial = p => p === 'out' || p === 'skip';
+const r10 = v => Math.round(v / 10) * 10;
+
+// ── Що з'їв насправді: варіант × порція ──
+function portionOf(i, day) { const pk = (((day ? TRACK.days[day] : today()) || {}).picks || {})['m' + i]; return pk ? pk / 100 : 1; }
+function mealEaten(i, v, day) {
+  const m = MEALS[i], f = portionOf(i, day), b = v || m;
+  return { kcal: (b.kcal || 0) * f, p: (b.p || 0) * f, f: (b.f || 0) * f, c: (b.c || 0) * f };
+}
+function skipVariant(i) { return { name: (K() || {}).skipped || '—', kcal: 0, p: 0, f: 0, c: 0, out: true, skip: true }; }
+function setPortion(i, pct) {
+  if (!canEdit()) return;
+  const d = today();
+  if (pct === 100) delete d.picks['m' + i]; else d.picks['m' + i] = pct;
+  saveDay(d); haptic('sel'); renderMeals(); if (openIdx === i) refreshSheet(i);
+}
+function portionHTML(i) {
+  const k = K(); if (!k || !canEdit()) return '';
+  const cur = Math.round(portionOf(i) * 100);
+  return `<div class="por"><span class="muted">${k.portion}</span><div class="por-c">${k.portions.map(([v, l]) =>
+    `<button class="fchip ${cur === v ? 'on' : ''}" onclick="setPortion(${i}, ${v})">${l}</button>`).join('')}</div></div>`;
+}
+
+// ── Підказка «що далі» після закритих прийомів ──
+function adaptHTML(plan, done) {
+  const k = K(); if (!k) return '';
+  const rest = MEALS.map((_, i) => i).filter(i => !done.includes(i));
+  if (!done.length || !rest.length) return '';
+  let over = 0, pDef = 0;
+  done.forEach(i => { const e = mealEaten(i, plan[i] && plan[i].v), m = MEALS[i]; over += e.kcal - (m.kcal || 0); pDef += (m.p || 0) - e.p; });
+  if (over >= 150) {
+    const C = rest.reduce((a, i) => a + (MEALS[i].c || 0), 0), F = rest.reduce((a, i) => a + (MEALS[i].f || 0), 0);
+    const cg = Math.min(Math.round(over / 4), Math.round(C * 0.6)), fg = Math.min(Math.max(0, Math.round((over - cg * 4) / 9)), Math.round(F * 0.5));
+    return `<div class="adapt">${k.adaptMore(r10(over), r10(cg), Math.round(fg / 5) * 5)}</div>`;
+  }
+  if (pDef >= 15) return `<div class="adapt">${k.adaptLess(Math.round(pDef / 5) * 5)}</div>`;
+  return '';
+}
+
+// ── Тиждень: середні калорії за закриті дні ──
+function dayKcal(day) {
+  const x = TRACK.days[day] || {}, picks = x.picks || {};
+  return (x.done || []).filter(i => i < MEALS.length).reduce((a, i) => {
+    const pk = picks[String(i)], v = pk === 'skip' ? skipVariant(i) : pk != null ? resolvePick(i, pk) : null;
+    return a + mealEaten(i, v, day).kcal;
+  }, 0);
+}
+function weekLineHTML() {
+  const k = K(); if (!k) return '';
+  const td = localDay(), mon = mondayOf(td), days = [];
+  for (let j = 0; j < 7; j++) { const d = dayShift(mon, j); if (d <= td && dayFull(d)) days.push(d); }
+  if (!days.length) return '';
+  const target = (PLAN.daily && PLAN.daily.kcal) || MEALS.reduce((a, m) => a + (m.kcal || 0), 0);
+  const avg = days.reduce((a, d) => a + dayKcal(d), 0) / days.length, dv = (avg - target) / Math.max(target, 1);
+  const st = Math.abs(dv) <= 0.07 ? `<span class="good">${k.weekOk}</span>` : `<span class="warn">${dv > 0 ? k.weekOver : k.weekUnder}</span>`;
+  return `<div class="wk-line">${k.weekLine(fmtNum(r10(avg)), fmtNum(target), days.length)} ${st}</div>`;
+}
+
+// ── «Не за планом?» ──
+function openNH(i) {
+  const k = K(); if (!k) { openOut(i); return; }
+  openSheet2(k.nhTitle, `<div class="muted nh-sub">${k.nhSub}</div><div class="card list-card">${k.nh.map(([id, e, tt, s]) =>
+    `<button class="nh-row" onclick="nhGo(${i}, '${id}')"><span class="nh-e">${e}</span><span class="nh-t"><b>${tt}</b><small>${s}</small></span><span class="chev">${ICON.chev}</span></button>`).join('')}</div>`);
+}
+function nhGo(i, id) {
+  if (id === 'dish') { closeSheet2(); setTimeout(() => { const el = $('sLib'); el && el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250); return; }
+  if (id === 'out') return openOut(i);
+  if (id === 'shop') return openShop(i);
+  if (id === 'skip') return openSkip(i);
+  // Немає продукту: відкриваємо страву дня з кнопками ⇄, або таблицю замін
+  const p = planDay(localDay())[i], v = p && p.v;
+  const pick = p && p.pick;
+  const lib = v && !v.out && typeof pick === 'string' ? recById((ALIAS[pick.slice(2)] || pick.slice(2))) : v && v.rid ? recById(v.rid) : null;
+  if (lib && (lib.ingredients || []).some(it => subsFor(it.p).length)) {
+    closeSheet2(); setTimeout(() => { openDish(i, typeof pick === 'string' ? pick : 'r:' + lib.id); toast(K().prodPick); }, 200);
+  } else openTool('swap', K().prodNoDish);
+}
+
+function openShop(i) {
+  const k = K(), m = MEALS[i];
+  const chicken = Math.max(80, r10(m.p * 0.9 / 0.27)), cans = Math.max(1, Math.round(m.p / 25));
+  const yog = Math.min(500, Math.max(150, Math.round(m.p / 0.1 / 50) * 50));
+  const lang = LANG === 'ru';
+  const C = m.c >= 20 ? {
+    bread: (n => `${n} ${lang ? (n === 1 ? 'ломтик' : n < 5 ? 'ломтика' : 'ломтиков') : (n === 1 ? 'скибка' : n < 5 ? 'скибки' : 'скибок')}`)(Math.min(5, Math.max(1, Math.round(m.c * 0.9 / 13)))),
+    crisp: `${Math.min(8, Math.max(2, Math.round(m.c * 0.9 / 7)))} шт`,
+    banana: `${Math.min(2, Math.max(1, Math.round(m.c * 0.6 / 25)))} шт`,
+  } : {};
+  const V = m.f >= 10 ? { nuts: Math.max(10, Math.round(m.f * 0.5 / 0.55 / 5) * 5) } : {};
+  const P = { chicken, tuna: `${cans} ${lang ? (cans === 1 ? 'банка' : 'банки') : (cans === 1 ? 'банка' : 'банки')} (≈ ${cans * 120} г)`, yog };
+  openSheet2(k.shopTitle, `<div class="muted nh-sub">${k.shopIntro}</div>
+    <div class="card out-goal"><b>${m.kcal}</b> ${t().kcal} · ${t().prot} <b>${m.p}г</b> · ${t().fat} <b>${m.f}г</b> · ${t().carb} <b>${m.c}г</b></div>
+    ${k.shopSets(P, C, V).map(([e, tt, rows]) => `<div class="card shop-set"><div class="ss-h">${e} <b>${tt}</b></div>${rows.filter(Boolean).map(r => `<div class="ss-r">${esc(r)}</div>`).join('')}</div>`).join('')}
+    <div class="card tip" style="margin-top:8px">${k.shopBar}</div>
+    ${canEdit() ? `<button class="main-btn" onclick="markOut(${i}, 100)">${k.shopLog}</button>` : ''}`);
+}
+
+function openSkip(i) {
+  const k = K(), m = MEALS[i];
+  openSheet2(k.skipTitle, `<div class="card tip" style="font-size:14px">${k.skipBody(Math.max(10, Math.round(m.p / 5) * 5))}</div>
+    ${canEdit() ? `<button class="main-btn" onclick="markSkip(${i})">${k.skipBtn}</button>` : ''}`);
+}
+function markSkip(i) {
+  const d = today(); d.picks[String(i)] = 'skip'; delete d.picks['m' + i]; if (!d.done.includes(i)) d.done.push(i);
+  saveDay(d); haptic('success'); closeSheet2(); closeSheet(); renderMeals(); toast(K().skipDone); celebrateIfDone();
+}
+
+// ── Ресторан: кухні ──
+function cuisineHTML(sel) {
+  const k = K(), c = k.cuisines.find(c => c[0] === sel);
+  return `<div class="chips-row">${k.cuisines.map(([id, e, n]) => `<button class="fchip ${id === sel ? 'on' : ''}" onclick="pickCuisine('${id}')">${e} ${n}</button>`).join('')}</div>
+    <div id="cuisineBody">${c ? `<div class="card cz"><div class="cz-h good">✅ ${k.good}</div>${c[3].map(s => `<div class="cz-r">${esc(s)}</div>`).join('')}
+      <div class="cz-h warn">⚠️ ${k.bad}</div>${c[4].map(s => `<div class="cz-r">${esc(s)}</div>`).join('')}${c[5] ? `<div class="cz-tip">💡 ${esc(c[5])}</div>` : ''}</div>` : ''}</div>`;
+}
+function pickCuisine(id) { window._cz = window._cz === id ? null : id; const el = $('czWrap'); if (el) el.innerHTML = cuisineHTML(window._cz); }
+
+// ── Знання: вкладка ──
+function lessonState() { return KV.get('lessons', {}); }
+function lessonOfDay() {
+  const k = K(); if (!k) return -1;
+  const L = k.lessonsList, st = lessonState(), td = localDay(), saved = KV.get('lessonDay', null);
+  if (saved && saved.day === td && L[saved.k]) return saved.k;
+  // Контекст: сьогодні ресторан / пропуск / стрибок ваги → відповідний урок
+  const picks = Object.values(today().picks || {});
+  const ctx = picks.includes('out') ? 'out' : picks.includes('skip') ? 'skip' : weightJump() ? 'weight' : '';
+  let kk = ctx ? L.findIndex((l, j) => l[0] === ctx && st[j] == null) : -1;
+  if (kk < 0) kk = L.findIndex((_, j) => st[j] == null);
+  if (kk < 0) kk = Math.floor(hashF(td) * L.length);
+  KV.set('lessonDay', { day: td, k: kk });
+  return kk;
+}
+function tipCardHTML() {
+  const k = K(); if (!k) return '';
+  const j = lessonOfDay(); if (j < 0) return '';
+  const l = k.lessonsList[j], done = lessonState()[j] != null;
+  return `<div class="card tipc" onclick="openLesson(${j})"><span class="tipc-e">${l[1]}</span><div class="meal-info"><div class="tipc-l">${k.tip}</div><div class="meal-dish">${esc(l[2])}</div><div class="meal-sub">${done ? k.tipDone : esc(l[4])}</div></div><span class="chev-r">${ICON.chev}</span></div>`;
+}
+function renderTip() { const el = $('tipCard'); if (el) el.innerHTML = tipCardHTML(); }
+function openLesson(j) {
+  const k = K(), l = k.lessonsList[j], st = lessonState()[j];
+  openSheet2(k.lessonOfDay, `<div class="les"><div class="les-e">${l[1]}</div><h3>${esc(l[2])}</h3><div class="les-b">${l[3]}</div>
+    <div class="les-q">${k.check}: <b>${esc(l[4])}</b></div>
+    <div id="lesOpts">${lessonOptsHTML(j, st)}</div></div>`);
+}
+function lessonOptsHTML(j, ans) {
+  const k = K(), l = k.lessonsList[j], answered = ans != null;
+  const next = k.lessonsList.findIndex((_, q) => lessonState()[q] == null && q !== j);
+  return l[5].map((o, q) => `<button class="les-o ${answered ? (q === l[6] ? 'ok' : q === ans ? 'bad' : '') : ''}" ${answered ? 'disabled' : ''} onclick="answerLesson(${j}, ${q})">${esc(o)}</button>`).join('')
+    + (answered ? `<div class="les-w ${ans === l[6] ? 'good' : ''}"><b>${ans === l[6] ? k.right : k.wrong}</b> ${esc(l[7])}</div>`
+      + (next >= 0 ? `<button class="text-btn" onclick="openLesson(${next})">${k.lessonNext} →</button>` : '') : '');
+}
+function answerLesson(j, q) {
+  const st = lessonState(); if (st[j] != null) return;
+  st[j] = q; KV.set('lessons', st);
+  haptic(q === K().lessonsList[j][6] ? 'success' : 'warning');
+  $('lesOpts').innerHTML = lessonOptsHTML(j, q);
+  renderTip(); if (!$('tab-faq').classList.contains('hidden')) renderKnow();
+}
+function renderKnow() {
+  const k = K(); if (!k) return;
+  $('tFaqTitle').textContent = k.tab; $('tFaqSub').textContent = k.sub;
+  const st = lessonState(), L = k.lessonsList, nd = L.filter((_, j) => st[j] != null).length;
+  const tool = id => { const [e, n, s] = k['t_' + id]; return `<button class="nh-row" onclick="openTool('${id}')"><span class="nh-e">${e}</span><span class="nh-t"><b>${n}</b><small>${s}</small></span><span class="chev">${ICON.chev}</span></button>`; };
+  $('knowBody').innerHTML = `
+    <div class="section"><div class="section-title">${k.tools}</div><div class="card list-card">${['cook', 'pot', 'swap', 'hand', 'rest'].map(tool).join('')}</div></div>
+    <div class="section"><div class="section-title">${k.lessons} <span class="muted">· ${k.lessonsDone(nd, L.length)}</span></div>
+      <div class="les-bar"><i style="width:${(nd / L.length * 100).toFixed(0)}%"></i></div>
+      <div class="les-grid">${L.map((l, j) => `<button class="les-c ${st[j] != null ? (st[j] === l[6] ? 'ok' : 'seen') : ''}" onclick="openLesson(${j})"><span>${l[1]}</span><small>${esc(l[2])}</small></button>`).join('')}</div></div>
+    <div class="section"><div class="section-title">${k.guides}</div>${k.guidesList.map(([id, e, n, ch]) => `
+      <div class="card acc"><button class="acc-h" onclick="this.parentNode.classList.toggle('open')"><span class="num">${e}</span><span class="t">${n}</span><span class="chev">${ICON.chev}</span></button>
+        <div class="acc-b">${ch.map(([h, b], q) => `<div class="g-ch"><button class="g-h" onclick="this.parentNode.classList.toggle('open')"><span>${q + 1}. ${h}</span><span class="chev">${ICON.chev}</span></button><div class="g-b">${b}</div></div>`).join('')}</div></div>`).join('')}</div>
+    <div class="section-title" style="margin-top:22px">${k.faq}</div>`;
+}
+
+// ── Інструменти ──
+function openTool(id, intro) {
+  const k = K(), [e, n] = k['t_' + id];
+  let body = intro ? `<div class="muted nh-sub">${intro}</div>` : '';
+  if (id === 'cook') {
+    window._ck = window._ck || { p: 'buckwheat', g: 70, dir: 0 };
+    body += `<div class="chips-row wrap">${k.products.map(([pid, nm]) => `<button class="fchip ${pid === window._ck.p ? 'on' : ''}" onclick="_ck.p='${pid}'; openTool('cook')">${nm}</button>`).join('')}</div>
+      <div class="seg2">${k.cookDir.map((s, q) => `<button class="${q === window._ck.dir ? 'on' : ''}" onclick="_ck.dir=${q}; openTool('cook')">${s}</button>`).join('')}</div>
+      <div class="w-input"><input id="ckG" type="text" inputmode="decimal" value="${window._ck.g}" oninput="_ck.g=parseFloat(this.value.replace(',', '.'))||0; calcCook()"><span>г</span></div>
+      <div class="calc-res" id="ckRes"></div><div class="muted calc-note">${k.cookNote}</div>`;
+  } else if (id === 'pot') {
+    window._pt = window._pt || { d: '', c: '', m: '' };
+    const inp = (key, lbl) => `<label class="calc-in"><span>${lbl}</span><input type="text" inputmode="decimal" value="${window._pt[key]}" oninput="_pt.${key}=this.value; calcPot()"></label>`;
+    body += `<div class="card" style="padding:4px 16px">${inp('d', k.potDry)}${inp('c', k.potCooked)}${inp('m', k.potMine)}</div><div class="calc-res" id="ptRes"></div><div class="muted calc-note">${k.potHint}</div>`;
+  } else if (id === 'swap') {
+    window._sg = window._sg || 'p';
+    const g = k.swapGroups.find(g => g[0] === window._sg);
+    body += `<div class="seg2 three">${k.swapGroups.map(([gid, gn]) => `<button class="${gid === window._sg ? 'on' : ''}" onclick="_sg='${gid}'; openTool('swap'${intro ? `, K().prodNoDish` : ''})">${gn}</button>`).join('')}</div>
+      <div class="muted nh-sub">${g[2]}</div>
+      <div class="card list-card">${k.equiv[window._sg].map(([nm, q, note]) => `<div class="eq-r"><span>${esc(nm)}${note ? `<small>${esc(note)}</small>` : ''}</span><b>${esc(q)}</b></div>`).join('')}</div>
+      <div class="card tip" style="margin-top:8px">${k.swapRules.map(s => `• ${esc(s)}`).join('<br>')}</div>`;
+  } else if (id === 'hand') {
+    body += `<div class="card list-card">${k.hand.map(([em, nm, what, q]) => `<div class="out-row"><span>${em}</span><div><b>${nm}</b> — ${what}<div class="muted">${q}</div></div></div>`).join('')}</div>
+      <div class="card tip" style="margin-top:8px">${k.handNorm}<br><br>${k.handPlate}</div>`;
+  } else if (id === 'rest') {
+    body += `<div class="section-title" style="margin:0 2px 8px">${k.cuisinesTitle}</div><div id="czWrap">${cuisineHTML(window._cz)}</div>
+      <div class="card tip" style="margin-top:8px"><b>${k.waiter}:</b><br>${k.waiterLines.map(s => `• ${esc(s)}`).join('<br>')}</div>`;
+  }
+  openSheet2(`${e} ${n}`, body);
+  if (id === 'cook') calcCook();
+  if (id === 'pot') calcPot();
+}
+function calcCook() {
+  const k = K(), c = window._ck, pr = k.products.find(p => p[0] === c.p) || [];
+  const coef = pr[2] || COOK_K[c.p] || 1, g = c.g || 0;
+  const meat = coef < 1, res = c.dir === 0 ? g * coef : g / coef;
+  const st = c.dir === 0 ? (meat ? k.cookedW : k.cookedW) : k.dryW;
+  $('ckRes').innerHTML = g ? k.cookRes(Math.round(res / 5) * 5 || Math.round(res), st) : '';
+}
+function calcPot() {
+  const k = K(), p = window._pt, n = s => parseFloat(String(s).replace(',', '.')) || 0;
+  const d = n(p.d), c = n(p.c), m = n(p.m);
+  $('ptRes').innerHTML = d && c && m ? k.potRes(Math.round(m / (c / d)), (c / d).toFixed(1).replace('.', ',')) : '';
+}
+
+// ── Підказка «≈ готової» біля круп і м'яса ──
+function cookHint(it) {
+  const kf = window.COOK_K && COOK_K[it.p], k = K();
+  if (!kf || !k || !it.g || it.pcs) return '';
+  const g = Math.round(it.g * kf / 5) * 5;
+  return `<small class="ck-h">${kf >= 1 ? k.dryHint(g) : k.rawHint(g)}</small>`;
+}
+
+// ── Вага: пояснення стрибка ──
+function weightJump() {
+  const ws = TRACK.weights || [], last = ws[ws.length - 1], a0 = weekAvg(0);
+  if (!last || last.day !== localDay() || a0 == null) return 0;
+  const d = last.kg - a0; return d >= 0.45 ? d : 0;
+}
+function weightNoteHTML() {
+  const k = K(), d = weightJump(); if (!k || !d) return '';
+  const y1 = (TRACK.days[dayShift(localDay(), -1)] || {}).picks || {};
+  return `<div class="w-note">${Object.values(y1).includes('out') ? k.wJumpOut(fmtKg(d)) : k.wJump(fmtKg(d))}</div>`;
 }
 
 // ── Вкладка «Тиждень» ───────────────────────────────────────────────────────
