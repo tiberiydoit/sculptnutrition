@@ -310,6 +310,38 @@
   .splash p { color: var(--muted); font-size: 14px; max-width: 320px; }
   .spinner { width: 32px; height: 32px; border-radius: 50%; border: 3px solid var(--card2); border-top-color: var(--accent); animation: spin .8s linear infinite; margin-bottom: 18px; }
   @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Капсула-завантажувач (як на tiberiy.online): висить, поки вантажимо, і ламається, коли план готовий */
+  #pl { position: fixed; inset: 0; z-index: 9999; background: radial-gradient(60% 45% at 50% 48%, #1a222b 0%, #0d0f14 70%); display: grid; place-items: center; transition: opacity .45s ease; }
+  #pl.out { opacity: 0; pointer-events: none; }
+  #pl canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .pl-wrap { position: relative; width: min(80vw, 340px); aspect-ratio: 760/270; animation: plFloat 3.2s ease-in-out infinite; }
+  @keyframes plFloat { 50% { transform: translateY(-8px); } }
+  .pl-pill { position: absolute; inset: 0; display: flex; gap: 2px; }
+  .pl-hw { flex: 1; height: 100%; position: relative; will-change: transform, opacity; }
+  .pl-half { position: relative; width: 100%; height: 100%; overflow: hidden; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(180deg, rgba(255,255,255,0) 60%, rgba(150,195,225,.45) 88%, rgba(220,240,255,.6) 100%),
+                linear-gradient(180deg, rgba(60,78,92,.95) 0%, rgba(14,22,30,.97) 38%, rgba(4,7,10,.98) 58%, rgba(18,30,40,.97) 80%, rgba(70,95,112,.95) 100%);
+    border: 1.5px solid rgba(255,255,255,.55);
+    box-shadow: inset 0 3px 8px rgba(255,255,255,.5), inset 0 -10px 22px rgba(120,170,205,.35), inset 0 0 0 1px rgba(0,0,0,.55), 0 18px 40px -18px rgba(120,170,205,.45); }
+  .pl-half.l { border-radius: 999px 10px 10px 999px; }
+  .pl-half.r { border-radius: 10px 999px 999px 10px; }
+  .pl-half::before { content: ""; position: absolute; left: 9%; right: 4%; top: 9%; height: 24%; border-radius: 999px; background: linear-gradient(180deg, rgba(255,255,255,.8), rgba(255,255,255,.15) 70%, rgba(255,255,255,0)); }
+  .pl-half.r::before { left: 4%; right: 9%; }
+  .pl-half i { position: absolute; top: 0; bottom: 0; left: 0; width: 30%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.25), transparent); transform: translateX(-135%) skewX(-18deg); animation: plGlint 2.4s ease-in-out infinite; }
+  .pl-half.r i { animation-delay: .2s; }
+  @keyframes plGlint { 0%, 40% { transform: translateX(-135%) skewX(-18deg); } 80%, 100% { transform: translateX(420%) skewX(-18deg); } }
+  .pl-half em { position: relative; z-index: 1; font-style: normal; font-weight: 800; font-size: clamp(13px, 4.4vw, 19px); letter-spacing: .14em;
+    background: linear-gradient(180deg, #fff 0%, #e8eef2 42%, #8c9aa4 52%, #dfe7ec 70%, #fff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .pl-half.l em { transform: translateX(5%); } .pl-half.r em { transform: translateX(-4%); }
+  .pl-pill.broken .pl-half.l { clip-path: polygon(0 0,100% 0,96% 13%,100% 26%,93% 39%,98% 52%,92% 66%,97% 80%,94% 100%,0 100%); }
+  .pl-pill.broken .pl-half.r { clip-path: polygon(6% 0,100% 0,100% 100%,3% 100%,7% 86%,1% 73%,6% 60%,0 47%,5% 33%,1% 18%); }
+  .pl-pill.broken i { display: none; }
+  .pl-burst { position: absolute; left: 50%; top: 50%; width: 60vmin; height: 60vmin; margin: -30vmin 0 0 -30vmin; border-radius: 50%; opacity: 0; pointer-events: none;
+    background: radial-gradient(circle, rgba(255,255,255,.9) 0%, rgba(190,225,250,.55) 20%, rgba(190,225,250,0) 60%); }
+  .pl-shadow { position: absolute; left: 14%; right: 14%; bottom: -30%; height: 14%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.55), transparent); }
+  .pl-tag { position: absolute; left: 0; right: 0; bottom: calc(18% + env(safe-area-inset-bottom)); text-align: center; font-size: 11px; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: rgba(255,255,255,.35); transition: opacity .2s; }
+  @media (prefers-reduced-motion: reduce) { .pl-wrap, .pl-half i { animation: none; } }
   /* ── Твій день ── */
   .thumb { flex: none; width: 54px; height: 54px; border-radius: 14px; overflow: hidden; background: var(--card2); display: grid; place-items: center; color: var(--text); font-size: 22px; }
   .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -585,6 +617,17 @@
 </head>
 <body>
 
+<div id="pl" aria-hidden="true">
+  <div class="pl-wrap"><div class="pl-shadow"></div>
+    <div class="pl-pill" id="plPill">
+      <div class="pl-hw" id="plL"><div class="pl-half l"><i></i><em>SCULPT</em></div></div>
+      <div class="pl-hw" id="plR"><div class="pl-half r"><i></i><em>NUTRITION</em></div></div>
+    </div>
+    <div class="pl-burst" id="plBurst"></div>
+  </div>
+  <canvas id="plCv"></canvas>
+  <div class="pl-tag" id="plTag">by Tiberiy</div>
+</div>
 <div class="tg-head"><span>SCULPT<b>NUTRITION</b> <span style="background:#f5a524;color:#000;border-radius:4px;padding:1px 5px;font-size:10px;letter-spacing:1px">BETA</span></span></div>
 <div class="app">
   <div id="splash" class="splash">
@@ -923,12 +966,70 @@ function mealLabel(name) {
   return String(name).replace(/^(Сніданок|Обід|Вечеря|Перекус)/, m => MEAL_RU[m] || m);
 }
 
+// ── Капсула-завантажувач ─────────────────────────────────────────────────
+// Висить, поки вантажимо план; коли все готово — тріскає, половинки розлітаються,
+// сиплеться «порошок», і під нею вже відкритий застосунок.
+const PL = { t0: Date.now(), state: 'idle' };
+function plBreak() {
+  const el = $('pl'); if (!el || PL.state !== 'idle') return;
+  PL.state = 'wait';
+  const wait = Math.max(0, 650 - (Date.now() - PL.t0));   // щоб капсулу встигли побачити
+  setTimeout(() => {
+    PL.state = 'go';
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { $('pl').classList.add('out'); return setTimeout(() => $('pl') && $('pl').remove(), 500); }
+    try { Telegram.WebApp.HapticFeedback.impactOccurred('medium'); } catch (e) {}
+    const L = $('plL'), R = $('plR'), B = $('plBurst'), pill = $('plPill'), cv = $('plCv');
+    pill.classList.add('broken'); $('plTag').style.opacity = 0;
+    el.querySelector('.pl-wrap').style.animation = 'none';
+    const W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
+    cv.width = W * dpr; cv.height = H * dpr;
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const r = pill.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const COL = ['#0b0d10', '#1a2027', '#2a333c', '#3a4650', '#8fa7b8', '#b9cddb', '#6f8797'];
+    const P = [];
+    const add = (x, y, burst, dir) => P.push({ x, y: y + (Math.random() - .5) * r.height * .7,
+      vx: burst ? (Math.random() - .5) * 320 : dir * (30 + Math.random() * 70), vy: burst ? -80 - Math.random() * 260 : -20 + Math.random() * 60,
+      r: Math.random() < .8 ? .8 + Math.random() * 1.4 : 1.8 + Math.random() * 1.8, c: COL[(Math.random() * COL.length) | 0] });
+    for (let k = 0; k < 150; k++) add(cx + (Math.random() - .5) * 14, cy, true);
+    const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const DUR = 1100, start = performance.now(); let last = start;
+    setTimeout(() => el.remove(), 3500);   // страховка
+    (function f(now) {
+      const t = Math.min(1, (now - start) / DUR), dt = Math.min(.033, (now - last) / 1000); last = now;
+      const crack = Math.min(1, t / .12), fly = ease(Math.max(0, (t - .1) / .9));
+      const dx = crack * 6 + fly * W * .62, dy = fly * 50, rot = fly * 28, hw = r.width / 4;
+      L.style.transform = `translate3d(${-dx}px,${dy}px,0) rotate(${-rot}deg)`;
+      R.style.transform = `translate3d(${dx}px,${-dy}px,0) rotate(${rot}deg)`;
+      L.style.opacity = R.style.opacity = String(1 - Math.max(0, (t - .55) / .45));
+      B.style.opacity = String(Math.sin(Math.min(1, t / .55) * Math.PI) * .9);
+      if (t < .6) for (let k = 0; k < 3; k++) {   // порошок сиплеться з розламів
+        const th = rot * Math.PI / 180;
+        add(cx - dx - hw * (1 - Math.cos(th)) + 2, cy + dy - hw * Math.sin(th), false, 1);
+        add(cx + dx + hw * (1 - Math.cos(th)) - 2, cy - dy - hw * Math.sin(th), false, -1);
+      }
+      ctx.clearRect(0, 0, W, H);
+      for (let k = P.length - 1; k >= 0; k--) {
+        const p = P[k]; p.vy += 980 * dt; p.vx *= .99; p.x += p.vx * dt; p.y += p.vy * dt;
+        if (p.y > H + 10) { P.splice(k, 1); continue; }
+        ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+      }
+      if (t > .45 && !el.classList.contains('out')) el.classList.add('out');
+      if (t < 1 || P.length) requestAnimationFrame(f); else el.remove();
+    })(start);
+  }, wait);
+}
+function plFade() {   // без розламу: помилка, «відкрий у Telegram» тощо
+  const el = $('pl'); if (!el || PL.state !== 'idle') return;
+  PL.state = 'go'; el.classList.add('out'); setTimeout(() => el.remove(), 500);
+}
+
 // ── Splash ────────────────────────────────────────────────────────────────
 function showSplash(kind) {
   const [title, body] = t()[kind] || t().error;
   $('splashTitle').innerHTML = title;
   $('splashBody').textContent = body;
   document.querySelector('#splash .spinner').classList.toggle('hidden', kind !== 'loading');
+  if (kind !== 'loading') plFade();
   $('splash').classList.remove('hidden');
   $('main').classList.add('hidden');
   $('nav').classList.add('hidden');
@@ -3119,6 +3220,7 @@ function render(plan) {
   renderPrinciples();
   $('splash').classList.add('hidden');
   $('main').classList.remove('hidden');
+  plBreak();
   $('nav').classList.remove('hidden');
   $('navFade').classList.remove('hidden');
   const open = new URLSearchParams(location.search).get('open');
@@ -3157,7 +3259,7 @@ function showCoach(view) {
   if (view && view !== 'clients') SEL = null;
   CV = view || CV;
   $('splash').classList.add('hidden'); $('main').classList.add('hidden');
-  $('nav').classList.add('hidden'); $('navFade').classList.remove('hidden');
+  $('nav').classList.add('hidden'); $('navFade').classList.remove('hidden'); plBreak();
   $('coach').classList.remove('hidden'); $('cnav').classList.remove('hidden');
   document.title = 'Кабінет тренера';
   renderCoachView(); window.scrollTo(0, 0);
