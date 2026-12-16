@@ -286,7 +286,12 @@
   .faq-accent { color: var(--accent); font-weight: 600; }
   .footer { text-align: center; color: var(--muted); font-size: 11px; margin-top: 30px; line-height: 1.6; }
 
-  .nav-fade { display: none !important; }   /* без «розпилення» навколо меню — лише розмите скло самої панелі */
+  /* Розмиття під меню: від низу екрана до половини панелі; рівне, без градієнта-«розпилення» */
+  .nav-fade { position: fixed; left: 0; right: 0; bottom: 0; z-index: 39; pointer-events: none;
+              height: calc(6px + 32px + var(--bottom-inset)); background: rgba(24,24,27,0.25);
+              backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+              -webkit-mask-image: linear-gradient(to top, #000 calc(100% - 8px), transparent);
+                      mask-image: linear-gradient(to top, #000 calc(100% - 8px), transparent); }
 
   /* Нижнє меню — плаваюча скляна «таблетка» з лінзою (як Liquid Glass в iOS 26).
      Скло (.nav-glass) і лінза (.nav-lens) — сусіди, а не вкладені: інакше Safari не розмиває під лінзою. */
@@ -755,31 +760,63 @@
   /* Шторка прийому їжі — на весь екран */
   #sheet { top: calc(var(--top-inset) + 8px); max-height: none; }
 
-  /* Головна: розміри карток як у референсі (iPhone 393pt: поля 20, радіус 26, відступи 18) */
-  #tab-plan { margin-left: 4px; margin-right: 4px; }
-  #tab-plan .date { font-size: 17px; }
-  #tab-plan .section { margin-top: 28px; }
-  #tab-plan .section-title { color: var(--muted); font-size: 17px; font-weight: 600; margin: 0 4px 12px; }
-  #tab-plan .card { border-radius: 26px; padding: 19px 18px 18px; }
-  #tab-plan .target-kcal { font-size: 34px; }
-  #tab-plan .macro-lbl { font-size: 15px; } #tab-plan .macro-val { font-size: 19px; }
-  #tab-plan .target-hint { font-size: 14px; }
-  #tab-plan .progress-text { font-size: 17px; }
-  #tab-plan .hd-next { font-size: 16px; margin-top: 14px; }
-  #tab-plan .hp-card { padding: 17px 17px 16px; }
-  #tab-plan .hp-head { margin-bottom: 8px; }
-  #tab-plan .hp-head b { font-size: 18px; font-weight: 600; letter-spacing: 0; }
-  #tab-plan .hp-all { font-size: 17px; }
-  #tab-plan .hp-l { font-size: 16.5px; }
-  #tab-plan .hp-v { font-size: 30px; margin-top: 2px; letter-spacing: -.5px; }
-  #tab-plan .hp-v small { font-size: 17px; }
-  #tab-plan .hp-s { font-size: 16.5px; margin-top: 3px; }
+
+  /* Графік ваги з повзунком */
+  .wc-wrap { position: relative; touch-action: pan-y; -webkit-user-select: none; user-select: none; padding-top: 34px; }
+  .wc-tip { position: absolute; top: 0; transform: translateX(-50%); display: none; text-align: center; white-space: nowrap;
+            background: var(--card2); border-radius: 12px; padding: 5px 11px; font-size: 12.5px; color: var(--muted); }
+  .wc-tip b { display: block; font-size: 16px; font-weight: 700; color: var(--text); }
+  .wc-wrap.on .wc-tip { display: block; }
+  .wc-sc { opacity: 0; } .wc-wrap.on .wc-sc { opacity: 1; }
+  .wc-l { stroke: rgba(255,255,255,.55); stroke-width: 1.2; stroke-dasharray: 3 3; }
+  .wc-d { fill: var(--accent); stroke: var(--bg); stroke-width: 2.4; }
+  .wc-hint { color: var(--muted); font-size: 13px; text-align: center; margin-top: 10px; }
+  /* Кнопка «План мінімум» у Раціоні */
+  .sos-card { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; color: var(--text); font-family: inherit; cursor: pointer; margin-bottom: 8px; }
+  .sos-ico { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: rgba(232,185,74,.14); color: #e8b94a; }
+  .sos-ico svg { width: 19px; height: 19px; }
+  .sos-card .t { flex: 1; font-size: 16px; font-weight: 600; }
+  .sos-card .t small { display: block; color: var(--muted); font-size: 13.5px; font-weight: 400; margin-top: 2px; }
+  .sos-card .chev { color: var(--muted); display: flex; } .sos-card .chev svg { width: 18px; height: 18px; }
+  /* Головна — як у Sculpt Diary (iPhone 393pt): поля 20, картки 353×~228, радіус 26.
+     Шрифт SF Pro; ієрархія лише вагою й кольором: заголовок 18/600, число 31/700, підпис 16/400 сірий, кнопка 16/600. */
+  #tab-plan { margin-left: 4px; margin-right: 4px; --ink: #f5f5f7; --ink2: #8e8e93; color: var(--ink); }
+  #tab-plan .date { font-size: 17px; color: var(--ink2); font-weight: 400; }
+  #tab-plan .hello { font-size: 34px; font-weight: 700; letter-spacing: -0.6px; line-height: 1.12; margin-top: 4px; }
+  #tab-plan .section { margin-top: 20px; }
+  #tab-plan .card { border-radius: 26px; padding: 18px 17px 17px; }
+  #tab-plan .hp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  #tab-plan .hp-head b { font-size: 18px; font-weight: 600; letter-spacing: -0.2px; color: var(--ink); }
+  #tab-plan .hp-all { display: flex; align-items: center; gap: 3px; font-size: 17px; font-weight: 400; color: var(--ink2); }
+  #tab-plan .hp-all svg { width: 15px; height: 15px; stroke-width: 2.2; }
+  /* норма */
+  #tab-plan .target-top { gap: 6px; }
+  #tab-plan .target-kcal { font-size: 31px; font-weight: 700; letter-spacing: -0.6px; }
+  #tab-plan .target-unit { font-size: 16px; color: var(--ink2); }
+  #tab-plan .macros { margin-top: 14px; padding-top: 12px; }
+  #tab-plan .macro-lbl { font-size: 15px; color: var(--ink2); }
+  #tab-plan .macro-val { font-size: 19px; font-weight: 600; letter-spacing: -0.2px; margin-top: 2px; }
+  #tab-plan .target-hint { font-size: 14px; line-height: 1.35; color: var(--ink2); }
+  /* прогрес */
+  #tab-plan .hp-l { font-size: 16px; color: var(--ink2); }
+  #tab-plan .hp-v { font-size: 31px; font-weight: 700; letter-spacing: -0.6px; margin-top: 3px; }
+  #tab-plan .hp-v small { font-size: 17px; font-weight: 400; color: var(--ink2); margin-left: 6px; }
+  #tab-plan .hp-s { font-size: 16px; margin-top: 3px; color: var(--ink2); }
+  #tab-plan .hp-s.bad { color: #d9675e; }
   #tab-plan .hp-col { padding-right: 16px; }
-  #tab-plan .hp-col + .hp-col { padding-left: 15px; }
-  #tab-plan .hp-col .spark, #tab-plan .hp-col .hp-empty { height: 26px; margin-top: 12px; }
-  #tab-plan .hp-btns { gap: 8px; margin-top: 14px; }
-  #tab-plan .hp-btns button { height: 40px; border-radius: 20px; font-size: 16.5px; gap: 9px; }
-  #tab-plan .hp-btns svg { width: 20px; height: 20px; }
+  #tab-plan .hp-col + .hp-col { padding-left: 16px; }
+  #tab-plan .hp-col .spark, #tab-plan .hp-col .hp-empty { height: 28px; margin-top: 12px; }
+  #tab-plan .hp-btns { gap: 10px; margin-top: 16px; }
+  #tab-plan .hp-btns button { height: 40px; border-radius: 20px; font-size: 16px; font-weight: 600; letter-spacing: -0.1px; gap: 8px; background: #2c2c31; color: var(--ink); }
+  #tab-plan .hp-btns svg { width: 18px; height: 18px; stroke-width: 2.2; }
+  /* день */
+  #tab-plan .progress-text { font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
+  #tab-plan .progress-text .muted { font-weight: 400; color: var(--ink2); }
+  #tab-plan .hd-next { font-size: 16px; margin-top: 14px; color: var(--ink); }
+  #tab-plan .hd-next .muted { color: var(--ink2); }
+  #tab-plan .hd-next b { font-weight: 600; }
+  #tab-plan .row-btn { font-size: 16px; }
+  #tab-plan .card.how { padding: 0; }
 </style>
 </head>
 <body>
@@ -810,8 +847,8 @@
       <div id="coachNote"></div>
 
       <div class="section">
-        <div class="section-title"><span id="tNorm"></span></div>
         <div class="card">
+          <div class="hp-head"><b id="tNorm"></b></div>
           <div class="target-top"><div class="target-kcal" id="dKcal"></div><div class="target-unit" id="tKcalDay"></div></div>
           <div class="macros">
             <div class="macro"><div class="macro-lbl" id="tProt"></div><div class="macro-val" id="dP"></div></div>
@@ -828,13 +865,11 @@
 
 
       <div class="section">
-        <div class="section-title"><span id="tDayH"></span></div>
         <button class="card hd-card" id="homeDay" onclick="showTab('diet')"></button>
       </div>
 
       <div class="section">
-        <div class="section-title"><span id="tRhythm"></span></div>
-        <div class="card" id="rhythm"></div>
+        <div class="card"><div class="hp-head"><b id="tRhythm"></b></div><div id="rhythm"></div></div>
       </div>
 
 
@@ -860,6 +895,7 @@
         <div id="takeDay"></div>
       </div>
       <div class="section">
+        <button class="card sos-card" id="sosCard" onclick="openRulesPage()"></button>
         <div class="card how" id="how">
           <button class="row-btn" onclick="toggleHow()"><span class="ico" id="howIco"></span><span style="font-weight:600" id="tHowTitle"></span><span class="chev" id="howChev"></span></button>
           <div class="how-body" id="howBody"></div>
@@ -871,6 +907,7 @@
     <section id="tab-rules" class="hidden">
       <h1 class="hello" id="tRulesTitle"></h1>
       <p class="sub" id="tRulesSub"></p>
+      <div id="rulesBody">
       <div class="section">
         <div class="section-title" id="tTiming"></div>
         <div class="card acc" id="accTiming"><button class="acc-h" onclick="this.parentNode.classList.toggle('open')"><span class="num" id="timingIco"></span><span class="t" id="timingTitle"></span><span class="chev" id="timingChev"></span></button><div class="acc-b"><p id="timingBody"></p></div></div>
@@ -892,6 +929,7 @@
         </div>
         <div class="card acc" style="margin-top:8px"><button class="acc-h" onclick="this.parentNode.classList.toggle('open')"><span class="num">?</span><span class="t" id="ruleHow"></span><span class="chev" id="ruleChev"></span></button>
           <div class="acc-b"><div id="ruleText"></div><div class="tags" id="ruleTags"></div></div></div>
+      </div>
       </div>
     </section>
 
@@ -929,12 +967,11 @@
 </nav>
 <nav class="nav hidden" id="nav">
   <div class="nav-glass"></div>
-  <div class="nav-inner">
+  <div class="nav-inner four">
     <i class="nav-lens"></i>
     <button class="active" data-tab="plan" onclick="showTab('plan')" id="nPlan"></button>
     <button data-tab="diet" onclick="showTab('diet')" id="nDiet"></button>
     <button data-tab="shop" onclick="showTab('shop')" id="nShop"></button>
-    <button data-tab="rules" onclick="showTab('rules')" id="nRules"></button>
     <button data-tab="prog" onclick="showTab('prog')" id="nProg"></button>
   </div>
 </nav>
@@ -1190,6 +1227,7 @@ const Y = {
     wEmpty: 'Записуй вагу 3–7 разів на тиждень — зранку, натщесерце. Я рахуватиму середню за тиждень: так видно реальну динаміку, а не коливання води.',
     wAvg: 'Середня за тиждень', wPrev: 'від минулого тижня', wToday: 'Вага сьогодні', wSave: 'Зберегти', wDelete: 'Видалити запис',
     wHint: 'Зважуйся зранку після туалету, до їжі й води.', wBad: 'Введи вагу, наприклад 72,4',
+    sosT: 'Не виходить закрити прийоми?', sosS: 'План мінімум і правила на форс-мажор', sosPage: 'План мінімум', sosSub: 'Форс-мажор — не привід кидати. Тримайся цих правил, і день не буде втрачено.',
     dietTitle: 'Раціон', dietSub: (n, k) => `${n} ${n === 1 ? 'прийом' : n < 5 ? 'прийоми' : 'прийомів'} їжі · ${k} ккал на день`, nextMeal: 'Далі', allDone: 'Усі прийоми закрито — так тримати 💪', openDiet: 'Відкрити раціон',
     eatenOf: (a, b) => `${a} з ${b} ккал`, mealsDone: (d, n) => `${d} з ${n} прийомів`,
     pickToday: 'Обрати на сьогодні', picked: 'Обрано на сьогодні',
@@ -1253,6 +1291,7 @@ const Y = {
     wEmpty: 'Записывай вес 3–7 раз в неделю — утром, натощак. Я буду считать среднее за неделю: так видна реальная динамика, а не колебания воды.',
     wAvg: 'Среднее за неделю', wPrev: 'от прошлой недели', wToday: 'Вес сегодня', wSave: 'Сохранить', wDelete: 'Удалить запись',
     wHint: 'Взвешивайся утром после туалета, до еды и воды.', wBad: 'Введи вес, например 72,4',
+    sosT: 'Не получается закрыть приёмы?', sosS: 'План минимум и правила на форс-мажор', sosPage: 'План минимум', sosSub: 'Форс-мажор — не повод бросать. Держись этих правил, и день не будет потерян.',
     dietTitle: 'Рацион', dietSub: (n, k) => `${n} ${n === 1 ? 'приём' : n < 5 ? 'приёма' : 'приёмов'} пищи · ${k} ккал в день`, nextMeal: 'Дальше', allDone: 'Все приёмы закрыты — так держать 💪', openDiet: 'Открыть рацион',
     eatenOf: (a, b) => `${a} из ${b} ккал`, mealsDone: (d, n) => `${d} из ${n} приёмов`,
     pickToday: 'Выбрать на сегодня', picked: 'Выбрано на сегодня',
@@ -1938,7 +1977,7 @@ function renderStatic() {
   $('howIco').innerHTML = ICON.bulb; $('howChev').innerHTML = ICON.chev;
   $('tHowTitle').textContent = L.howTitle;
   $('howBody').innerHTML = L.how.map((s, i) => `<div class="how-step"><div class="how-num">${i + 1}</div><div>${s}</div></div>`).join('');
-  $('tMeals').textContent = L.meals; $('tDayH').textContent = L.meals; $('tDietTitle').textContent = y().dietTitle;
+  $('tMeals').textContent = L.meals; $('tDietTitle').textContent = y().dietTitle;
   $('tRulesTitle').textContent = L.rulesTitle; $('tRulesSub').textContent = L.rulesSub;
   $('tTiming').textContent = L.timing; $('tPrinciples').textContent = L.principles; $('tRule').textContent = L.ruleTitle;
   $('timingIco').innerHTML = '⏰'; $('timingChev').innerHTML = ICON.chev; $('ruleChev').innerHTML = ICON.chev;
@@ -1951,8 +1990,8 @@ function renderStatic() {
   $('faqList').innerHTML = '';
   $('nProg').innerHTML = ICON.user; $('nProg').setAttribute('aria-label', PF[LANG].title);
   $('nPlan').innerHTML = ICON.home; $('nDiet').innerHTML = ICON.plan; $('nDiet').setAttribute('aria-label', y().dietTitle); $('nShop').innerHTML = ICON.cal; $('nShop').setAttribute('aria-label', y().week);
-  $('tRhythm').textContent = y().rhythm; $('cookClose').innerHTML = ICON.close; $('nRules').innerHTML = ICON.rules;
-  $('nPlan').setAttribute('aria-label', L.nPlan); $('nRules').setAttribute('aria-label', L.nRules);
+  $('tRhythm').textContent = y().rhythm; $('cookClose').innerHTML = ICON.close;
+  $('nPlan').setAttribute('aria-label', L.nPlan);
   $('sClose').innerHTML = ICON.close;
   $('previewBanner').textContent = L.preview;
 }
@@ -2168,7 +2207,7 @@ document.querySelectorAll('nav.nav').forEach(glassNav);
 // Шторка їде за пальцем; відпустив нижче 100 px — закрилась (і перша, і друга шторка)
 function sheetDrag(sheet, close) {
   let y0 = null, dy = 0, drag = false;
-  sheet.addEventListener('touchstart', e => { y0 = sheet.scrollTop <= 0 ? e.touches[0].clientY : null; dy = 0; drag = false; }, { passive: true });
+  sheet.addEventListener('touchstart', e => { y0 = sheet.scrollTop <= 0 && !e.target.closest('.rl') ? e.touches[0].clientY : null; dy = 0; drag = false; }, { passive: true });
   sheet.addEventListener('touchmove', e => {
     if (y0 == null) return;
     dy = e.touches[0].clientY - y0;
@@ -2913,7 +2952,8 @@ function weightChart(points) {
   const area = d + ` L ${X(points[points.length - 1]).toFixed(1)} ${H - pb} L ${X(points[0]).toFixed(1)} ${H - pb} Z`;
   const f = dd => new Date(dd + 'T12:00:00').toLocaleDateString(x().locale, { day: 'numeric', month: 'short' });
   const iMax = ys.indexOf(max), iMin = ys.lastIndexOf(min);
-  return `<svg class="wchart" viewBox="0 0 ${W} ${H}">
+  const pd = points.map(p => [+X(p).toFixed(1), +Y(p.kg).toFixed(1), p.day, p.kg]);
+  return `<div class="wc-wrap" data-pts='${JSON.stringify(pd)}'><div class="wc-tip"></div><svg class="wchart" viewBox="0 0 ${W} ${H}">
     <defs><linearGradient id="wg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
     <path d="${area}" fill="url(#wg)"/>
     <path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
@@ -2921,7 +2961,29 @@ function weightChart(points) {
     <text x="${X(points[iMax]).toFixed(1)}" y="${(Y(max) - 5).toFixed(1)}" text-anchor="middle">${fmtKg(max)}</text>
     ${iMin !== iMax ? `<text x="${X(points[iMin]).toFixed(1)}" y="${(Y(min) + 13).toFixed(1)}" text-anchor="middle">${fmtKg(min)}</text>` : ''}
     <text x="${pl}" y="${H - 3}" class="ax">${f(points[0].day)}</text><text x="${W - pr}" y="${H - 3}" text-anchor="end" class="ax">${f(points[points.length - 1].day)}</text>
-  </svg>`;
+    <g class="wc-sc"><line class="wc-l" x1="0" x2="0" y1="${pt - 6}" y2="${H - pb}"/><circle class="wc-d" cx="0" cy="0" r="4.6"/></g>
+  </svg></div>`;
+}
+// Графік ваги: веди пальцем — вертикальна риска й підказка з датою та вагою
+function wcBind(root) {
+  root.querySelectorAll('.wc-wrap').forEach(w => {
+    const pts = JSON.parse(w.dataset.pts), svg = w.querySelector('svg'), tip = w.querySelector('.wc-tip'), sc = w.querySelector('.wc-sc');
+    let last = -1;
+    const show = e => {
+      const r = svg.getBoundingClientRect(), vx = (e.clientX - r.left) * 320 / r.width;
+      let i = 0; pts.forEach((p, k) => { if (Math.abs(p[0] - vx) < Math.abs(pts[i][0] - vx)) i = k; });
+      const [px, py, day, kg] = pts[i];
+      sc.querySelector('.wc-l').setAttribute('x1', px); sc.querySelector('.wc-l').setAttribute('x2', px);
+      sc.querySelector('.wc-d').setAttribute('cx', px); sc.querySelector('.wc-d').setAttribute('cy', py);
+      tip.innerHTML = `<b>${fmtKg(kg)} ${y().kg}</b><span>${fmtDay(day, { weekday: 'short', day: 'numeric', month: 'long' })}</span>`;
+      const tx = px / 320 * r.width; tip.style.left = Math.max(56, Math.min(r.width - 56, tx)) + 'px';
+      w.classList.add('on'); if (i !== last) { last = i; haptic('sel'); }
+    };
+    const hide = () => { w.classList.remove('on'); last = -1; };
+    w.addEventListener('pointerdown', e => { w.setPointerCapture && w.setPointerCapture(e.pointerId); show(e); });
+    w.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || w.classList.contains('on')) show(e); });
+    w.addEventListener('pointerup', hide); w.addEventListener('pointercancel', hide); w.addEventListener('pointerleave', hide);
+  });
 }
 function weeksTable() {
   const L = y(), td = localDay(), mon = mondayOf(td), rows = [];
@@ -2992,7 +3054,7 @@ const MZ_GROUPS = [['up', ['neck', 'shoulders', 'chest']], ['arms', ['bicep', 'f
 const BODY_K = ['pf', 'ps', 'pb'];
 const PF = {
   uk: {
-    cab: 'Кабінет', progress: 'Прогрес', settings: 'Налаштування', all: 'Усе', lastRec: a => `Останній запис ${a}`, noData: 'Ще немає даних', waistT: 'Талія', measDue: 'Час заміряти', measBtn: 'Заміряти', rW: 'Тиждень', forR: n => n === 7 ? 'за тиждень' : n ? `за ${n} днів` : 'за весь час', help: 'Допомога', faqRow: 'Часті питання', faqRowS: 'Відповіді на те, що питають найчастіше', tapHint: 'Торкнись зони, щоб записати замір. Там же — як правильно міряти.', histBtn: 'Графік та історія',
+    cab: 'Кабінет', progress: 'Прогрес', settings: 'Налаштування', all: 'Усе', lastRec: a => `Останній запис ${a}`, noData: 'Ще немає даних', waistT: 'Талія', measDue: 'Час заміряти', measBtn: 'Заміряти', rW: 'Тиждень', wcHint: 'Веди пальцем по графіку — покажу вагу за кожен день', forR: n => n === 7 ? 'за тиждень' : n ? `за ${n} днів` : 'за весь час', help: 'Допомога', faqRow: 'Часті питання', faqRowS: 'Відповіді на те, що питають найчастіше', tapHint: 'Торкнись зони, щоб записати замір. Там же — як правильно міряти.', histBtn: 'Графік та історія',
     tStats: 'Статистика', tWeight: 'Вага', tMeas: 'Заміри', tPhoto: 'Фото прогресу', tPhotoS: 'Фото',
     daysWord: n => plural(n, 'день', 'дні', 'днів'), byPlan: 'за планом цього місяця',
     today: 'сьогодні', ago: n => n === 1 ? 'вчора' : `${n} ${plural(n, 'день', 'дні', 'днів')} тому`, never: 'ще не було', waistU: 'см · талія', of3: 'цього тижня', waistS: 'талія',
@@ -3062,7 +3124,7 @@ const PF = {
     dayLbl: ['Сьогодні', 'Вчора', 'Позавчора'],
   },
   ru: {
-    cab: 'Кабинет', progress: 'Прогресс', settings: 'Настройки', all: 'Все', lastRec: a => `Последняя запись ${a}`, noData: 'Пока нет данных', waistT: 'Талия', measDue: 'Пора замерить', measBtn: 'Замерить', rW: 'Неделя', forR: n => n === 7 ? 'за неделю' : n ? `за ${n} дней` : 'за всё время', help: 'Помощь', faqRow: 'Частые вопросы', faqRowS: 'Ответы на то, что спрашивают чаще всего', tapHint: 'Коснись зоны, чтобы записать замер. Там же — как правильно мерить.', histBtn: 'График и история',
+    cab: 'Кабинет', progress: 'Прогресс', settings: 'Настройки', all: 'Все', lastRec: a => `Последняя запись ${a}`, noData: 'Пока нет данных', waistT: 'Талия', measDue: 'Пора замерить', measBtn: 'Замерить', rW: 'Неделя', wcHint: 'Веди пальцем по графику — покажу вес за каждый день', forR: n => n === 7 ? 'за неделю' : n ? `за ${n} дней` : 'за всё время', help: 'Помощь', faqRow: 'Частые вопросы', faqRowS: 'Ответы на то, что спрашивают чаще всего', tapHint: 'Коснись зоны, чтобы записать замер. Там же — как правильно мерить.', histBtn: 'График и история',
     tStats: 'Статистика', tWeight: 'Вес', tMeas: 'Замеры', tPhoto: 'Фото прогресса', tPhotoS: 'Фото',
     daysWord: n => plural(n, 'день', 'дня', 'дней'), byPlan: 'по плану в этом месяце',
     today: 'сегодня', ago: n => n === 1 ? 'вчера' : `${n} ${plural(n, 'день', 'дня', 'дней')} назад`, never: 'ещё не было', waistU: 'см · талия', of3: 'на этой неделе', waistS: 'талия',
@@ -3195,9 +3257,17 @@ function openPage(id, render) {
   haptic('soft');
   return pg;
 }
+function openRulesPage() {
+  const Yl = y();
+  openPage('rules', box => {
+    box.innerHTML = pageTop() + `<div class="pg-title">${Yl.sosPage}</div><div class="pg-sub">${Yl.sosSub}</div><div id="rulesSlot"></div>`;
+    $('rulesSlot').appendChild($('rulesBody'));
+  });
+}
 function closePage() {
   const p = PAGES.pop(); if (!p) return;
   if (p.id === 'meas') mzFlush();
+  if (p.id === 'rules') setTimeout(() => $('tab-rules').appendChild($('rulesBody')), 340);
   p.el.classList.remove('open'); setTimeout(() => p.el.remove(), 360);
   if (!PAGES.length && openIdx == null && !$('sheet2').classList.contains('open') && window.Telegram?.WebApp?.BackButton) Telegram.WebApp.BackButton.hide();
   if (!PAGES.length) renderProfile();
@@ -3261,7 +3331,9 @@ function renderWeightPage(box) {
     <div class="wp-now"><b>${last ? fmtKg(last.kg) : '—'}</b><small>${L.kg}</small></div>
     <div class="pg-sub">${last ? shortDate(last.day) : P.noData}${dW != null ? ` · <b class="${dW <= 0 ? 'down' : 'up'}">${dW > 0 ? '+' : ''}${fmtKg(dW)} ${L.kg}</b> ${P.forR(_wpR)}` : ''}</div>
     <div class="segs four">${[[7, P.rW], [30, L.r30], [90, L.r90], [0, L.rAll]].map(([n, t]) => `<button class="seg ${_wpR === n ? 'on' : ''}" onclick="_wpR=${n}; haptic('sel'); refreshPages()">${t}</button>`).join('')}</div>
-    <div class="card wp-card">${pts.length >= 2 ? weightChart(pts) : `<div class="muted" style="padding:14px 4px">${L.wNeed}</div>`}</div>`;
+    <div class="card wp-card">${pts.length >= 2 ? weightChart(pts) : `<div class="muted" style="padding:14px 4px">${L.wNeed}</div>`}</div>
+    ${pts.length >= 2 ? `<div class="wc-hint">${P.wcHint}</div>` : ''}`;
+  wcBind(box);
 }
 
 // ── Заміри: тіло / список ─────────────────────────────────────────────────
@@ -3511,6 +3583,9 @@ function rlInit() {
   const half = rl.clientWidth / 2;
   $('rlPadL').style.width = half + 'px'; $('rlPadR').style.width = half + 'px';
   rl.scrollLeft = (RL.v - RL_MIN) * 10 * RL_STEP;
+  // поки палець на лінійці — шторка не прокручується вгору-вниз
+  const sh = $('sheet2'), lock = () => { sh.style.overflowY = 'hidden'; }, unlock = () => { sh.style.overflowY = ''; };
+  rl.addEventListener('touchstart', lock, { passive: true }); rl.addEventListener('touchend', unlock, { passive: true }); rl.addEventListener('touchcancel', unlock, { passive: true });
   let lastHalf = Math.round(RL.v * 2), snapT = 0, ready = false;
   setTimeout(() => { ready = true; }, 60);
   rl.onscroll = () => {
@@ -3671,8 +3746,9 @@ function renderMeals() {
   renderMacToday(plan, done);
   $('takeDay').innerHTML = canEdit() && pending ? `<button class="main-btn take" onclick="takeDay()">${Yl.takeDay}</button><div class="muted take-hint">${Yl.takeHint}</div>` : '';
   $('tDietSub').textContent = Yl.dietSub(n, fmtNum(target));
+  $('sosCard').innerHTML = `<span class="sos-ico">${ICON.rules}</span><span class="t">${Yl.sosT}<small>${Yl.sosS}</small></span><span class="chev">${ICON.chev}</span>`;
   const ni = MEALS.findIndex((_, i) => !done.includes(i)), np = ni >= 0 ? plan[ni] : null;
-  $('homeDay').innerHTML = `<div class="hd-top"><div class="progress-text">${$('todayProgress').innerHTML}</div><span class="chev">${ICON.chev}</span></div>
+  $('homeDay').innerHTML = `<div class="hp-head"><b>${L.meals}</b><span class="hp-all">${Yl.dietTitle}${ICON.chev}</span></div><div class="hd-top"><div class="progress-text">${$('todayProgress').innerHTML}</div></div>
     <div class="segments">${$('segments').innerHTML}</div>
     <div class="hd-next">${ni < 0 ? Yl.allDone : `<span class="muted">${Yl.nextMeal}:</span> ${esc(mealLabel(MEALS[ni].name))}${MEALS[ni].time ? ` · ${esc(MEALS[ni].time)}` : ''}${np && np.v ? `<b>${esc(vname(np.v))}</b>` : ''}`}</div>`;
   renderRhythm();
