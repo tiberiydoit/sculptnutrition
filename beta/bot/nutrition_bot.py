@@ -3071,27 +3071,56 @@ class _Store:
         out = {}
         for r in rows:
             picks = dict(r.get("picks") or {})
-            ph = picks.pop("ph", None)
-            out[str(r["day"])] = {"picks": picks, "done": r.get("done") or [], "photos": ph if isinstance(ph, dict) else {}}
+            ph, bp, mz = picks.pop("ph", None), picks.pop("bp", None), picks.pop("mz", None)
+            out[str(r["day"])] = {"picks": picks, "done": r.get("done") or [], "photos": ph if isinstance(ph, dict) else {},
+                                  "body": bp if isinstance(bp, dict) else {}, "mz": mz if isinstance(mz, dict) else None}
         return out
 
     def day_log(self, slug: str, day: str) -> dict:
-        return self.day_logs(slug, date.fromisoformat(day)).get(day) or {"picks": {}, "done": [], "photos": {}}
+        return self.day_logs(slug, date.fromisoformat(day)).get(day) or {"picks": {}, "done": [], "photos": {}, "body": {}, "mz": None}
 
-    def set_day(self, slug: str, day: str, picks: dict, done: list, photos: dict | None = None):
-        picks = {k: v for k, v in picks.items() if k != "ph"}
+    def set_day(self, slug: str, day: str, picks: dict, done: list, photos: dict | None = None,
+                body: dict | None = None, mz: dict | None = None):
+        picks = {k: v for k, v in picks.items() if k not in ("ph", "bp", "mz")}
         if photos:
             picks["ph"] = photos          # фото прийомів: {"0": file_id, ...} — окремої таблиці не треба
+        if body:
+            picks["bp"] = body            # фото прогресу: {"pf"|"ps"|"pb": file_id} (спереду / збоку / ззаду)
+        if mz:
+            picks["mz"] = mz              # заміри тіла: {"v": {"waist": 78.5, ...}, "eve": 0, "cyc": 12, "note": "..."}
         self._upsert("day_log", {"client_slug": slug, "day": day, "picks": picks, "done": done}, ("client_slug", "day"))
 
-    def set_photo(self, slug: str, day: str, key: str, file_id: str | None):
+    def _resave(self, slug: str, day: str, **kw):
         cur = self.day_log(slug, day)
-        ph = dict(cur.get("photos") or {})
+        args = {"photos": cur.get("photos"), "body": cur.get("body"), "mz": cur.get("mz"), **kw}
+        self.set_day(slug, day, cur.get("picks") or {}, cur.get("done") or [], **args)
+
+    def set_photo(self, slug: str, day: str, key: str, file_id: str | None):
+        ph = dict(self.day_log(slug, day).get("photos") or {})
         if file_id:
             ph[key] = file_id
         else:
             ph.pop(key, None)
-        self.set_day(slug, day, cur.get("picks") or {}, cur.get("done") or [], ph)
+        self._resave(slug, day, photos=ph)
+
+    def set_body_photo(self, slug: str, day: str, key: str, file_id: str | None):
+        bp = dict(self.day_log(slug, day).get("body") or {})
+        if file_id:
+            bp[key] = file_id
+        else:
+            bp.pop(key, None)
+        self._resave(slug, day, body=bp)
+
+    def set_measures(self, slug: str, day: str, mz: dict | None):
+        self._resave(slug, day, mz=mz)
+
+    def body_logs(self, slug: str, since: date) -> list[dict]:
+        """Дні із замірами або фото прогресу (довга історія для профілю)."""
+        out = []
+        for d, v in self.day_logs(slug, since).items():
+            if v.get("mz") or v.get("body"):
+                out.append({"day": d, "mz": v.get("mz"), "photos": sorted((v.get("body") or {}).keys())})
+        return out
 
     # ── нагадування ─────────────────────────────────────────────────────────
     # Колонка weigh_at (час зважування) з'явилась пізніше: поки її немає в базі,
@@ -3160,17 +3189,21 @@ def _track_for(client: dict, readonly: bool = False) -> dict:
     today = _today_local()
     slug = client["slug"]
     try:
+        days = STORE.day_logs(slug, today - timedelta(days=120))
+        for v in days.values():
+            v.pop("body", None); v.pop("mz", None)
         return {
             "weights": STORE.weights(slug, today - timedelta(days=400)),
-            "days": STORE.day_logs(slug, today - timedelta(days=120)),
-            "reminders": STORE.reminders(slug),
+            "days": days,
+            "body": STORE.body_logs(slug, today - timedelta(days=730)),
+            "reminders": {**STORE.reminders(slug), **_prog_rem(client)},
             "today": today.isoformat(),
             "readonly": readonly,
             "ok": True,
         }
     except Exception as e:
         logger.error("track read %s: %s", slug, e)
-        return {"weights": [], "days": {}, "reminders": {}, "today": today.isoformat(), "readonly": True, "ok": False}
+        return {"weights": [], "days": {}, "body": [], "reminders": {}, "today": today.isoformat(), "readonly": True, "ok": False}
 
 def _valid_day(s: str) -> str | None:
     try:
@@ -3178,6 +3211,63 @@ def _valid_day(s: str) -> str | None:
     except ValueError:
         return None
     return d.isoformat() if abs((d - _today_local()).days) <= 2 else None
+
+# ── Профіль: заміри тіла і фото прогресу ─────────────────────────────────────
+MEASURE_KEYS = ("neck", "shoulders", "chest", "bicep", "waist", "belly", "hips", "thigh", "calf")
+MEASURE_NAMES = {"neck": "Шия", "shoulders": "Плечі", "chest": "Груди", "bicep": "Біцепс", "waist": "Талія",
+                 "belly": "Живіт", "hips": "Сідниці", "thigh": "Стегно", "calf": "Литка"}
+BODY_KEYS = ("pf", "ps", "pb")
+BODY_NAMES = {"uk": {"pf": "спереду", "ps": "збоку", "pb": "ззаду"}, "ru": {"pf": "спереди", "ps": "сбоку", "pb": "сзади"}}
+EVE_NAMES = ["", "багато солі / фастфуд", "алкоголь", "читміл", "пізня вечеря"]
+
+def _prog_rem(client: dict) -> dict:
+    """Нагадування про заміри (раз на 2 тижні) і фото прогресу (щотижня). За замовчуванням увімкнені, у неділю."""
+    r = client.get("prog_rem") or {}
+    dow = r.get("dow")
+    return {"measure": r.get("measure", True) is not False, "photos": r.get("photos", True) is not False,
+            "prog_dow": dow if isinstance(dow, int) and 0 <= dow <= 6 else 6}
+
+def _set_prog_rem(client: dict, rem: dict):
+    if not any(k in rem for k in ("measure", "photos", "prog_dow")):
+        return
+    dow = rem.get("prog_dow")
+    new = {"measure": bool(rem.get("measure", True)), "photos": bool(rem.get("photos", True)),
+           "dow": dow if isinstance(dow, int) and 0 <= dow <= 6 else 6}
+    if client.get("prog_rem") != new:
+        client["prog_rem"] = new
+        _save_client(client)
+
+def _last_measures(slug: str, before: str | None = None, days: int = 730) -> dict | None:
+    rows = [b for b in STORE.body_logs(slug, _today_local() - timedelta(days=days)) if b.get("mz") and (not before or b["day"] < before)]
+    return {"day": rows[-1]["day"], **rows[-1]["mz"]} if rows else None
+
+def _notify_measures(client: dict, day: str, mz: dict, prev: dict | None):
+    """Тренеру — коротке повідомлення з новими замірами і різницею з минулими."""
+    if not OWNER_ID:
+        return
+    try:
+        lines = [f"📏 <b>{html.escape(_display(client))}</b> · заміри {date.fromisoformat(day).strftime('%d.%m')}"]
+        pv = (prev or {}).get("v") or {}
+        for k in MEASURE_KEYS:
+            if k in mz["v"]:
+                line = f"{MEASURE_NAMES[k]}: {mz['v'][k]:g} см"
+                if k in pv:
+                    d = round(mz["v"][k] - pv[k], 1)
+                    line += f" ({'+' if d > 0 else ''}{d:g})" if d else " (=)"
+                lines.append(line)
+        if prev:
+            lines.append(f"<i>у дужках — різниця з {date.fromisoformat(prev['day']).strftime('%d.%m')}</i>")
+        if mz.get("eve"):
+            lines.append(f"Вечір напередодні: {EVE_NAMES[mz['eve']]}")
+        if mz.get("cyc"):
+            lines.append(f"День циклу: {mz['cyc']}")
+        if mz.get("note"):
+            lines.append(f"💬 {html.escape(mz['note'])}")
+        _requests.post(f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+                       json={"chat_id": OWNER_ID, "text": "\n".join(lines), "parse_mode": "HTML",
+                             "reply_markup": _note_kb(client["slug"])}, timeout=20)
+    except Exception as e:
+        logger.warning("measure notify %s: %s", client.get("slug"), e)
 
 def _track_write(init_data: str, body: dict) -> tuple[int, dict]:
     tg_id = _verify_init_data(init_data)
@@ -3207,7 +3297,8 @@ def _track_write(init_data: str, body: dict) -> tuple[int, dict]:
             done = sorted({int(x) for x in (body.get("done") or []) if 0 <= int(x) < 10})
             if not day:
                 return 400, {"error": "bad_day"}
-            STORE.set_day(slug, day, picks, done, STORE.day_log(slug, day).get("photos"))
+            cur = STORE.day_log(slug, day)
+            STORE.set_day(slug, day, picks, done, cur.get("photos"), cur.get("body"), cur.get("mz"))
         elif op == "unphoto":
             day = _valid_day(body.get("day"))
             key = str(body.get("k") or "")
@@ -3215,7 +3306,42 @@ def _track_write(init_data: str, body: dict) -> tuple[int, dict]:
                 return 400, {"error": "bad_value"}
             STORE.set_photo(slug, day, key, None)
         elif op == "reminders":
-            STORE.set_reminders(slug, body.get("reminders") or {})
+            rem = body.get("reminders") or {}
+            STORE.set_reminders(slug, rem)
+            _set_prog_rem(client, rem)
+        elif op == "measure":
+            day = _valid_day(body.get("day"))
+            if not day:
+                return 400, {"error": "bad_day"}
+            vals = {}
+            for k, v in (body.get("v") or {}).items():
+                if k in MEASURE_KEYS and v not in (None, ""):
+                    x = float(str(v).replace(",", "."))
+                    if not (10 <= x <= 250):
+                        return 400, {"error": "bad_value"}
+                    vals[k] = round(x, 1)
+            if not vals:
+                STORE.set_measures(slug, day, None)
+            else:
+                prev = _last_measures(slug, before=day)
+                mz = {"v": vals}
+                eve = body.get("eve")
+                if isinstance(eve, int) and 0 < eve <= 4:
+                    mz["eve"] = eve
+                cyc = body.get("cyc")
+                if isinstance(cyc, int) and 1 <= cyc <= 60:
+                    mz["cyc"] = cyc
+                note = str(body.get("note") or "").strip()[:300]
+                if note:
+                    mz["note"] = note
+                STORE.set_measures(slug, day, mz)
+                _notify_measures(client, day, mz, prev)
+        elif op == "unbody":
+            day = _valid_day(body.get("day"))
+            key = str(body.get("k") or "")
+            if not day or key not in BODY_KEYS:
+                return 400, {"error": "bad_value"}
+            STORE.set_body_photo(slug, day, key, None)
         else:
             return 400, {"error": "bad_op"}
     except (TypeError, ValueError):
@@ -3321,11 +3447,19 @@ REMIND_TEXTS = {
     "uk": {"meal": "🍽 Час: <b>{meal}</b>{dish}", "dish": "\nСьогодні в плані: {name}",
            "weigh": "⚖️ Час зважитися! Натщесерце, після туалету — і запиши вагу в плані. Це 10 секунд 🙂",
            "shop": "🛒 Неділя — час закупитися на тиждень. Список покупок уже готовий у плані.",
-           "btn": "🍽 Відкрити план", "btn_w": "⚖️ Записати вагу"},
+           "btn": "🍽 Відкрити план", "btn_w": "⚖️ Записати вагу",
+           "measure": "📏 Сьогодні день замірів. Зранку, натщесерце, до тренування — 9 точок, гайд підкаже, де тримати стрічку.",
+           "photos": "📸 Час фото прогресу: спереду, збоку і ззаду. Те саме місце, світло й одяг, що минулого разу.",
+           "both": "📏 Сьогодні день замірів і фото прогресу. Зранку, натщесерце, до тренування: 9 замірів і 3 фото. Займе 5 хвилин.",
+           "btn_p": "📏 Відкрити профіль"},
     "ru": {"meal": "🍽 Время: <b>{meal}</b>{dish}", "dish": "\nСегодня в плане: {name}",
            "weigh": "⚖️ Время взвеситься! Натощак, после туалета — и запиши вес в плане. Это 10 секунд 🙂",
            "shop": "🛒 Воскресенье — время закупиться на неделю. Список покупок уже готов в плане.",
-           "btn": "🍽 Открыть план", "btn_w": "⚖️ Записать вес"},
+           "btn": "🍽 Открыть план", "btn_w": "⚖️ Записать вес",
+           "measure": "📏 Сегодня день замеров. Утром, натощак, до тренировки — 9 точек, гайд подскажет, где держать ленту.",
+           "photos": "📸 Время фото прогресса: спереди, сбоку и сзади. То же место, свет и одежда, что в прошлый раз.",
+           "both": "📏 Сегодня день замеров и фото прогресса. Утром, натощак, до тренировки: 9 замеров и 3 фото. Займёт 5 минут.",
+           "btn_p": "📏 Открыть профиль"},
 }
 _REMIND_SENT: set = set()
 _REMIND_CACHE: dict = {"at": 0.0, "rem": {}}
@@ -3379,15 +3513,26 @@ async def _send_reminders(ctx: ContextTypes.DEFAULT_TYPE):
                 msgs.append(("weigh", T_["weigh"]))
         if rem.get("shop") and hm == SHOP_TIME and now.weekday() == 6:
             msgs.append(("shop", T_["shop"]))
+        pr = _prog_rem(c)
+        if (pr["measure"] or pr["photos"]) and now.weekday() == pr["prog_dow"] and hm == rem.get("weigh_at", WEIGH_TIME):
+            try:
+                body = STORE.body_logs(c["slug"], now.date() - timedelta(days=13))
+                need_m = pr["measure"] and not any(b.get("mz") for b in body)                          # раз на 2 тижні
+                need_p = pr["photos"] and not any(b.get("photos") and b["day"] > (now.date() - timedelta(days=6)).isoformat() for b in body)   # щотижня
+            except Exception:
+                need_m = need_p = False
+            if need_m or need_p:
+                msgs.append(("prog" if need_m else "progp", T_["both"] if need_m and need_p else T_["measure"] if need_m else T_["photos"]))
         for kind, text in msgs:
             key = (c["slug"], kind, today, hm)
             if key in _REMIND_SENT:
                 continue
             _REMIND_SENT.add(key)
             try:
-                url = _build_url(c) + ("&open=weight" if kind == "weigh" else "")
+                url = _build_url(c) + {"weigh": "&open=weight", "prog": "&open=profile", "progp": "&open=photos"}.get(kind, "")
+                btn = T_["btn_w"] if kind == "weigh" else T_["btn_p"] if kind.startswith("prog") else T_["btn"]
                 await ctx.bot.send_message(c["telegram_id"], text, parse_mode="HTML",
-                    reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(T_["btn_w"] if kind == "weigh" else T_["btn"], web_app=WebAppInfo(url=url))]]))
+                    reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(btn, web_app=WebAppInfo(url=url))]]))
             except Exception as e:
                 logger.warning("remind %s: %s", c["slug"], e)
     if len(_REMIND_SENT) > 5000:
@@ -3478,11 +3623,14 @@ def _photo_write(init_data: str, body: dict) -> tuple[int, dict]:
     if not client or not _access_status(client)[0]:
         return 403, {"error": "forbidden"}
     day = _valid_day(body.get("day") or _today_local().isoformat())
+    bkey = str(body.get("k") or "")
+    if bkey and bkey not in BODY_KEYS:
+        return 400, {"error": "bad_value"}
     try:
-        i = int(body.get("i"))
+        i = int(body.get("i")) if not bkey else 0
     except (TypeError, ValueError):
         i = -1
-    if not day or not (0 <= i < len(client.get("meals") or [])):
+    if not day or not (bkey or 0 <= i < len(client.get("meals") or [])):
         return 400, {"error": "bad_value"}
     key = (client["slug"], _today_local().isoformat())
     if _PHOTO_COUNT.get(key, 0) >= PHOTO_DAILY_LIMIT:
@@ -3496,10 +3644,12 @@ def _photo_write(init_data: str, body: dict) -> tuple[int, dict]:
     meal = str(body.get("meal") or "")[:40]
     dish = str(body.get("dish") or "")[:120]
     home = _photo_home(client)
+    lang = "ru" if client.get("lang") == "ru" else "uk"
+    if bkey:
+        meal, dish = "Фото прогресу · " + BODY_NAMES["uk"][bkey], ""
     data = {"chat_id": home, "caption": _photo_caption(client, day, meal, dish), "parse_mode": "HTML", "disable_notification": "true"}
     if home == client["telegram_id"]:
-        lang = "ru" if client.get("lang") == "ru" else "uk"
-        data["caption"] = PHOTO_SAVED[lang] + (f" · {html.escape(meal)}" if meal else "")
+        data["caption"] = PHOTO_SAVED[lang] + (f" · {html.escape(BODY_NAMES[lang][bkey] if bkey else meal)}" if (bkey or meal) else "")
     r = _requests.post(f"https://api.telegram.org/bot{BOT_TOKEN}/sendPhoto", data=data,
                        files={"photo": ("plate.jpg", raw, "image/jpeg")}, timeout=30)
     if r.status_code != 200:
@@ -3507,7 +3657,10 @@ def _photo_write(init_data: str, body: dict) -> tuple[int, dict]:
         return 502, {"error": "telegram"}
     try:
         file_id = r.json()["result"]["photo"][-1]["file_id"]
-        STORE.set_photo(client["slug"], day, str(i), file_id)
+        if bkey:
+            STORE.set_body_photo(client["slug"], day, bkey, file_id)
+        else:
+            STORE.set_photo(client["slug"], day, str(i), file_id)
     except Exception as e:
         logger.error("photo save %s: %s", client["slug"], e)
         return 500, {"error": "server"}
@@ -3615,9 +3768,10 @@ def _photo_read(init_data: str, preview: str, day: str, key: str) -> tuple[int, 
         date.fromisoformat(day)
     except ValueError:
         return 400, {"error": "bad_day"}
-    if not re.fullmatch(r"x?\d{1,2}", key or ""):
+    if not re.fullmatch(r"x?\d{1,2}", key or "") and key not in BODY_KEYS:
         return 400, {"error": "bad_key"}
-    fid = (STORE.day_log(client["slug"], day).get("photos") or {}).get(key)
+    log = STORE.day_log(client["slug"], day)
+    fid = ((log.get("body") if key in BODY_KEYS else log.get("photos")) or {}).get(key)
     if not fid:
         return 404, {"error": "no_photo"}
     if fid in _PHOTO_BYTES:
