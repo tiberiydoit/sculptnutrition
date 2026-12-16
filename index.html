@@ -291,16 +291,45 @@
               -webkit-mask-image: linear-gradient(to top, #000 55%, transparent 100%);
                       mask-image: linear-gradient(to top, #000 55%, transparent 100%); }
 
-  /* Нижнє меню — плаваюча «таблетка», як у Diary */
-  .nav { position: fixed; left: 20px; right: 20px; bottom: calc(8px + var(--bottom-inset)); z-index: 40; max-width: 608px; margin: 0 auto;
-         background: rgba(29,29,33,0.82); backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%);
-         border: 1px solid rgba(255,255,255,0.09); border-radius: 32px; padding: 6px; box-shadow: 0 10px 30px rgba(0,0,0,0.30); }
-  .nav-inner { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
-  .nav button { height: 46px; background: none; border: 0; border-radius: 26px; color: var(--muted); cursor: pointer;
-                display: flex; align-items: center; justify-content: center; gap: 8px; font: inherit; font-size: 15px; font-weight: 600; }
-  .nav button svg { width: 22px; height: 22px; }
-  .nav button.active { background: rgba(255,255,255,0.10); color: var(--accent); }
+  /* Нижнє меню — плаваюча скляна «таблетка» з лінзою (як Liquid Glass в iOS 26).
+     Скло (.nav-glass) і лінза (.nav-lens) — сусіди, а не вкладені: інакше Safari не розмиває під лінзою. */
+  .nav { position: fixed; left: 16px; right: 16px; bottom: calc(6px + var(--bottom-inset)); z-index: 40; max-width: 612px; margin: 0 auto;
+         padding: 6px; border-radius: 36px; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  .nav-glass { position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+               background: linear-gradient(180deg, rgba(70,70,78,0.50), rgba(44,44,50,0.58));
+               backdrop-filter: blur(18px) saturate(180%); -webkit-backdrop-filter: blur(18px) saturate(180%);
+               box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), inset 0 -1px 0 rgba(255,255,255,0.05),
+                           inset 0 0 0 1px rgba(255,255,255,0.07), 0 12px 34px rgba(0,0,0,0.38); }
+  .nav-inner { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); }
   .nav-inner.four { grid-template-columns: repeat(4, 1fr); }
+  .nav button { position: relative; z-index: 2; height: 52px; background: none; border: 0; border-radius: 26px; color: rgba(235,235,245,0.62);
+                cursor: pointer; display: flex; align-items: center; justify-content: center; font: inherit; padding: 0;
+                transition: color .25s, transform .35s cubic-bezier(.3,1.5,.5,1); -webkit-tap-highlight-color: transparent; }
+  .nav button svg { width: 27px; height: 27px; stroke-width: 1.7; }
+  .nav button.active { color: var(--accent); }
+  .nav.lifted button.under { transform: scale(1.16); color: var(--accent); }
+  /* Лінза: у спокої — темніша капсула під активною іконкою; при натисканні — роздувається у скляний пухир */
+  .nav-lens { position: absolute; z-index: 1; left: 0; top: 0; height: 52px; border-radius: 26px; pointer-events: none;
+              background: rgba(12,12,16,0.42); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.03);
+              transform: translate3d(var(--lx, 0px), 0, 0) scale(1, 1);
+              transition: transform .5s cubic-bezier(.32,1.42,.48,1), background .25s, box-shadow .25s, width .3s; will-change: transform; }
+  .nav-lens::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1.6px; opacity: 0; transition: opacity .25s;
+              background: conic-gradient(from 200deg, rgba(255,255,255,0) 0deg, #ff7ad9 30deg, #ffd27a 60deg, rgba(255,255,255,0) 95deg,
+                          rgba(255,255,255,0) 160deg, #7affc4 205deg, #7ac8ff 235deg, #b48aff 262deg, rgba(255,255,255,0) 300deg);
+              -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+                      mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); filter: blur(0.4px); }
+  .nav-lens::after { content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0; transition: opacity .25s;
+              background: radial-gradient(120% 70% at 50% -10%, rgba(255,255,255,0.28), rgba(255,255,255,0) 55%),
+                          radial-gradient(90% 60% at 50% 120%, rgba(255,255,255,0.14), rgba(255,255,255,0) 60%); }
+  .nav.lifted .nav-lens { transform: translate3d(var(--lx, 0px), 0, 0) scale(1.42, 1.36);
+              background: rgba(255,255,255,0.05);
+              backdrop-filter: blur(1.5px) saturate(190%) brightness(1.18) contrast(1.05);
+              -webkit-backdrop-filter: blur(1.5px) saturate(190%) brightness(1.18) contrast(1.05);
+              box-shadow: inset 0 0 0 0.6px rgba(255,255,255,0.35), inset 0 2px 7px rgba(255,255,255,0.22),
+                          inset 0 -3px 9px rgba(0,0,0,0.30), 0 10px 26px rgba(0,0,0,0.40); }
+  .nav.lifted .nav-lens::before, .nav.lifted .nav-lens::after { opacity: 1; }
+  .nav.dragging .nav-lens { transition: transform .12s ease-out, background .25s, box-shadow .25s; }
+  .nav.refract.lifted .nav-lens { backdrop-filter: url(#navLensFx) blur(1px) saturate(190%) brightness(1.18); }
 
   /* Екран завантаження і помилок */
   .splash { min-height: 75vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; }
@@ -652,7 +681,9 @@
 
 <div class="nav-fade hidden" id="navFade"></div>
 <nav class="nav hidden" id="cnav">
+  <div class="nav-glass"></div>
   <div class="nav-inner four">
+    <i class="nav-lens"></i>
     <button data-cv="home" onclick="showCoach('home')" id="cnHome"></button>
     <button data-cv="clients" onclick="showCoach('clients')" id="cnClients"></button>
     <button data-cv="cal" onclick="showCoach('cal')" id="cnCal"></button>
@@ -660,7 +691,9 @@
   </div>
 </nav>
 <nav class="nav hidden" id="nav">
+  <div class="nav-glass"></div>
   <div class="nav-inner">
+    <i class="nav-lens"></i>
     <button class="active" data-tab="plan" onclick="showTab('plan')" id="nPlan"></button>
     <button data-tab="shop" onclick="showTab('shop')" id="nShop"></button>
     <button data-tab="prog" onclick="showTab('prog')" id="nProg"></button>
@@ -1799,6 +1832,78 @@ function showTab(name) {
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   window.scrollTo(0, 0);
 }
+
+// Скляне нижнє меню: лінза стоїть під активною вкладкою; при натисканні роздувається,
+// їде за пальцем (можна вести по панелі) і перетікає на нову вкладку з пружинкою.
+function glassNav(nav) {
+  const inner = nav.querySelector('.nav-inner'), lens = nav.querySelector('.nav-lens');
+  const btns = () => [...inner.querySelectorAll('button')];
+  const cell = () => inner.clientWidth / Math.max(1, btns().length);
+  const place = cx => {
+    const w = cell(); lens.style.width = w + 'px';
+    lens.style.setProperty('--lx', Math.max(0, Math.min(inner.clientWidth - w, cx - w / 2)) + 'px');
+  };
+  const centre = b => b.offsetLeft + b.offsetWidth / 2;
+  const sync = () => { if (drag || !inner.clientWidth) return; const a = inner.querySelector('button.active'); lens.style.opacity = a ? '' : '0'; if (a) place(centre(a)); };
+  const at = x => { const l = btns(), r = inner.getBoundingClientRect(); return l[Math.max(0, Math.min(l.length - 1, Math.floor((x - r.left) / cell())))]; };
+  const mark = b => btns().forEach(x => x.classList.toggle('under', x === b));
+  const tick = () => { try { Telegram.WebApp.HapticFeedback.selectionChanged(); } catch (e) {} };
+  let drag = null, suppress = false, lowerT = 0;
+  const mo = new MutationObserver(() => Promise.resolve().then(sync));
+  mo.observe(nav, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  if (window.ResizeObserver) new ResizeObserver(sync).observe(inner);
+  nav.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    const b = at(e.clientX); if (!b) return;
+    clearTimeout(lowerT);
+    drag = { id: e.pointerId, x0: e.clientX, b, moved: false, t0: Date.now() };
+    try { nav.setPointerCapture(e.pointerId); } catch (er) {}
+    nav.classList.add('lifted'); mark(b); place(centre(b));
+  });
+  nav.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.moved && Math.abs(e.clientX - drag.x0) > 6) { drag.moved = true; nav.classList.add('dragging'); }
+    if (!drag.moved) return;
+    place(e.clientX - inner.getBoundingClientRect().left);
+    const b = at(e.clientX); if (b !== drag.b) { drag.b = b; mark(b); tick(); }
+  });
+  const end = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    nav.classList.remove('dragging'); mark(null);
+    const lower = () => nav.classList.remove('lifted');
+    lowerT = setTimeout(lower, Math.max(140, 260 - (Date.now() - d.t0)));   // пухир видно навіть при швидкому тапі
+    if (e.type === 'pointercancel') { sync(); return; }
+    suppress = true; setTimeout(() => { suppress = false; }, 450);
+    if (d.b.classList.contains('active')) sync();
+    else { if (!d.moved) tick(); d.b.onclick && d.b.onclick.call(d.b, e); }
+  };
+  nav.addEventListener('pointerup', end); nav.addEventListener('pointercancel', end);
+  nav.addEventListener('click', e => { if (suppress) { e.stopPropagation(); e.preventDefault(); } }, true);   // клік уже оброблено
+  // На Android (Chromium) лінза ще й злегка збільшує й викривляє те, що під нею; Safari/iPhone так не вміє
+  const ua = navigator.userAgent;
+  if (/Chrome|Chromium|Android/.test(ua) && !/iPhone|iPad|CriOS/.test(ua)) { glassLensFx(); nav.classList.add('refract'); }
+  sync();
+}
+function glassLensFx() {
+  if (document.getElementById('navLensFx')) return;
+  const W = 128, H = 64, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), img = g.createImageData(W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const nx = (x / (W - 1)) * 2 - 1, ny = (y / (H - 1)) * 2 - 1, r = Math.min(1, Math.hypot(nx, ny * 0.9));
+    const k = 0.35 * Math.pow(r, 2.2);               // по центру ледь збільшує, біля краю сильніше заломлює
+    const i = (y * W + x) * 4;
+    img.data[i] = 128 - nx * k * 127; img.data[i + 1] = 128 - ny * k * 127; img.data[i + 2] = 128; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('width', '0'); s.setAttribute('height', '0'); s.style.position = 'absolute';
+  s.innerHTML = `<filter id="navLensFx" x="0" y="0" width="1" height="1" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+    <feImage href="${c.toDataURL()}" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="m"/>
+    <feDisplacementMap in="SourceGraphic" in2="m" scale="0.12" xChannelSelector="R" yChannelSelector="G"/></filter>`;
+  document.body.appendChild(s);
+}
+document.querySelectorAll('nav.nav').forEach(glassNav);
 
 // Свайп униз закриває список варіантів
 // Шторка їде за пальцем; відпустив нижче 100 px — закрилась (і перша, і друга шторка)
