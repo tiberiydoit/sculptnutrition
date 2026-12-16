@@ -933,14 +933,16 @@
   .cal-legend .cdot.ph { width: 5px; height: 5px; }
 
   /* ── Раціон: просторо, як у Sculpt Diary ── */
-  #tab-diet .card { border-radius: 26px; }
-  #tab-diet #meals { margin-top: 14px !important; display: flex; flex-direction: column; gap: 12px; }
-  #tab-diet .meal { padding: 16px 16px 16px 14px; gap: 14px; margin: 0; }
-  #tab-diet .thumb { width: 62px; height: 62px; border-radius: 18px; }
-  #tab-diet .meal .meal-name { font-size: 13px; font-weight: 400; color: var(--muted); }
-  #tab-diet .meal-dish { font-size: 17px; font-weight: 600; letter-spacing: -0.2px; margin-top: 2px; }
-  #tab-diet .meal-sub { font-size: 14px; margin-top: 3px; display: flex; align-items: center; gap: 8px; }
-  #tab-diet .meal-check { width: 30px; height: 30px; }
+  #tab-diet .card { border-radius: 22px; }
+  #tab-diet #meals { margin-top: 12px !important; display: flex; flex-direction: column; gap: 10px; }
+  #tab-diet .meal { padding: 12px 14px 12px 12px; gap: 12px; margin: 0; }
+  #tab-diet .thumb { width: 52px; height: 52px; border-radius: 15px; }
+  #tab-diet .meal .meal-name { font-size: 12px; font-weight: 400; color: var(--muted); }
+  #tab-diet .meal-dish { font-size: 15px; font-weight: 600; letter-spacing: -0.15px; margin-top: 1px; }
+  #tab-diet .meal-sub { font-size: 12.5px; margin-top: 2px; display: flex; align-items: center; gap: 7px; }
+  #tab-diet .meal-check { width: 27px; height: 27px; }
+  #tab-diet .progress-text { font-size: 15px; }
+  #tab-diet .mt-h span { font-size: 12.5px; } #tab-diet .mt-h b { font-size: 15px; }
   #tab-diet .section-title { margin-bottom: 10px; }
   #tab-diet .section { margin-top: 26px; }
   .ph-ok { display: inline-flex; align-items: center; gap: 3px; color: #4cc38a; font-weight: 500; }
@@ -1241,7 +1243,7 @@ const T = {
     howTitle: 'Як користуватися планом',
     how: [
       'Щодня тут уже <strong>зібраний твій день</strong> — страви під твою норму. Підходить — тисни «Беру цей день».',
-      'Не хочеш якусь страву — <strong>↻</strong> поруч замінить її іншою з такими ж калоріями. Натисни на прийом — там усі рецепти, «Поза домом» і фото тарілки для тренера.',
+      'Не хочеш якусь страву — відкрий прийом і натисни <strong>«Інша страва»</strong>: буде інша з такими ж калоріями. Натисни на прийом — там усі рецепти, «Поза домом» і фото тарілки для тренера.',
       'Поїв — постав ✓. Закриті дні складаються в серію 🔥',
       'Вкладка <strong>Тиждень</strong> — меню наперед, список покупок і план заготовок.',
     ],
@@ -1300,7 +1302,7 @@ const T = {
     howTitle: 'Как пользоваться планом',
     how: [
       'Каждый день здесь уже <strong>собран твой день</strong> — блюда под твою норму. Подходит — жми «Беру этот день».',
-      'Не хочешь какое-то блюдо — <strong>↻</strong> рядом заменит его другим с такими же калориями. Нажми на приём — там все рецепты, «Вне дома» и фото тарелки для тренера.',
+      'Не хочешь какое-то блюдо — открой приём и нажми <strong>«Другое блюдо»</strong>: будет другое с такими же калориями. Нажми на приём — там все рецепты, «Вне дома» и фото тарелки для тренера.',
       'Поел — поставь ✓. Закрытые дни складываются в серию 🔥',
       'Вкладка <strong>Неделя</strong> — меню наперёд, список покупок и план заготовок.',
     ],
@@ -1461,7 +1463,7 @@ const Y = {
     remWeigh: 'Зважитися зранку', remWeighSub: 'щодня о 08:00, якщо ще не записав', remShop: 'Закупитися на тиждень', remShopSub: 'у неділю о 10:00',
     libTitle: 'Рецепти під твій прийом', recTitle: 'Рекомендації тренера', all: 'Усі', libHint: 'Грамовки вже підібрані під твій прийом.', libShow: n => `Показати ще рецепти (${n})`, libSearch: 'Пошук рецепта…', libNone: 'Нічого не знайшов', libLabel: 'Рецепт',
     suggested: 'пропозиція', fromWeek: 'з меню тижня', another: 'Інша страва', takeDay: '✓ Беру цей день', dayTaken: 'Твій день зібрано',
-    takeHint: 'Або заміни будь-яку страву кнопкою ↻', rhythm: 'Твій ритм', todayDish: 'Сьогодні', eatenTitle: 'З\'їдено',
+    takeHint: 'Або відкрий прийом і заміни страву', rhythm: 'Твій ритм', todayDish: 'Сьогодні', eatenTitle: 'З\'їдено',
     streak: n => `${n} ${plural(n, 'день', 'дні', 'днів')} поспіль за планом`, streak0: 'Закрий усі прийоми сьогодні — і почнеться серія',
     lastWeek: n => `Минулого тижня: ${n} з 7 днів за планом`, dayClosed: n => `День закрито! Серія: ${n} ${plural(n, 'день', 'дні', 'днів')}`,
     wd: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'],
@@ -1526,7 +1528,7 @@ const Y = {
     remWeigh: 'Взвеситься утром', remWeighSub: 'каждый день в 08:00, если ещё не записал', remShop: 'Закупиться на неделю', remShopSub: 'в воскресенье в 10:00',
     libTitle: 'Рецепты под твой приём', recTitle: 'Рекомендации тренера', all: 'Все', libHint: 'Граммовки уже подобраны под твой приём.', libShow: n => `Показать ещё рецепты (${n})`, libSearch: 'Поиск рецепта…', libNone: 'Ничего не нашёл', libLabel: 'Рецепт',
     suggested: 'предложение', fromWeek: 'из меню недели', another: 'Другое блюдо', takeDay: '✓ Беру этот день', dayTaken: 'Твой день собран',
-    takeHint: 'Или замени любое блюдо кнопкой ↻', rhythm: 'Твой ритм', todayDish: 'Сегодня', eatenTitle: 'Съедено',
+    takeHint: 'Или открой приём и замени блюдо', rhythm: 'Твой ритм', todayDish: 'Сегодня', eatenTitle: 'Съедено',
     streak: n => `${n} ${plural(n, 'день', 'дня', 'дней')} подряд по плану`, streak0: 'Закрой все приёмы сегодня — и начнётся серия',
     lastWeek: n => `На прошлой неделе: ${n} из 7 дней по плану`, dayClosed: n => `День закрыт! Серия: ${n} ${plural(n, 'день', 'дня', 'дней')}`,
     wd: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
@@ -2786,7 +2788,7 @@ function dayPhotos(day) { return ((TRACK.days || {})[day] || {}).photos || {}; }
 const _phCache = {};
 // Фото з сервера: памʼять → Cache Storage телефона (наступні відкриття — миттєво) → мережа
 const PH_CACHE = 'sn-photos-v1';
-const phKey = id => `https://sn.cache/${encodeURIComponent((DEMO && PREVIEW) || 'me')}/${encodeURIComponent(id)}`;
+const phKey = id => `https://sn.cache/${encodeURIComponent(String(API).replace(/^https?:\/\//, ''))}/${encodeURIComponent((DEMO && PREVIEW) || 'me')}/${encodeURIComponent(id)}`;
 function phForget(id) {
   delete _phCache[id];
   try { window.caches && caches.open(PH_CACHE).then(c => c.delete(phKey(id))); } catch (e) {}
@@ -4553,7 +4555,7 @@ function apiBase() {
   const preview = new URLSearchParams(location.search).get('preview');
   if (preview) { headers['X-Preview-Client'] = preview; PREVIEW = preview; DEMO = true; KVP = 'pv-' + preview + '-'; }  // тренер дивиться план клієнта (бот перевіряє, що це тренер)
   // Миттєвий старт: план з минулого відкриття малюємо одразу, свіжий з сервера — щойно прийде
-  const cacheKey = 'sn-plan-' + (tg.initDataUnsafe?.user?.id || '');
+  const cacheKey = 'sn-plan-' + api.replace(/^https?:\/\//, '') + '-' + (tg.initDataUnsafe?.user?.id || '');
   let fromCache = false;
   if (!preview) {
     try { const c = JSON.parse(localStorage.getItem(cacheKey) || 'null'); if (c && c.meals && !c.coach) { render(c); fromCache = true; } } catch (e) { fromCache = false; }
