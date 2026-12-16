@@ -3541,6 +3541,39 @@ async def _send_reminders(ctx: ContextTypes.DEFAULT_TYPE):
     if len(_REMIND_SENT) > 5000:
         _REMIND_SENT.clear()
 
+async def _import_history(ctx: ContextTypes.DEFAULT_TYPE):
+    """Імпорт історії клієнта з файлу bot/import_history.json у DATA_REPO (напр. з основного бота в бету).
+    Формат: {"slug", "profile": {...}, "weights": [{day, kg}], "day_log": [{day, picks, done}], "reminders": {...}}.
+    Після імпорту файл позначається "done" — повторно не застосовується."""
+    data = _gh_read("bot/import_history.json")
+    if not isinstance(data, dict) or data.get("done") or not data.get("slug"):
+        return
+    slug = data["slug"]
+    try:
+        client = _get_client_by_slug(slug)
+        if not client:
+            logger.warning("import: немає клієнта %s", slug)
+            return
+        prof = {k: v for k, v in (data.get("profile") or {}).items() if k not in ("slug", "telegram_id", "name", "lang")}
+        if prof:
+            client.update(prof)
+            _save_client(client)
+        for w in data.get("weights") or []:
+            STORE.set_weight(slug, str(w["day"]), float(w["kg"]))
+        for l in data.get("day_log") or []:
+            picks = dict(l.get("picks") or {})
+            STORE.set_day(slug, str(l["day"]), {k: v for k, v in picks.items() if k not in ("ph", "bp", "mz")}, l.get("done") or [],
+                          body=picks.get("bp") if isinstance(picks.get("bp"), dict) else None,
+                          mz=picks.get("mz") if isinstance(picks.get("mz"), dict) else None)
+        if data.get("reminders"):
+            STORE.set_reminders(slug, data["reminders"])
+        n = (len(data.get("weights") or []), len(data.get("day_log") or []))
+        _gh_write("bot/import_history.json", {"done": True, "slug": slug, "weights": n[0], "days": n[1],
+                                             "at": _today_local().isoformat()}, "history imported")
+        logger.info("import: %s — вага %s, дні %s", slug, *n)
+    except Exception as e:
+        logger.error("import %s: %s", slug, e)
+
 async def _backup_tracking(ctx: ContextTypes.DEFAULT_TYPE):
     """Раз на тиждень — копія щоденних даних у приватний GitHub (у Supabase Free немає бекапів)."""
     if not STORE.remote:
@@ -3954,6 +3987,8 @@ def main():
     app.job_queue.run_repeating(_send_reminders, interval=60, first=30, name="reminders")
     app.job_queue.run_daily(_weekly_summary, time=_dtime(9, 0, tzinfo=TZ), days=(1,), name="weekly_summary")
     app.job_queue.run_daily(_backup_tracking, time=_dtime(3, 0, tzinfo=TZ), days=(0,), name="tracking_backup")
+    # Імпорт історії з файлу в репо даних (перевірка через 20 с після старту і далі раз на 10 хв)
+    app.job_queue.run_repeating(_import_history, interval=600, first=20, name="import_history")
 
     logger.info("Бот запущено. Owner ID: %s", OWNER_ID)
     app.run_polling(drop_pending_updates=True, allowed_updates=Update.ALL_TYPES)
