@@ -832,16 +832,15 @@
 
   /* ── Інтро: скляна таблетка SCULPT | CLUB на чорному, при завантаженні розламується навпіл ── */
   #intro { position: fixed; inset: 0; z-index: 300; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center;
-           transition: opacity .45s ease .1s; }
+           transition: opacity .35s ease; overflow: hidden; }
   #intro.gone { opacity: 0; pointer-events: none; }
   .pill { --w: min(84vw, 340px); position: relative; width: var(--w); height: calc(var(--w) / 2.86); display: flex; gap: calc(var(--w) * .012);
-          animation: pillIn .7s cubic-bezier(.2,.8,.2,1) both; }
+          animation: pillIn .45s cubic-bezier(.2,.8,.2,1) both; }
   .pill::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: -26%; height: 22%; border-radius: 50%;
                  background: radial-gradient(closest-side, rgba(120,150,185,.22), transparent); filter: blur(6px); transition: opacity .4s; }
-  .ph { position: relative; flex: 1; overflow: hidden;
+  .ph { position: relative; flex: 1; overflow: hidden; will-change: transform;
         background: linear-gradient(180deg, #56616e 0%, #2a313b 16%, #141920 38%, #0b0e13 55%, #1a222c 72%, #4f6378 90%, #7d93ab 100%);
-        box-shadow: inset 0 0 0 1.5px rgba(205,214,224,.55), inset 0 0 0 3px rgba(20,24,30,.7), inset 0 -8px 18px rgba(130,160,195,.25), 0 10px 30px rgba(0,0,0,.6);
-        transition: transform .75s cubic-bezier(.3,1.25,.45,1), opacity .5s; }
+        box-shadow: inset 0 0 0 1.5px rgba(205,214,224,.55), inset 0 0 0 3px rgba(20,24,30,.7), inset 0 -8px 18px rgba(130,160,195,.25), 0 10px 30px rgba(0,0,0,.6); }
   .ph.l { border-radius: 999px 3px 3px 999px; transform-origin: 100% 60%; }
   .ph.r { border-radius: 3px 999px 999px 3px; transform-origin: 0% 60%; }
   /* верхній глянцевий блік і нижній синюватий відсвіт */
@@ -862,8 +861,24 @@
   .intro-by { margin-top: 13vw; max-height: 60px; color: #8e8e93; font: 600 13px/1 -apple-system, BlinkMacSystemFont, sans-serif; letter-spacing: 4.5px;
               animation: byIn .8s ease .35s both; transition: opacity .35s; }
   /* розлам: половини розʼїжджаються й трохи провисають */
-  #intro.split .ph.l { transform: translate(-13%, 4%) rotate(-9deg); }
-  #intro.split .ph.r { transform: translate(13%, 4%) rotate(9deg); }
+  .ph { transition: clip-path .12s ease-out; }
+  .ph.l { clip-path: polygon(0 0, 100% 0, 100% 17%, 100% 33%, 100% 51%, 100% 68%, 100% 85%, 100% 100%, 0 100%); }
+  .ph.r { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 85%, 0 68%, 0 51%, 0 33%, 0 17%); }
+  #intro.crack .ph.l { clip-path: polygon(0 0, 100% 0, 92% 17%, 100% 33%, 90% 51%, 99% 68%, 91% 85%, 100% 100%, 0 100%); }
+  #intro.crack .ph.r { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 8% 85%, 0 68%, 10% 51%, 1% 33%, 9% 17%); }
+  #intro.crack .pill { animation: pillKick .17s ease-in-out both; }
+  .pill .flash { position: absolute; left: 50%; top: 50%; width: 30%; height: 140%; transform: translate(-50%, -50%) scale(.2); border-radius: 50%; pointer-events: none;
+                 background: radial-gradient(closest-side, rgba(255,255,255,.95), rgba(170,200,235,.45) 45%, transparent); opacity: 0; z-index: 3; }
+  #intro.split .pill .flash { animation: flash .45s ease-out forwards; }
+  #intro.split .ph.l { animation: halfL .8s cubic-bezier(.25,.6,.45,1) forwards; }
+  #intro.split .ph.r { animation: halfR .8s cubic-bezier(.25,.6,.45,1) forwards; }
+  .ib { position: fixed; z-index: 2; border-radius: 50%; pointer-events: none;
+        background: radial-gradient(circle at 35% 30%, #ffffff, #c9d6e4 35%, #6f8297 70%, #2b3440); box-shadow: 0 0 6px rgba(170,200,235,.35); }
+  .ib.shard { border-radius: 2px; background: linear-gradient(180deg, rgba(230,238,246,.95), rgba(90,110,135,.8)); }
+  @keyframes pillKick { 0% { transform: none; } 35% { transform: scale(1.04, .96) rotate(-1.2deg); } 70% { transform: scale(.985, 1.02) rotate(1deg); } 100% { transform: none; } }
+  @keyframes flash { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.2); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.4); } }
+  @keyframes halfL { 0% { transform: none; } 30% { transform: translate(-16%, -8%) rotate(-12deg); } 100% { transform: translate(-34%, 95%) rotate(-34deg); opacity: 0; } }
+  @keyframes halfR { 0% { transform: none; } 30% { transform: translate(16%, -8%) rotate(12deg); } 100% { transform: translate(34%, 95%) rotate(34deg); opacity: 0; } }
   #intro.split .ph u { animation: none; opacity: 0; }
   #intro.split .pill::after { opacity: 0; }
   #intro.split .intro-by { opacity: 0; }
@@ -917,12 +932,68 @@
   .cal-legend .cdot.full { background: rgba(76,195,138,.45); }
   .cal-legend .cdot.part { background: none; box-shadow: inset 0 0 0 1.5px #e8b94a; }
   .cal-legend .cdot.ph { width: 5px; height: 5px; }
+
+  /* ── Раціон: просторо, як у Sculpt Diary ── */
+  #tab-diet .card { border-radius: 26px; }
+  #tab-diet #meals { margin-top: 14px !important; display: flex; flex-direction: column; gap: 12px; }
+  #tab-diet .meal { padding: 16px 16px 16px 14px; gap: 14px; margin: 0; }
+  #tab-diet .thumb { width: 62px; height: 62px; border-radius: 18px; }
+  #tab-diet .meal .meal-name { font-size: 13px; font-weight: 400; color: var(--muted); }
+  #tab-diet .meal-dish { font-size: 17px; font-weight: 600; letter-spacing: -0.2px; margin-top: 2px; }
+  #tab-diet .meal-sub { font-size: 14px; margin-top: 3px; display: flex; align-items: center; gap: 8px; }
+  #tab-diet .meal-check { width: 30px; height: 30px; }
+  #tab-diet .section-title { margin-bottom: 10px; }
+  #tab-diet .section { margin-top: 26px; }
+  .ph-ok { display: inline-flex; align-items: center; gap: 3px; color: #4cc38a; font-weight: 500; }
+  .ph-ok svg { width: 12px; height: 12px; }
+  .mt-note::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; background: var(--muted); }
+  .mt-note.ok::before { background: #4cc38a; } .mt-note.mid::before { background: #e8b94a; } .mt-note.bad::before { background: #e5675e; }
+  .out-row > span:first-child:empty { display: none; }
+  /* шторка: дії без емодзі */
+  .act { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 500; padding: 12px 10px; }
+  .act svg { width: 18px; height: 18px; flex: none; }
+  .act.ph-on { color: #4cc38a; }
+  .act-th { width: 24px; height: 24px; border-radius: 7px; overflow: hidden; flex: none; background: var(--card2); }
+  .act-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* ── Календар 1:1 з Sculpt Diary ── */
+  #tab-cal > .hello { display: none; }
+  .c2-head { display: flex; justify-content: space-between; align-items: flex-start; margin: 8px 2px 16px; }
+  .c2-m { font-size: 34px; font-weight: 700; letter-spacing: -0.6px; line-height: 1.1; }
+  .c2-y { font-size: 20px; color: var(--muted); margin-top: 2px; }
+  .c2-nav { display: flex; gap: 8px; margin-top: 6px; }
+  .c2-nav button { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--card); color: var(--text); display: grid; place-items: center; }
+  .c2-nav button:disabled { opacity: .3; }
+  .c2-nav svg { width: 18px; height: 18px; }
+  .c2-segs { background: var(--card) !important; border-radius: 13px !important; padding: 3px !important; }
+  .c2-segs .seg { font-size: 16px; font-weight: 500; padding: 8px 0; color: rgba(235,235,245,.6); border-radius: 10px; }
+  .c2-segs .seg.on { background: #3a3a3f; color: #fff; font-weight: 600; }
+  .c2-wd, .c2-grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+  .c2-wd { margin: 18px 0 4px; } .c2-wd span { font-size: 15px; color: var(--muted); } .c2-wd span.on { color: var(--accent); }
+  .c2 { border: 0; background: none; color: var(--text); font: inherit; height: 45px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; margin-top: 6px; }
+  .c2 span { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; font-weight: 400; }
+  .c2.out { opacity: .38; }
+  .c2.hit span { background: #232b3a; }
+  .c2.today span { color: var(--accent); font-weight: 600; }
+  .c2.sel span { background: var(--accent); color: #fff; font-weight: 600; }
+  .mk { height: 5px; font-style: normal; display: block; }
+  .mk.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .mk.dot.part { background: #e8b94a; }
+  .mk.dash { width: 10px; height: 2.5px; border-radius: 2px; background: #c8615a; margin-top: 2px; }
+  .mk.ring { width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(112,162,221,.85); }
+  .c2-lbl { font-size: 13.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .2px; margin: 26px 4px 9px; }
+  .c2-month { padding: 16px 18px; }
+  .c2-mt { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .c2-mt b { font-size: 20px; font-weight: 600; letter-spacing: -0.3px; } .c2-mt span { font-size: 16px; color: var(--muted); }
+  .c2-ms { font-size: 15px; color: var(--muted); margin-top: 4px; }
+  .c2-mf { display: flex; gap: 18px; margin-top: 8px; font-size: 15px; color: var(--text2); }
+  .c2-mf .fl { display: inline-flex; align-items: center; gap: 6px; } .c2-mf .fl svg { width: 17px; height: 17px; color: #d9675e; }
+  #tab-cal .cal-day { padding: 14px 18px; }
 </style>
 </head>
 <body>
 
 <div id="intro" aria-hidden="true">
-  <div class="pill"><div class="ph l"><i></i><b>SCULPT</b><u></u></div><div class="ph r"><i></i><b>CLUB</b><u></u></div></div>
+  <div class="pill"><i class="flash"></i><div class="ph l"><i></i><b>SCULPT</b><u></u></div><div class="ph r"><i></i><b>CLUB</b><u></u></div></div>
   <div class="intro-by" id="introBy">BY ТИБЕРИЙ</div>
 </div>
 <script>
@@ -936,10 +1007,26 @@
   window.introDone = function () {
     if (done || !el) return; done = true;
     setTimeout(() => {
-      el.classList.add('split');
-      try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('medium'); } catch (e) {}
-      setTimeout(() => { el.classList.add('gone'); setTimeout(() => el.remove(), 600); }, 650);
-    }, Math.max(0, 1100 - (Date.now() - t0)));
+      const H = window.Telegram?.WebApp?.HapticFeedback, hp = (k, f) => { try { f ? H.notificationOccurred(k) : H.impactOccurred(k); } catch (e) {} };
+      el.classList.add('crack'); hp('rigid');
+      setTimeout(() => {
+        el.classList.add('split'); hp('heavy'); setTimeout(() => hp('medium'), 90);
+        [230, 320, 430, 560].forEach(t => setTimeout(() => { try { H.selectionChanged(); } catch (e) {} }, t));
+        try {
+          const r = el.querySelector('.pill').getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+          for (let k = 0; k < 38; k++) {
+            const b = document.createElement('i'), shard = k % 5 === 0, sz = shard ? 3 + Math.random() * 3 : 3.5 + Math.random() * 6;
+            b.className = shard ? 'ib shard' : 'ib';
+            b.style.cssText = `left:${cx - sz / 2}px;top:${cy - sz / 2 + (Math.random() - .5) * r.height * .6}px;width:${sz}px;height:${shard ? sz * 2.6 : sz}px`;
+            el.appendChild(b);
+            const vx = (Math.random() - .5) * 340, vy = -(90 + Math.random() * 260), g = 1500, T = .75 + Math.random() * .35, rot = (Math.random() - .5) * 720, fr = [];
+            for (let q = 0; q <= 10; q++) { const t = q / 10 * T; fr.push({ transform: `translate(${vx * t}px, ${vy * t + g * t * t / 2}px) rotate(${rot * q / 10}deg)`, opacity: q < 7 ? 1 : 1 - (q - 6) / 4 }); }
+            b.animate(fr, { duration: T * 1000, easing: 'linear', fill: 'forwards' });
+          }
+        } catch (e) {}
+        setTimeout(() => { el.classList.add('gone'); setTimeout(() => el.remove(), 450); }, 620);
+      }, 170);
+    }, Math.max(0, 450 - (Date.now() - t0)));
   };
   setTimeout(() => window.introDone(), 12000);   // страховка
 })();
@@ -1364,7 +1451,7 @@ const Y = {
     wAvg: 'Середня за тиждень', wPrev: 'від минулого тижня', wToday: 'Вага сьогодні', wSave: 'Зберегти', wDelete: 'Видалити запис',
     wHint: 'Зважуйся зранку після туалету, до їжі й води.', wBad: 'Введи вагу, наприклад 72,4',
     sosT: 'Не виходить закрити прийоми?', sosS: 'План мінімум і правила на форс-мажор', sosPage: 'План мінімум', sosSub: 'Форс-мажор — не привід кидати. Тримайся цих правил, і день не буде втрачено.',
-    dietTitle: 'Раціон', dietSub: (n, k) => `${n} ${n === 1 ? 'прийом' : n < 5 ? 'прийоми' : 'прийомів'} їжі · ${k} ккал на день`, nextMeal: 'Далі', allDone: 'Усі прийоми закрито — так тримати 💪', openDiet: 'Відкрити раціон',
+    dietTitle: 'Раціон', dietSub: (n, k) => `${n} ${n === 1 ? 'прийом' : n < 5 ? 'прийоми' : 'прийомів'} їжі · ${k} ккал на день`, nextMeal: 'Далі', allDone: 'Усі прийоми закрито — так тримати', openDiet: 'Відкрити раціон',
     eatenOf: (a, b) => `${a} з ${b} ккал`, mealsDone: (d, n) => `${d} з ${n} прийомів`,
     pickToday: 'Обрати на сьогодні', picked: 'Обрано на сьогодні',
     shop: 'Покупки', shopSub: 'Список продуктів на кілька днів за стравами, які ти обереш.', days: 'днів',
@@ -1374,12 +1461,12 @@ const Y = {
     rem: 'Нагадування', remSub: 'Бот надсилатиме повідомлення в Telegram.', remMeals: 'Про прийоми їжі', remMealsSub: 'за часом у твоєму плані',
     remWeigh: 'Зважитися зранку', remWeighSub: 'щодня о 08:00, якщо ще не записав', remShop: 'Закупитися на тиждень', remShopSub: 'у неділю о 10:00',
     libTitle: 'Рецепти під твій прийом', recTitle: 'Рекомендації тренера', all: 'Усі', libHint: 'Грамовки вже підібрані під твій прийом.', libShow: n => `Показати ще рецепти (${n})`, libSearch: 'Пошук рецепта…', libNone: 'Нічого не знайшов', libLabel: 'Рецепт',
-    suggested: 'пропозиція', fromWeek: 'з меню тижня', another: 'Інша страва', takeDay: '✓ Беру цей день', dayTaken: 'Твій день зібрано 👌',
+    suggested: 'пропозиція', fromWeek: 'з меню тижня', another: 'Інша страва', takeDay: '✓ Беру цей день', dayTaken: 'Твій день зібрано',
     takeHint: 'Або заміни будь-яку страву кнопкою ↻', rhythm: 'Твій ритм', todayDish: 'Сьогодні', eatenTitle: 'З\'їдено',
-    streak: n => `🔥 ${n} ${plural(n, 'день', 'дні', 'днів')} поспіль за планом`, streak0: 'Закрий усі прийоми сьогодні — і почнеться серія 🔥',
-    lastWeek: n => `Минулого тижня: ${n} з 7 днів за планом`, dayClosed: n => `🔥 День закрито! Серія: ${n} ${plural(n, 'день', 'дні', 'днів')}`,
+    streak: n => `${n} ${plural(n, 'день', 'дні', 'днів')} поспіль за планом`, streak0: 'Закрий усі прийоми сьогодні — і почнеться серія',
+    lastWeek: n => `Минулого тижня: ${n} з 7 днів за планом`, dayClosed: n => `День закрито! Серія: ${n} ${plural(n, 'день', 'дні', 'днів')}`,
     wd: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'],
-    coachNote: 'Від тренера', thanks: '👍 Дякую',
+    coachNote: 'Від тренера', thanks: 'Дякую',
     outBtn: 'Поза домом', photoBtn: 'Фото тарілки', outTitle: 'Їм поза домом', outName: 'Поза домом',
     outIntro: 'Кафе, гості, доставка — це нормально. Збери тарілку за цією схемою — і прийом буде близький до плану.',
     outProt: (g, h) => `<b>Білок: ~${g} г готового</b> м'яса, риби чи яєць — приблизно ${String(h).replace('.', ',')} ${h > 1 ? 'долоні' : 'долоня'} завтовшки з палець`,
@@ -1388,14 +1475,14 @@ const Y = {
     outVeg: '<b>Овочі — скільки хочеш</b>: салат, гриль, свіжі',
     outFat: f => `<b>Жири: до ~${f} г</b> — соус і заправку проси окремо, 1 ст. л. олії ≈ 14 г`,
     outTips: 'Обирай гриль, запечене, тушковане. Соус — окремо. Напої — без цукру. Не вийшло ідеально — нічого страшного: наступний прийом просто за планом.',
-    outMark: '✓ Поїв(ла) поза домом', outDone: 'Відмічено 👌',
-    photoSending: 'Надсилаю фото…', photoSent: 'Збережено в щоденник 📸 Тренер побачить', photoErr: 'Не вдалося надіслати фото', photoLimit: 'На сьогодні вже досить фото 🙂',
-    photoDemo: 'У режимі тренера фото не надсилається', favAdded: 'Додано в улюблені ❤️ — частіше пропонуватиму',
+    outMark: '✓ Поїв(ла) поза домом', outDone: 'Відмічено',
+    photoSending: 'Надсилаю фото…', photoSent: 'Збережено в щоденник · тренер побачить', photoErr: 'Не вдалося надіслати фото', photoLimit: 'На сьогодні вже досить фото',
+    photoDemo: 'У режимі тренера фото не надсилається', favAdded: 'Додано в улюблені — частіше пропонуватиму',
     swapTitle: 'Замінити продукт', swapHint: 'Обери, чим замінити — грамовки всіх продуктів перерахуються під твій прийом.', swapOrig: 'як у рецепті',
     swapped: 'замінено', swapDone: 'Готово — грамовки перераховано', swapCoach: 'Замінити продукт у страві',
     swapFromCoach: 'Це та сама страва з бібліотеки — тут можна міняти продукти',
-    cook: '👨‍🍳 Готувати покроково', cookIng: 'Що знадобиться', cookStep: (k, n) => `Крок ${k} з ${n}`, next: 'Далі', back: 'Назад',
-    cookDone: 'Готово', cookMark: '✓ Готово — відмітити прийом', timer: m => `⏱ Таймер ${m} хв`, timeUp: '⏰ Час!',
+    cook: 'Готувати покроково', cookIng: 'Що знадобиться', cookStep: (k, n) => `Крок ${k} з ${n}`, next: 'Далі', back: 'Назад',
+    cookDone: 'Готово', cookMark: '✓ Готово — відмітити прийом', timer: m => `Таймер ${m} хв`, timeUp: 'Час!',
     week: 'Тиждень', weekSub: 'Меню на кілька днів наперед — з нього одразу список покупок і план заготовок.',
     progTitle: 'Прогрес', progSub: 'Календар твоїх днів, фото тарілок і як іде вага.', progSubCoach: 'Як клієнт дотримується плану: дні, фото тарілок, вага.',
     legFull: 'день по плану', legPart: 'частково', legPhoto: 'є фото', dayAhead: 'Цей день ще попереду.', dayEmpty: 'Цього дня нічого не відмічено',
@@ -1403,23 +1490,23 @@ const Y = {
     wTitle: 'Вага', r30: '30 днів', r90: '90 днів', rAll: 'Усе', wNeed: 'Записуй вагу хоча б раз на кілька днів — тут з\'явиться графік.',
     wSince: (a, b) => `${a} → ${b} кг`, weeksTitle: 'Тиждень за тижнем', thisWeek: 'Цей тиждень',
     weeksHint: 'Ліворуч — скільки днів тижня закрито по плану, праворуч — середня вага і зміна. Видно, як дисципліна перетворюється на результат.',
-    pvRetake: 'Перезняти', pvDel: 'Видалити', pvSure: 'Точно видалити?', streakS: n => `${n} ${plural(n, 'день', 'дні', 'днів')} поспіль`, calTitle: 'Календар',
-    photoDone: 'Фото', addPhoto: 'Фото', snackPhoto: 'Сфотографуй тарілку — збережу в щоденник 📸', snackBtn: 'Додати', photoRetake: '📸 Переробити фото',
-    mac_ok: '🟢 Б/Ж/В по плану', mac_mid: '🟡 Трохи відхиляєшся від плану', mac_bad: '🔴 Сильне відхилення від плану',
+    pvRetake: 'Перезняти', pvDel: 'Видалити', pvSure: 'Точно видалити?', photoSeen: 'Фото додано', calWeek: 'Тиждень', calMonth: 'Місяць', calInMonth: 'У цьому місяці', calDays: n => `${n} ${plural(n, 'день', 'дні', 'днів')} за планом`, calOf: n => `з ${n}`, calPart: n => `частково: ${n}`, calPh: n => `фото: ${n}`, calStreak: n => `Серія ${n} ${plural(n, 'день', 'дні', 'днів')}`, calBest: n => `Найкраща ${n}`, streakS: n => `${n} ${plural(n, 'день', 'дні', 'днів')} поспіль`, calTitle: 'Календар',
+    photoDone: 'Фото', addPhoto: 'Фото', snackPhoto: 'Сфотографуй тарілку — збережу в щоденник', snackBtn: 'Додати', photoRetake: 'Переробити фото',
+    mac_ok: 'Б/Ж/В по плану', mac_mid: 'Трохи відхиляєшся від плану', mac_bad: 'Сильне відхилення від плану',
     weekHow: 'Який тиждень плануємо?', weekThis: 'Цей тиждень', weekNext: 'Наступний', dayForms: ['день', 'дні', 'днів'],
-    pinOff: '📌 Їсти це щодня', pinOn: '📌 Їм щодня · відкріпити', pinnedLbl: '📌 щодня', sameLbl: 'як перший обід',
-    pinnedToast: 'Закріплено 📌 Буде щодня, поки не відкріпиш', unpinned: 'Відкріплено — знову пропонуватиму різне', weekBuild: 'Зібрати меню', weekRebuild: 'Скинути меню і зібрати нове',
+    pinOff: 'Їсти це щодня', pinOn: 'Їм щодня · відкріпити', pinnedLbl: 'щодня', sameLbl: 'як перший обід',
+    pinnedToast: 'Закріплено · буде щодня, поки не відкріпиш', unpinned: 'Відкріплено — знову пропонуватиму різне', weekBuild: 'Зібрати меню', weekRebuild: 'Скинути меню і зібрати нове',
     weekReset: 'Скинути меню тижня і зібрати нове?',
     weekSteps: ['Я зберу меню під твою норму: страви йдуть <strong>блоками по 2 дні від понеділка</strong>: пн–вт, ср–чт, пт–сб, нд. Готуєш раз — їси два дні. Обід №2 — такий самий, як обід №1.',
                 'Не подобається страва — <strong>↻</strong> замінить її в цьому блоці.',
                 'Далі — готовий <strong>список покупок</strong> і <strong>план заготовок</strong>. А на головній щодня вже буде твій день.'],
-    weekBlocks: 'Блоки від понеділка: пн–вт, ср–чт, пт–сб, нд. У блоці меню однакове — готуєш раз, їси два дні. ↻ — замінити страву. Закріплені 📌 страви стоять щодня.',
+    weekBlocks: 'Блоки від понеділка: пн–вт, ср–чт, пт–сб, нд. У блоці меню однакове — готуєш раз, їси два дні. ↻ — замінити страву. Закріплені страви стоять щодня.',
     tabMenu: 'Меню', tabShop: 'Покупки', tabPrep: 'Заготовки', today: 'сьогодні',
     shopFor: n => `Усе на ${n} ${plural(n, 'день', 'дні', 'днів')} за меню тижня. Крупи й макарони — у сухому вигляді.`,
     catMeat: 'М\'ясо, риба, яйця', catDairy: 'Молочне', catGrain: 'Крупи, хліб, макарони', catFruit: 'Овочі та фрукти', catOther: 'Інше',
     prepIntro: 'Готуй основу один раз на блок — далі тільки розігріти й зібрати тарілку. Вага — сирого / сухого продукту.',
     prepWhen: (d, n) => `${d} — готуєш на ${n} ${plural(n, 'день', 'дні', 'днів')}`, prepNone: 'Тут нічого заздалегідь — страви швидкі, 5–10 хв.',
-    prepStore: '🧊 Готове зберігай у контейнерах у холодильнику до 3 днів. Овочі для салатів краще різати в день їжі.',
+    prepStore: 'Готове зберігай у контейнерах у холодильнику до 3 днів. Овочі для салатів краще різати в день їжі.',
     remWeighAt: tm => `щодня о ${tm}, якщо ще не записав`, remTime: 'Час нагадування',
     remOff: 'вимкнено', remOn: n => `увімкнено: ${n}`, saved: 'Збережено', offline: 'Немає зв\'язку — спробуй ще раз', nShop: 'Покупки',
   },
@@ -1429,7 +1516,7 @@ const Y = {
     wAvg: 'Среднее за неделю', wPrev: 'от прошлой недели', wToday: 'Вес сегодня', wSave: 'Сохранить', wDelete: 'Удалить запись',
     wHint: 'Взвешивайся утром после туалета, до еды и воды.', wBad: 'Введи вес, например 72,4',
     sosT: 'Не получается закрыть приёмы?', sosS: 'План минимум и правила на форс-мажор', sosPage: 'План минимум', sosSub: 'Форс-мажор — не повод бросать. Держись этих правил, и день не будет потерян.',
-    dietTitle: 'Рацион', dietSub: (n, k) => `${n} ${n === 1 ? 'приём' : n < 5 ? 'приёма' : 'приёмов'} пищи · ${k} ккал в день`, nextMeal: 'Дальше', allDone: 'Все приёмы закрыты — так держать 💪', openDiet: 'Открыть рацион',
+    dietTitle: 'Рацион', dietSub: (n, k) => `${n} ${n === 1 ? 'приём' : n < 5 ? 'приёма' : 'приёмов'} пищи · ${k} ккал в день`, nextMeal: 'Дальше', allDone: 'Все приёмы закрыты — так держать', openDiet: 'Открыть рацион',
     eatenOf: (a, b) => `${a} из ${b} ккал`, mealsDone: (d, n) => `${d} из ${n} приёмов`,
     pickToday: 'Выбрать на сегодня', picked: 'Выбрано на сегодня',
     shop: 'Покупки', shopSub: 'Список продуктов на несколько дней по блюдам, которые ты выберешь.', days: 'дней',
@@ -1439,12 +1526,12 @@ const Y = {
     rem: 'Напоминания', remSub: 'Бот будет присылать сообщения в Telegram.', remMeals: 'О приёмах пищи', remMealsSub: 'по времени в твоём плане',
     remWeigh: 'Взвеситься утром', remWeighSub: 'каждый день в 08:00, если ещё не записал', remShop: 'Закупиться на неделю', remShopSub: 'в воскресенье в 10:00',
     libTitle: 'Рецепты под твой приём', recTitle: 'Рекомендации тренера', all: 'Все', libHint: 'Граммовки уже подобраны под твой приём.', libShow: n => `Показать ещё рецепты (${n})`, libSearch: 'Поиск рецепта…', libNone: 'Ничего не нашёл', libLabel: 'Рецепт',
-    suggested: 'предложение', fromWeek: 'из меню недели', another: 'Другое блюдо', takeDay: '✓ Беру этот день', dayTaken: 'Твой день собран 👌',
+    suggested: 'предложение', fromWeek: 'из меню недели', another: 'Другое блюдо', takeDay: '✓ Беру этот день', dayTaken: 'Твой день собран',
     takeHint: 'Или замени любое блюдо кнопкой ↻', rhythm: 'Твой ритм', todayDish: 'Сегодня', eatenTitle: 'Съедено',
-    streak: n => `🔥 ${n} ${plural(n, 'день', 'дня', 'дней')} подряд по плану`, streak0: 'Закрой все приёмы сегодня — и начнётся серия 🔥',
-    lastWeek: n => `На прошлой неделе: ${n} из 7 дней по плану`, dayClosed: n => `🔥 День закрыт! Серия: ${n} ${plural(n, 'день', 'дня', 'дней')}`,
+    streak: n => `${n} ${plural(n, 'день', 'дня', 'дней')} подряд по плану`, streak0: 'Закрой все приёмы сегодня — и начнётся серия',
+    lastWeek: n => `На прошлой неделе: ${n} из 7 дней по плану`, dayClosed: n => `День закрыт! Серия: ${n} ${plural(n, 'день', 'дня', 'дней')}`,
     wd: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
-    coachNote: 'От тренера', thanks: '👍 Спасибо',
+    coachNote: 'От тренера', thanks: 'Спасибо',
     outBtn: 'Вне дома', photoBtn: 'Фото тарелки', outTitle: 'Ем вне дома', outName: 'Вне дома',
     outIntro: 'Кафе, гости, доставка — это нормально. Собери тарелку по этой схеме — и приём будет близок к плану.',
     outProt: (g, h) => `<b>Белок: ~${g} г готового</b> мяса, рыбы или яиц — примерно ${String(h).replace('.', ',')} ${h > 1 ? 'ладони' : 'ладонь'} толщиной в палец`,
@@ -1453,14 +1540,14 @@ const Y = {
     outVeg: '<b>Овощи — сколько хочешь</b>: салат, гриль, свежие',
     outFat: f => `<b>Жиры: до ~${f} г</b> — соус и заправку проси отдельно, 1 ст. л. масла ≈ 14 г`,
     outTips: 'Выбирай гриль, запечённое, тушёное. Соус — отдельно. Напитки — без сахара. Не получилось идеально — ничего страшного: следующий приём просто по плану.',
-    outMark: '✓ Поел(а) вне дома', outDone: 'Отмечено 👌',
-    photoSending: 'Отправляю фото…', photoSent: 'Сохранено в дневник 📸 Тренер увидит', photoErr: 'Не удалось отправить фото', photoLimit: 'На сегодня уже достаточно фото 🙂',
-    photoDemo: 'В режиме тренера фото не отправляется', favAdded: 'Добавлено в избранное ❤️ — буду предлагать чаще',
+    outMark: '✓ Поел(а) вне дома', outDone: 'Отмечено',
+    photoSending: 'Отправляю фото…', photoSent: 'Сохранено в дневник · тренер увидит', photoErr: 'Не удалось отправить фото', photoLimit: 'На сегодня уже достаточно фото',
+    photoDemo: 'В режиме тренера фото не отправляется', favAdded: 'Добавлено в избранное — буду предлагать чаще',
     swapTitle: 'Заменить продукт', swapHint: 'Выбери, чем заменить — граммовки всех продуктов пересчитаются под твой приём.', swapOrig: 'как в рецепте',
     swapped: 'заменено', swapDone: 'Готово — граммовки пересчитаны', swapCoach: 'Заменить продукт в блюде',
     swapFromCoach: 'Это то же блюдо из библиотеки — здесь можно менять продукты',
-    cook: '👨‍🍳 Готовить пошагово', cookIng: 'Что понадобится', cookStep: (k, n) => `Шаг ${k} из ${n}`, next: 'Дальше', back: 'Назад',
-    cookDone: 'Готово', cookMark: '✓ Готово — отметить приём', timer: m => `⏱ Таймер ${m} мин`, timeUp: '⏰ Время!',
+    cook: 'Готовить пошагово', cookIng: 'Что понадобится', cookStep: (k, n) => `Шаг ${k} из ${n}`, next: 'Дальше', back: 'Назад',
+    cookDone: 'Готово', cookMark: '✓ Готово — отметить приём', timer: m => `Таймер ${m} мин`, timeUp: 'Время!',
     week: 'Неделя', weekSub: 'Меню на несколько дней вперёд — из него сразу список покупок и план заготовок.',
     progTitle: 'Прогресс', progSub: 'Календарь твоих дней, фото тарелок и как идёт вес.', progSubCoach: 'Как клиент держится плана: дни, фото тарелок, вес.',
     legFull: 'день по плану', legPart: 'частично', legPhoto: 'есть фото', dayAhead: 'Этот день ещё впереди.', dayEmpty: 'В этот день ничего не отмечено',
@@ -1468,23 +1555,23 @@ const Y = {
     wTitle: 'Вес', r30: '30 дней', r90: '90 дней', rAll: 'Всё', wNeed: 'Записывай вес хотя бы раз в несколько дней — здесь появится график.',
     wSince: (a, b) => `${a} → ${b} кг`, weeksTitle: 'Неделя за неделей', thisWeek: 'Эта неделя',
     weeksHint: 'Слева — сколько дней недели закрыто по плану, справа — средний вес и изменение. Видно, как дисциплина превращается в результат.',
-    pvRetake: 'Переснять', pvDel: 'Удалить', pvSure: 'Точно удалить?', streakS: n => `${n} ${plural(n, 'день', 'дня', 'дней')} подряд`, calTitle: 'Календарь',
-    photoDone: 'Фото', addPhoto: 'Фото', snackPhoto: 'Сфотографируй тарелку — сохраню в дневник 📸', snackBtn: 'Добавить', photoRetake: '📸 Переснять фото',
-    mac_ok: '🟢 Б/Ж/У по плану', mac_mid: '🟡 Немного отклоняешься от плана', mac_bad: '🔴 Сильное отклонение от плана',
+    pvRetake: 'Переснять', pvDel: 'Удалить', pvSure: 'Точно удалить?', photoSeen: 'Фото добавлено', calWeek: 'Неделя', calMonth: 'Месяц', calInMonth: 'В этом месяце', calDays: n => `${n} ${plural(n, 'день', 'дня', 'дней')} по плану`, calOf: n => `из ${n}`, calPart: n => `частично: ${n}`, calPh: n => `фото: ${n}`, calStreak: n => `Серия ${n} ${plural(n, 'день', 'дня', 'дней')}`, calBest: n => `Лучшая ${n}`, streakS: n => `${n} ${plural(n, 'день', 'дня', 'дней')} подряд`, calTitle: 'Календарь',
+    photoDone: 'Фото', addPhoto: 'Фото', snackPhoto: 'Сфотографируй тарелку — сохраню в дневник', snackBtn: 'Добавить', photoRetake: 'Переснять фото',
+    mac_ok: 'Б/Ж/У по плану', mac_mid: 'Немного отклоняешься от плана', mac_bad: 'Сильное отклонение от плана',
     weekHow: 'Какую неделю планируем?', weekThis: 'Эта неделя', weekNext: 'Следующая', dayForms: ['день', 'дня', 'дней'],
-    pinOff: '📌 Есть это каждый день', pinOn: '📌 Ем каждый день · открепить', pinnedLbl: '📌 каждый день', sameLbl: 'как первый обед',
-    pinnedToast: 'Закреплено 📌 Будет каждый день, пока не открепишь', unpinned: 'Откреплено — снова буду предлагать разное', weekBuild: 'Собрать меню', weekRebuild: 'Сбросить меню и собрать новое',
+    pinOff: 'Есть это каждый день', pinOn: 'Ем каждый день · открепить', pinnedLbl: 'каждый день', sameLbl: 'как первый обед',
+    pinnedToast: 'Закреплено · будет каждый день, пока не открепишь', unpinned: 'Откреплено — снова буду предлагать разное', weekBuild: 'Собрать меню', weekRebuild: 'Сбросить меню и собрать новое',
     weekReset: 'Сбросить меню недели и собрать новое?',
     weekSteps: ['Я соберу меню под твою норму: блюда идут <strong>блоками по 2 дня от понедельника</strong>: пн–вт, ср–чт, пт–сб, вс. Готовишь раз — ешь два дня. Обед №2 — такой же, как обед №1.',
                 'Не нравится блюдо — <strong>↻</strong> заменит его в этом блоке.',
                 'Дальше — готовый <strong>список покупок</strong> и <strong>план заготовок</strong>. А на главной каждый день уже будет твой день.'],
-    weekBlocks: 'Блоки от понедельника: пн–вт, ср–чт, пт–сб, вс. В блоке меню одинаковое — готовишь раз, ешь два дня. ↻ — заменить блюдо. Закреплённые 📌 блюда стоят каждый день.',
+    weekBlocks: 'Блоки от понедельника: пн–вт, ср–чт, пт–сб, вс. В блоке меню одинаковое — готовишь раз, ешь два дня. ↻ — заменить блюдо. Закреплённые блюда стоят каждый день.',
     tabMenu: 'Меню', tabShop: 'Покупки', tabPrep: 'Заготовки', today: 'сегодня',
     shopFor: n => `Всё на ${n} ${plural(n, 'день', 'дня', 'дней')} по меню недели. Крупы и макароны — в сухом виде.`,
     catMeat: 'Мясо, рыба, яйца', catDairy: 'Молочное', catGrain: 'Крупы, хлеб, макароны', catFruit: 'Овощи и фрукты', catOther: 'Другое',
     prepIntro: 'Готовь основу один раз на блок — дальше только разогреть и собрать тарелку. Вес — сырого / сухого продукта.',
     prepWhen: (d, n) => `${d} — готовишь на ${n} ${plural(n, 'день', 'дня', 'дней')}`, prepNone: 'Здесь ничего заранее — блюда быстрые, 5–10 мин.',
-    prepStore: '🧊 Готовое храни в контейнерах в холодильнике до 3 дней. Овощи для салатов лучше резать в день еды.',
+    prepStore: 'Готовое храни в контейнерах в холодильнике до 3 дней. Овощи для салатов лучше резать в день еды.',
     remWeighAt: tm => `каждый день в ${tm}, если ещё не записал`, remTime: 'Время напоминания',
     remOff: 'выключены', remOn: n => `включено: ${n}`, saved: 'Сохранено', offline: 'Нет связи — попробуй ещё раз', nShop: 'Покупки',
   },
@@ -1817,8 +1904,8 @@ function renderLib(i) {
   const cats = order.filter(k => counts[k] >= 2 && counts[k] < all.length);
   if (_libCat !== 'all' && _libCat !== 'fav' && !cats.includes(_libCat)) _libCat = 'all';
   const chips = [`<button class="fchip ${_libCat === 'all' ? 'on' : ''}" onclick="setLibCat(${i}, 'all')">${L.all}<small>${all.length}</small></button>`]
-    .concat(nfav ? [`<button class="fchip ${_libCat === 'fav' ? 'on' : ''}" onclick="setLibCat(${i}, 'fav')">❤️<small>${nfav}</small></button>`] : [])
-    .concat(cats.map(k => `<button class="fchip ${_libCat === k ? 'on' : ''}" onclick="setLibCat(${i}, '${k}')">${RTAGS[k][2]} ${RTAGS[k][lang]}<small>${counts[k]}</small></button>`));
+    .concat(nfav ? [`<button class="fchip ${_libCat === 'fav' ? 'on' : ''}" onclick="setLibCat(${i}, 'fav')">${LANG === 'ru' ? 'Избранное' : 'Улюблене'}<small>${nfav}</small></button>`] : [])
+    .concat(cats.map(k => `<button class="fchip ${_libCat === k ? 'on' : ''}" onclick="setLibCat(${i}, '${k}')">${RTAGS[k][lang]}<small>${counts[k]}</small></button>`));
   return `<div class="rc-title"><b>${L.libTitle}</b><span>${all.length}</span></div><div class="lib-hint">${L.libHint}</div>
     <div class="chips-row">${chips.join('')}</div>
     <input class="lib-search" placeholder="${L.libSearch}" value="${esc(_libQuery)}" oninput="_libQuery=this.value; $('sLibList').innerHTML=libListHTML(${i})">
@@ -2662,7 +2749,7 @@ function renderRhythm() {
 function renderNote() {
   const n = PLAN.coach_note, el = $('coachNote');
   if (!n || !n.text || KV.get('noteSeen', '') === n.at) { el.innerHTML = ''; return; }
-  el.innerHTML = `<div class="card note"><div class="note-h">💬 ${y().coachNote}</div><div class="note-t">${esc(n.text)}</div>
+  el.innerHTML = `<div class="card note"><div class="note-h">${y().coachNote}</div><div class="note-t">${esc(n.text)}</div>
     <button class="pill-btn" onclick="KV.set('noteSeen', PLAN.coach_note.at); renderNote(); haptic()">${y().thanks}</button></div>`;
 }
 
@@ -2670,10 +2757,10 @@ function renderNote() {
 function openOut(i) {
   const L = y(), m = MEALS[i];
   const meat = Math.max(80, Math.round(m.p * 0.85 / 0.27 / 10) * 10), side = Math.round(m.c * 0.85 / 0.28 / 10) * 10;
-  const rows = [['🥩', L.outProt(meat, Math.max(1, Math.round(meat / 110 * 2) / 2))]];
-  if (m.c >= 20) rows.push(['🍚', L.outCarb(side, Math.max(0.5, Math.round(side / 150 * 2) / 2))]);
-  else rows.push(['🚫', L.outNoCarb]);
-  rows.push(['🥗', L.outVeg], ['🥑', L.outFat(m.f)]);
+  const rows = [['', L.outProt(meat, Math.max(1, Math.round(meat / 110 * 2) / 2))]];
+  if (m.c >= 20) rows.push(['', L.outCarb(side, Math.max(0.5, Math.round(side / 150 * 2) / 2))]);
+  else rows.push(['', L.outNoCarb]);
+  rows.push(['', L.outVeg], ['', L.outFat(m.f)]);
   const done = today().done.includes(i) && today().picks[String(i)] === 'out';
   openSheet2(L.outTitle, `<div class="muted" style="font-size:13px;margin:0 2px 12px">${L.outIntro}</div>
     <div class="card out-goal"><b>${m.kcal}</b> ${t().kcal} · ${t().prot} <b>${m.p}г</b> · ${t().fat} <b>${m.f}г</b> · ${t().carb} <b>${m.c}г</b></div>
@@ -2754,6 +2841,7 @@ function openViewer(day, k, cap, kind) {
     img.src = u;
   });
 }
+function sheetRefreshPh() { try { if (openIdx != null && $('sheet').classList.contains('open')) refreshSheet(openIdx); } catch (e) {} }
 function closeViewer() {
   const el = $('pv'); if (!PV) return; PV = null;
   el.classList.remove('show'); setTimeout(() => { if (!PV) el.classList.add('hidden'); }, 260);
@@ -2766,7 +2854,7 @@ async function pvDelete(btn) {
   const ok = await post(kind === 'body' ? { op: 'unbody', day, k } : { op: 'unphoto', day, k });
   if (!ok) return;
   phForget(day + '|' + k); closeViewer(); haptic('success'); toast(pf().phDeleted);
-  renderMeals(); if (!$('tab-cal').classList.contains('hidden')) renderProgress(); profRefresh();
+  renderMeals(); if (!$('tab-cal').classList.contains('hidden')) renderProgress(); profRefresh(); sheetRefreshPh();
 }
 (function pvSwipe() {
   let y0 = null, dy = 0;
@@ -2814,7 +2902,7 @@ async function photoChosen(input) {
     if (r.ok) {
       haptic('success'); phForget(day + '|' + i);
       if (body.track) applyTrack(body.track);
-      renderMeals(); profRefresh();
+      renderMeals(); profRefresh(); sheetRefreshPh();
     }
   } catch (e) { toast(L.photoErr); }
 }
@@ -3088,29 +3176,42 @@ function calMove(k) {
   _calMonth = nm; haptic('sel'); renderProgress();
 }
 function calPick(day) { _calSel = day; haptic('sel'); renderProgress(); const el = $('calDay'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+let _calView = 'month';
+function calSetView(v) { _calView = v; haptic('sel'); renderProgress(); }
+function calStep(k) {
+  if (_calView === 'week') {
+    const nd = dayShift(_calSel, k * 7), td = localDay();
+    if (nd.slice(0, 7) < firstDataMonth() || dayShift(nd, -dow(nd)) > td) return;
+    _calSel = nd > td ? td : nd; _calMonth = _calSel.slice(0, 7); haptic('sel'); renderProgress();
+  } else calMove(k);
+}
 function renderCalendar() {
-  const L = y(), td = localDay(), first = _calMonth + '-01', start = dayShift(first, -dow(first));
-  const title = cap(new Date(first + 'T12:00:00').toLocaleDateString(x().locale, { month: 'long', year: 'numeric' }));
+  const L = y(), td = localDay(), first = _calMonth + '-01', fd = Object.keys(TRACK.days || {}).sort()[0] || td;
+  const mName = cap(new Date(first + 'T12:00:00').toLocaleDateString(x().locale, { month: 'long' }));
+  const start = _calView === 'week' ? dayShift(_calSel, -dow(_calSel)) : dayShift(first, -dow(first));
+  const n = _calView === 'week' ? 7 : 42;
   let cells = '';
-  for (let k = 0; k < 42; k++) {
-    const d = dayShift(start, k);
-    if (k >= 35 && d.slice(0, 7) !== _calMonth) break;
-    const I = dayInfo(d), np = Object.keys(I.photos).length;
-    const cls = [d.slice(0, 7) !== _calMonth ? 'out' : '', d === td ? 'today' : '', d === _calSel ? 'sel' : '', d > td ? 'future' : '', I.full ? 'full' : I.part ? 'part' : ''].join(' ');
-    cells += `<button class="cd ${cls}" onclick="calPick('${d}')"><span>${+d.slice(8)}</span><em class="cdots">${np ? '<i class="cdot ph"></i>' : ''}</em></button>`;
+  for (let k = 0; k < n; k++) {
+    const d = dayShift(start, k), out = _calView === 'month' && d.slice(0, 7) !== _calMonth;
+    if (_calView === 'month' && k >= 35 && out) break;
+    const I = dayInfo(d);
+    const mk = out ? '' : I.full ? 'dot' : I.part ? 'dot part' : d > td ? 'ring' : d < td && d >= fd ? 'dash' : '';
+    const cls = [out ? 'out' : '', d === td ? 'today' : '', d === _calSel ? 'sel' : '', I.part ? 'hit' : ''].join(' ');
+    cells += `<button class="c2 ${cls}" onclick="calPick('${d}')"><span>${+d.slice(8)}</span><i class="mk ${mk}"></i></button>`;
   }
-  const canBack = monthAdd(_calMonth, -1) >= firstDataMonth(), canFwd = _calMonth < td.slice(0, 7);
-  return `<div class="card cal">
-    <div class="cal-h"><b>${title}</b><span><button class="cal-nav" ${canBack ? '' : 'disabled'} onclick="calMove(-1)">‹</button><button class="cal-nav" ${canFwd ? '' : 'disabled'} onclick="calMove(1)">›</button></span></div>
-    <div class="cal-wd">${L.wd.map(w => `<span>${w}</span>`).join('')}</div>
-    <div class="cal-grid">${cells}</div>
-    <div class="cal-legend"><span><i class="cdot full"></i>${L.legFull}</span><span><i class="cdot part"></i>${L.legPart}</span><span><i class="cdot ph"></i>${L.legPhoto}</span></div>
-  </div>`;
+  const canBack = monthAdd(_calMonth, -1) >= firstDataMonth(), canFwd = _calView === 'week' ? dayShift(_calSel, 7 - dow(_calSel)) <= td : _calMonth < td.slice(0, 7);
+  const todayCol = dow(td);
+  return `<div class="c2-head"><div><div class="c2-m">${mName}</div><div class="c2-y">${_calMonth.slice(0, 4)}</div></div>
+      <div class="c2-nav"><button ${canBack || _calView === 'week' ? '' : 'disabled'} onclick="calStep(-1)">${ICON2.back.replace('M19.5 12H5M11 5.5 4.5 12l6.5 6.5', 'M15 5.5 8.5 12l6.5 6.5')}</button><button ${canFwd ? '' : 'disabled'} onclick="calStep(1)">${ICON.chev}</button></div></div>
+    <div class="segs two c2-segs">${[['week', L.calWeek], ['month', L.calMonth]].map(([k, t]) => `<button class="seg ${_calView === k ? 'on' : ''}" onclick="calSetView('${k}')">${t}</button>`).join('')}</div>
+    <div class="c2-wd">${L.wd.map((w, k) => `<span class="${k === todayCol && (_calView === 'week' ? start <= td && td <= dayShift(start, 6) : td.slice(0, 7) === _calMonth) ? 'on' : ''}">${w.charAt(0).toLowerCase()}</span>`).join('')}</div>
+    <div class="c2-grid">${cells}</div>`;
 }
 function renderCalDay() {
   const L = y(), T = t(), day = _calSel, td = localDay(), I = dayInfo(day);
   const title = cap(fmtDay(day, { weekday: 'long', day: 'numeric', month: 'long' }));
-  if (day > td) return `<div class="card cal-day" id="calDay"><div class="cd-title">${title}</div><div class="muted">${L.dayAhead}</div></div>`;
+  const lbl = `<div class="c2-lbl">${fmtDay(day, { weekday: 'long', day: 'numeric', month: 'short' })}</div>`;
+  if (day > td) return lbl + `<div class="card cal-day" id="calDay"><div class="muted">${L.dayAhead}</div></div>`;
   const editable = canPhoto() && (new Date(td) - new Date(day)) / 864e5 <= 2;
   let kcal = 0;
   const rows = MEALS.map((m, i) => {
@@ -3125,8 +3226,8 @@ function renderCalDay() {
   const extra = Object.keys(I.photos).filter(k => k[0] === 'x');
   const w = weightOn(day);
   const sum = I.done.length ? `${L.dayMeals(I.done.length, I.n)} · ${fmtNum(kcal)} ${T.kcal}` : L.dayEmpty;
-  return `<div class="card cal-day" id="calDay"><div class="cd-title">${title}</div>
-    <div class="muted cd-sum">${sum}${w != null ? ` · ⚖️ ${fmtKg(w)} ${L.kg}` : ''}</div>
+  return lbl + `<div class="card cal-day" id="calDay">
+    <div class="muted cd-sum">${sum}${w != null ? ` · ${fmtKg(w)} ${L.kg}` : ''}</div>
     ${rows}
     ${extra.length ? `<div class="cd-extra">${extra.map(k => `<button class="ph-tile" onclick="openPhoto('${day}', '${k}')"><img data-ph="${day}|${k}" alt=""></button>`).join('')}</div>` : ''}
   </div>`;
@@ -3215,14 +3316,13 @@ function renderProgress() {
   const ws = TRACK.weights || [], since = _wRange ? dayShift(td, -_wRange) : '0000';
   const pts = ws.filter(w => w.day >= since);
   const dW = pts.length >= 2 ? pts[pts.length - 1].kg - pts[0].kg : null;
-  const html = renderCalendar() + renderCalDay()
-    + `<div class="section-title" style="margin-top:18px">${L.monthTitle}</div>
-    <div class="stat-grid">
-      <div class="card stat"><b>${S.full}<small>/${S.days}</small></b><span>${L.statFull}</span></div>
-      <div class="card stat"><b>${S.best}</b><span>${L.statBest}</span></div>
-      <div class="card stat"><b>${S.photos}</b><span>${L.statPhotos}</span></div>
-    </div>
-` + weeksTable();
+  const flame = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21c-3.6 0-6-2.4-6-5.6 0-3.4 2.6-5 3.4-8.4 2.2 1.4 3.2 3.4 3.2 5 .8-.6 1.4-1.6 1.6-2.8 1.8 1.6 3.8 3.6 3.8 6.4 0 3-2.4 5.4-6 5.4z"/></svg>';
+  const html = renderCalendar()
+    + `<div class="c2-lbl">${L.calInMonth}</div>
+    <div class="card c2-month"><div class="c2-mt"><b>${L.calDays(S.full)}</b><span>${L.calOf(S.days)}</span></div>
+      <div class="c2-ms">${[S.part ? L.calPart(S.part) : '', S.photos ? L.calPh(S.photos) : ''].filter(Boolean).join(' · ') || L.legFull}</div>
+      <div class="c2-mf"><span class="fl">${flame}${L.calStreak(streak())}</span><span>${L.calBest(S.best)}</span></div></div>`
+    + renderCalDay();
   $('progBody').innerHTML = html;
   hydratePhotos($('progBody'));
 }
@@ -3307,13 +3407,13 @@ const PF = {
     lastLine: (d, n) => `Останній замір: <b>${d}</b> · наступний ${n}`, dueLine: 'Час нового заміру — натисни +', noneLine: 'Замірів ще немає — натисни +, щоб зробити перший',
     filled: (n, m) => `Заповнено ${n} з ${m}`, hist: 'Історія замірів', prepRow: 'Як підготуватися до заміру', prepSub: '7 правил і типові помилки',
     eveT: 'Вечір напередодні', cycT: 'День циклу (для дівчат)', cycPh: 'наприклад, 12', noteT: 'Коментар', notePh: 'Самопочуття, що було незвичного',
-    saved: 'Заміри збережено 📏 Тренер побачить', need: 'Познач хоча б одну зону', bad: 'Перевір цифри: від 10 до 250 см', leave: 'Вийти без збереження?',
+    saved: 'Заміри збережено · тренер побачить', need: 'Познач хоча б одну зону', bad: 'Перевір цифри: від 10 до 250 см', leave: 'Вийти без збереження?',
     rulerTip: 'Тягни шкалу або натисни на число, щоб ввести', how: 'Як міряти', where: 'Де', howT: 'Як', imp: 'Важливо',
     prevVal: (v, d) => `Минулого разу: ${v} см · ${d}`, cm: 'см', fromStart: 'від старту', del: 'Видалити ці заміри', deleted: 'Заміри видалено', edit: 'Змінити',
     coachNone: 'Клієнт ще не робив заміри.', demo: 'У режимі тренера заміри не зберігаються', errsT: 'Типові помилки',
     photoIntro: 'Щотижня, у той самий день, що й заміри. Три ракурси — фото показують те, чого не видно в сантиметрах.',
     week: 'Фото цього тижня', add: 'Додати', rulesT: 'Як фотографувати', cmp: 'Було / стало', phHist: 'Історія фото',
-    retake: '📸 Переробити фото', phDel: 'Видалити фото', phDeleted: 'Фото видалено',
+    retake: 'Переробити фото', phDel: 'Видалити фото', phDeleted: 'Фото видалено',
     weeks: n => `${n} ${plural(n, 'тиждень', 'тижні', 'тижнів')} між фото`,
     photoFirst: 'Перше фото стане точкою відліку. Через кілька тижнів порівняєш і побачиш різницю, якої не видно в дзеркалі.',
     remM: 'Заміри', remMSub: d => `раз на 2 тижні, ${d} зранку`, remP: 'Фото прогресу', remPSub: d => `щотижня, ${d} зранку`, remDay: 'День замірів і фото',
@@ -3377,13 +3477,13 @@ const PF = {
     lastLine: (d, n) => `Последний замер: <b>${d}</b> · следующий ${n}`, dueLine: 'Время нового замера — нажми +', noneLine: 'Замеров ещё нет — нажми +, чтобы сделать первый',
     filled: (n, m) => `Заполнено ${n} из ${m}`, hist: 'История замеров', prepRow: 'Как подготовиться к замеру', prepSub: '7 правил и типичные ошибки',
     eveT: 'Вечер накануне', cycT: 'День цикла (для девушек)', cycPh: 'например, 12', noteT: 'Комментарий', notePh: 'Самочувствие, что было необычного',
-    saved: 'Замеры сохранены 📏 Тренер увидит', need: 'Отметь хотя бы одну зону', bad: 'Проверь цифры: от 10 до 250 см', leave: 'Выйти без сохранения?',
+    saved: 'Замеры сохранены · тренер увидит', need: 'Отметь хотя бы одну зону', bad: 'Проверь цифры: от 10 до 250 см', leave: 'Выйти без сохранения?',
     rulerTip: 'Тяни шкалу или нажми на число, чтобы ввести', how: 'Как мерить', where: 'Где', howT: 'Как', imp: 'Важно',
     prevVal: (v, d) => `В прошлый раз: ${v} см · ${d}`, cm: 'см', fromStart: 'от старта', del: 'Удалить эти замеры', deleted: 'Замеры удалены', edit: 'Изменить',
     coachNone: 'Клиент ещё не делал замеры.', demo: 'В режиме тренера замеры не сохраняются', errsT: 'Типичные ошибки',
     photoIntro: 'Каждую неделю, в тот же день, что и замеры. Три ракурса — фото показывают то, чего не видно в сантиметрах.',
     week: 'Фото этой недели', add: 'Добавить', rulesT: 'Как фотографировать', cmp: 'Было / стало', phHist: 'История фото',
-    retake: '📸 Переснять фото', phDel: 'Удалить фото', phDeleted: 'Фото удалено',
+    retake: 'Переснять фото', phDel: 'Удалить фото', phDeleted: 'Фото удалено',
     weeks: n => `${n} ${plural(n, 'неделя', 'недели', 'недель')} между фото`,
     photoFirst: 'Первое фото станет точкой отсчёта. Через несколько недель сравнишь и увидишь разницу, которой не видно в зеркале.',
     remM: 'Замеры', remMSub: d => `раз в 2 недели, ${d} утром`, remP: 'Фото прогресса', remPSub: d => `каждую неделю, ${d} утром`, remDay: 'День замеров и фото',
@@ -3906,7 +4006,7 @@ function ownThumb(day, k, title) { return `<span class="thumb own" onclick="even
 function thumbHTML(v, m) {
   const ph = v && !v.out && photoFor(v);
   if (ph) return `<span class="thumb">${phImg(ph, 't', 'noimg', true)}</span>`;
-  return `<span class="thumb noimg">${v && v.out ? '🍽' : mealIcon(m.name)}</span>`;
+  return `<span class="thumb noimg">${v && v.out ? ICON.meal : mealIcon(m.name)}</span>`;
 }
 function renderMeals() {
   const L = t(), Yl = y(), d = today(), n = MEALS.length, done = d.done.filter(i => i < n), plan = planDay(localDay());
@@ -3918,15 +4018,12 @@ function renderMeals() {
     if (sugg && !isDone) pending++;
     const head = `${esc(mealLabel(m.name))}${m.time ? ` · ${esc(m.time)}` : ''}`, hasPh = !!dayPhotos(localDay())[String(i)];
     const body = v
-      ? `<div class="meal-dish">${esc(vname(v))}</div><div class="meal-sub">${sugg && !isDone ? `<span class="sugg">${stateLabel(p.state)}</span> · ` : ''}${v.kcal} ${L.kcal}</div>`
+      ? `<div class="meal-dish">${esc(vname(v))}</div><div class="meal-sub">${sugg && !isDone ? `<span class="sugg">${stateLabel(p.state)}</span> · ` : ''}${v.kcal} ${L.kcal}${hasPh ? `<span class="ph-ok">${ICON.check}${Yl.photoDone}</span>` : ''}</div>`
       : `<div class="meal-sub">${m.kcal} ${L.kcal} · ${L.noVariants}</div>`;
-    const canSwap = canEdit() && v && !v.out && !isDone && optsFor(i).length > 1;
     return `
       <div class="card meal ${isDone ? 'done' : ''} ${sugg && !isDone ? 'is-sugg' : ''}" onclick="openSheet(${i})">
-        ${hasPh ? ownThumb(localDay(), i, mealLabel(m.name)) : thumbHTML(v, m)}
+        ${thumbHTML(v, m)}
         <div class="meal-info"><div class="meal-name">${head}</div>${body}</div>
-        ${canSwap ? `<button class="meal-swap" aria-label="${Yl.another}" onclick="reroll(${i}, event)">${ICON.shuffle}</button>` : ''}
-        ${isDone && !hasPh && canPhoto() ? `<button class="meal-swap meal-cam" aria-label="${Yl.photoBtn}" onclick="event.stopPropagation(); photoPick(${i})">${ICON2.camera}</button>` : ''}
         ${canEdit() ? `<button class="meal-check" aria-label="${L.mark}" onclick="toggleDone(${i}, event)">${ICON.check}</button>` : ''}
       </div>`;
   }).join('');
@@ -3966,7 +4063,11 @@ function celebrateIfDone() {
 function refreshSheet(i) {
   const L = t(), Yl = y(), p = planDay(localDay())[i], d = today();
   const isDone = d.done.includes(i);
-  $('sActions').innerHTML = canEdit() ? `<button class="act" onclick="openOut(${i})">🍽 ${Yl.outBtn}</button><button class="act" onclick="photoPick(${i})">📸 ${Yl.photoBtn}</button>` : '';
+  const td = localDay(), ph = dayPhotos(td)[String(i)], ttl = esc(mealLabel(MEALS[i].name)).replace(/'/g, '');
+  $('sActions').innerHTML = canEdit() ? `<button class="act" onclick="openOut(${i})">${ICON.meal}<span>${Yl.outBtn}</span></button>`
+    + (ph ? `<button class="act ph-on" onclick="openPhoto('${td}', '${i}', '${ttl}')"><span class="act-th"><img data-ph="${td}|${i}" alt=""></span><span>${Yl.photoSeen}</span></button>`
+          : `<button class="act" onclick="photoPick(${i})">${ICON2.camera}<span>${Yl.photoBtn}</span></button>`) : '';
+  hydratePhotos($('sActions'));
   if (p && p.v) {
     const pk = typeof p.pick === 'string' ? `'${p.pick}'` : p.pick;
     const sub = p.v.out ? Yl.outName : `${p.v.kcal} ${L.kcal} · ${L.prot.charAt(0)}${p.v.p} ${L.fat.charAt(0)}${p.v.f} ${L.carb.charAt(0)}${p.v.c}`;
@@ -4452,16 +4553,25 @@ function apiBase() {
   const headers = { 'X-Telegram-Init-Data': initData };
   const preview = new URLSearchParams(location.search).get('preview');
   if (preview) { headers['X-Preview-Client'] = preview; PREVIEW = preview; DEMO = true; KVP = 'pv-' + preview + '-'; }  // тренер дивиться план клієнта (бот перевіряє, що це тренер)
+  // Миттєвий старт: план з минулого відкриття малюємо одразу, свіжий з сервера — щойно прийде
+  const cacheKey = 'sn-plan-' + (tg.initDataUnsafe?.user?.id || '');
+  let fromCache = false;
+  if (!preview) {
+    try { const c = JSON.parse(localStorage.getItem(cacheKey) || 'null'); if (c && c.meals && !c.coach) { render(c); fromCache = true; } } catch (e) { fromCache = false; }
+  }
+  const syncP = KV.sync(SYNC_KEYS);
   fetch(api + '/api/plan', { headers, cache: 'no-store' })
     .then(r => r.json().catch(() => ({})).then(body => ({ status: r.status, body })))
     .then(({ status, body }) => {
+      if (status === 200 && !preview && !body.coach) { try { localStorage.setItem(cacheKey, JSON.stringify(body)); } catch (e) {} }
+      if (fromCache && status !== 200 && status !== 403) { toast(y().offline); return; }
       if (body && body.lang) {
         LANG = body.lang === 'ru' ? 'ru' : 'uk';
         if (!preview) { try { localStorage.setItem('sn-lang', LANG); } catch (e) {} }
       }
       if (status === 200 && body.coach) { COACH = true; return loadCoach(); }
       if (status === 200) {
-        return KV.sync(SYNC_KEYS).then(() => {
+        return syncP.then(() => {
           render(body);
           if (preview) $('previewBanner').classList.remove('hidden');
         });
@@ -4470,7 +4580,7 @@ function apiBase() {
       else if (status === 404 && body.error === 'not_ready') showSplash('not_ready');
       else showSplash('error');
     })
-    .catch(() => showSplash('error'));
+    .catch(() => { if (fromCache) toast(y().offline); else showSplash('error'); });
 })();
 </script>
 </body>
