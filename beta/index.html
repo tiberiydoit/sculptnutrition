@@ -749,6 +749,17 @@
   .rl-more { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 12px; height: 44px; border-radius: 14px; border: 0;
              background: var(--card2); color: var(--text); font-family: inherit; font-size: 15px; font-weight: 600; }
   .rl-more svg { width: 18px; height: 18px; }
+
+  /* Головна: короткий підсумок дня → вкладка «Раціон» */
+  .hd-card { display: block; width: 100%; text-align: left; border: 0; color: var(--text); font-family: inherit; cursor: pointer; }
+  .hd-card:active { transform: scale(.99); }
+  .hd-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .hd-top .chev { color: var(--muted); display: flex; } .hd-top .chev svg { width: 18px; height: 18px; }
+  .hd-next { font-size: 14.5px; margin-top: 12px; line-height: 1.4; }
+  .hd-next b { display: block; font-weight: 600; margin-top: 2px; }
+  #tab-diet .diet-h { font-size: 34px; font-weight: 800; letter-spacing: -.8px; }
+  /* Шторка прийому їжі — на весь екран */
+  #sheet { top: calc(var(--top-inset) + 8px); max-height: none; }
 </style>
 </head>
 <body>
@@ -797,14 +808,8 @@
 
 
       <div class="section">
-        <div class="section-title"><span id="tMeals"></span></div>
-        <div class="card">
-          <div class="progress-text" id="todayProgress"></div>
-          <div class="segments" id="segments"></div>
-          <div class="mac-today" id="macToday"></div>
-        </div>
-        <div id="meals" style="margin-top:10px"></div>
-        <div id="takeDay"></div>
+        <div class="section-title"><span id="tDayH"></span></div>
+        <button class="card hd-card" id="homeDay" onclick="showTab('diet')"></button>
       </div>
 
       <div class="section">
@@ -814,12 +819,30 @@
 
 
       <div class="section">
+        <div class="card how" id="remRow">
+          <button class="row-btn" onclick="openReminders()"><span class="ico" id="remIco"></span><span style="font-weight:600" id="tRem"></span><span class="rem-state" id="remState"></span><span class="chev" id="remChev"></span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Раціон ── -->
+    <section id="tab-diet" class="hidden">
+      <h1 class="hello diet-h" id="tDietTitle"></h1>
+      <p class="sub" id="tDietSub"></p>
+      <div class="section">
+        <div class="section-title"><span id="tMeals"></span></div>
+        <div class="card">
+          <div class="progress-text" id="todayProgress"></div>
+          <div class="segments" id="segments"></div>
+          <div class="mac-today" id="macToday"></div>
+        </div>
+        <div id="meals" style="margin-top:10px"></div>
+        <div id="takeDay"></div>
+      </div>
+      <div class="section">
         <div class="card how" id="how">
           <button class="row-btn" onclick="toggleHow()"><span class="ico" id="howIco"></span><span style="font-weight:600" id="tHowTitle"></span><span class="chev" id="howChev"></span></button>
           <div class="how-body" id="howBody"></div>
-        </div>
-        <div class="card how" id="remRow" style="margin-top:8px">
-          <button class="row-btn" onclick="openReminders()"><span class="ico" id="remIco"></span><span style="font-weight:600" id="tRem"></span><span class="rem-state" id="remState"></span><span class="chev" id="remChev"></span></button>
         </div>
       </div>
     </section>
@@ -886,9 +909,10 @@
 </nav>
 <nav class="nav hidden" id="nav">
   <div class="nav-glass"></div>
-  <div class="nav-inner four">
+  <div class="nav-inner">
     <i class="nav-lens"></i>
     <button class="active" data-tab="plan" onclick="showTab('plan')" id="nPlan"></button>
+    <button data-tab="diet" onclick="showTab('diet')" id="nDiet"></button>
     <button data-tab="shop" onclick="showTab('shop')" id="nShop"></button>
     <button data-tab="rules" onclick="showTab('rules')" id="nRules"></button>
     <button data-tab="prog" onclick="showTab('prog')" id="nProg"></button>
@@ -950,7 +974,7 @@ const T = {
     rulesTitle: 'Правила', rulesSub: 'Логіка, на якій тримається твій план. Зрозумієш її — і тримати план стане легко.',
     timing: 'Режим', principles: 'Мої принципи', ruleTitle: 'Правило 80 / 20',
     faqTitle: 'Часті питання', faqSub: 'Не знайшов відповіді — напиши тренеру.',
-    nPlan: 'План', nRules: 'Правила', nFaq: 'Питання',
+    nPlan: 'Головна', nRules: 'Правила', nFaq: 'Питання',
     preview: '👁 Режим тренера: так бачить клієнт. Можна все натискати — нічого не зберігається.',
     loading: ['Завантажуємо<br>твій план…', 'Кілька секунд.'],
     expired: ['Доступ до плану<br>завершився', 'Напиши тренеру, щоб продовжити.'],
@@ -1009,7 +1033,7 @@ const T = {
     rulesTitle: 'Правила', rulesSub: 'Логика, на которой держится твой план. Поймёшь её — и держать план станет легко.',
     timing: 'Режим', principles: 'Мои принципы', ruleTitle: 'Правило 80 / 20',
     faqTitle: 'Частые вопросы', faqSub: 'Не нашёл ответа — напиши тренеру.',
-    nPlan: 'План', nRules: 'Правила', nFaq: 'Вопросы',
+    nPlan: 'Главная', nRules: 'Правила', nFaq: 'Вопросы',
     preview: '👁 Режим тренера: так видит клиент. Можно всё нажимать — ничего не сохраняется.',
     loading: ['Загружаем<br>твой план…', 'Несколько секунд.'],
     expired: ['Доступ к плану<br>закончился', 'Напиши тренеру, чтобы продлить.'],
@@ -1146,6 +1170,7 @@ const Y = {
     wEmpty: 'Записуй вагу 3–7 разів на тиждень — зранку, натщесерце. Я рахуватиму середню за тиждень: так видно реальну динаміку, а не коливання води.',
     wAvg: 'Середня за тиждень', wPrev: 'від минулого тижня', wToday: 'Вага сьогодні', wSave: 'Зберегти', wDelete: 'Видалити запис',
     wHint: 'Зважуйся зранку після туалету, до їжі й води.', wBad: 'Введи вагу, наприклад 72,4',
+    dietTitle: 'Раціон', dietSub: (n, k) => `${n} ${n === 1 ? 'прийом' : n < 5 ? 'прийоми' : 'прийомів'} їжі · ${k} ккал на день`, nextMeal: 'Далі', allDone: 'Усі прийоми закрито — так тримати 💪', openDiet: 'Відкрити раціон',
     eatenOf: (a, b) => `${a} з ${b} ккал`, mealsDone: (d, n) => `${d} з ${n} прийомів`,
     pickToday: 'Обрати на сьогодні', picked: 'Обрано на сьогодні',
     shop: 'Покупки', shopSub: 'Список продуктів на кілька днів за стравами, які ти обереш.', days: 'днів',
@@ -1208,6 +1233,7 @@ const Y = {
     wEmpty: 'Записывай вес 3–7 раз в неделю — утром, натощак. Я буду считать среднее за неделю: так видна реальная динамика, а не колебания воды.',
     wAvg: 'Среднее за неделю', wPrev: 'от прошлой недели', wToday: 'Вес сегодня', wSave: 'Сохранить', wDelete: 'Удалить запись',
     wHint: 'Взвешивайся утром после туалета, до еды и воды.', wBad: 'Введи вес, например 72,4',
+    dietTitle: 'Рацион', dietSub: (n, k) => `${n} ${n === 1 ? 'приём' : n < 5 ? 'приёма' : 'приёмов'} пищи · ${k} ккал в день`, nextMeal: 'Дальше', allDone: 'Все приёмы закрыты — так держать 💪', openDiet: 'Открыть рацион',
     eatenOf: (a, b) => `${a} из ${b} ккал`, mealsDone: (d, n) => `${d} из ${n} приёмов`,
     pickToday: 'Выбрать на сегодня', picked: 'Выбрано на сегодня',
     shop: 'Покупки', shopSub: 'Список продуктов на несколько дней по блюдам, которые ты выберешь.', days: 'дней',
@@ -1892,7 +1918,7 @@ function renderStatic() {
   $('howIco').innerHTML = ICON.bulb; $('howChev').innerHTML = ICON.chev;
   $('tHowTitle').textContent = L.howTitle;
   $('howBody').innerHTML = L.how.map((s, i) => `<div class="how-step"><div class="how-num">${i + 1}</div><div>${s}</div></div>`).join('');
-  $('tMeals').textContent = L.meals;
+  $('tMeals').textContent = L.meals; $('tDayH').textContent = L.meals; $('tDietTitle').textContent = y().dietTitle;
   $('tRulesTitle').textContent = L.rulesTitle; $('tRulesSub').textContent = L.rulesSub;
   $('tTiming').textContent = L.timing; $('tPrinciples').textContent = L.principles; $('tRule').textContent = L.ruleTitle;
   $('timingIco').innerHTML = '⏰'; $('timingChev').innerHTML = ICON.chev; $('ruleChev').innerHTML = ICON.chev;
@@ -1904,7 +1930,7 @@ function renderStatic() {
   $('tFaqTitle').textContent = L.faqTitle; $('tFaqSub').textContent = L.faqSub;
   $('faqList').innerHTML = '';
   $('nProg').innerHTML = ICON.user; $('nProg').setAttribute('aria-label', PF[LANG].title);
-  $('nPlan').innerHTML = ICON.plan; $('nShop').innerHTML = ICON.cal; $('nShop').setAttribute('aria-label', y().week);
+  $('nPlan').innerHTML = ICON.home; $('nDiet').innerHTML = ICON.plan; $('nDiet').setAttribute('aria-label', y().dietTitle); $('nShop').innerHTML = ICON.cal; $('nShop').setAttribute('aria-label', y().week);
   $('tRhythm').textContent = y().rhythm; $('cookClose').innerHTML = ICON.close; $('nRules').innerHTML = ICON.rules;
   $('nPlan').setAttribute('aria-label', L.nPlan); $('nRules').setAttribute('aria-label', L.nRules);
   $('sClose').innerHTML = ICON.close;
@@ -2039,9 +2065,9 @@ function toggleHow() {
 }
 function showTab(name) {
   if (name === 'shop') renderShop();
-  if (name === 'plan') renderMeals();
+  if (name === 'plan' || name === 'diet') renderMeals();
   if (name === 'prog') renderProfile();
-  ['plan', 'shop', 'prog', 'rules', 'faq'].forEach(n => $('tab-' + n).classList.toggle('hidden', n !== name));
+  ['plan', 'diet', 'shop', 'prog', 'rules', 'faq'].forEach(n => $('tab-' + n).classList.toggle('hidden', n !== name));
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   window.scrollTo(0, 0);
 }
@@ -3624,6 +3650,11 @@ function renderMeals() {
   $('segments').innerHTML = MEALS.map((_, i) => `<i class="${i < done.length ? 'on' : ''}"></i>`).join('');
   renderMacToday(plan, done);
   $('takeDay').innerHTML = canEdit() && pending ? `<button class="main-btn take" onclick="takeDay()">${Yl.takeDay}</button><div class="muted take-hint">${Yl.takeHint}</div>` : '';
+  $('tDietSub').textContent = Yl.dietSub(n, fmtNum(target));
+  const ni = MEALS.findIndex((_, i) => !done.includes(i)), np = ni >= 0 ? plan[ni] : null;
+  $('homeDay').innerHTML = `<div class="hd-top"><div class="progress-text">${$('todayProgress').innerHTML}</div><span class="chev">${ICON.chev}</span></div>
+    <div class="segments">${$('segments').innerHTML}</div>
+    <div class="hd-next">${ni < 0 ? Yl.allDone : `<span class="muted">${Yl.nextMeal}:</span> ${esc(mealLabel(MEALS[ni].name))}${MEALS[ni].time ? ` · ${esc(MEALS[ni].time)}` : ''}${np && np.v ? `<b>${esc(vname(np.v))}</b>` : ''}`}</div>`;
   renderRhythm();
   hydratePhotos($('meals'));
 }
