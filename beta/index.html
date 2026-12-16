@@ -4317,6 +4317,7 @@ async function loadCoach(silent) {
     CD.feed = CD.feed || [];
   } catch (e) { if (!silent) showSplash('error'); return; }
   if (!silent) showCoach(CV); else if (!SELF && !ASCLIENT && !PAGES.length) renderCoachView();
+  setTimeout(warmPlans, 600);
 }
 const liveClients = () => CD.clients.filter(c => !c.archived && c.plan && c.tg && c.access);
 const cById = slug => CD.clients.find(x => x.slug === slug);
@@ -4717,15 +4718,48 @@ function leaveClient() {
   $('coachBar').classList.add('hidden'); $('main').classList.remove('as-coach');
 }
 const _planC = {};
-function prefetchClient(slug) {   // палець торкнувся рядка — план уже вантажиться
-  if (SEL) return null;
+// Плани клієнтів: памʼять + телефон (останні 12) — зміна клієнта миттєва, свіже підтягується у фоні
+const _planB = {};
+const pvKey = slug => 'sn-pv-' + String(API).replace(/^https?:\/\//, '') + '-' + slug;
+function pvSave(slug, body) {
+  _planB[slug] = body;
+  try {
+    let lru = JSON.parse(localStorage.getItem('sn-pv-lru') || '[]').filter(x => x !== slug); lru.unshift(slug);
+    lru.slice(12).forEach(x => localStorage.removeItem(pvKey(x))); lru = lru.slice(0, 12);
+    localStorage.setItem(pvKey(slug), JSON.stringify(body)); localStorage.setItem('sn-pv-lru', JSON.stringify(lru));
+  } catch (e) {}
+}
+function pvCached(slug) {
+  if (_planB[slug]) return _planB[slug];
+  try { const v = localStorage.getItem(pvKey(slug)); if (v) return (_planB[slug] = JSON.parse(v)); } catch (e) {}
+  return null;
+}
+function prefetchClient(slug, force) {   // палець торкнувся рядка — план уже вантажиться
+  if (SEL && !force) return null;
   const c = cById(slug); if (!c || !c.plan) return null;
   const hit = _planC[slug];
-  if (hit && Date.now() - hit.t < 60000) return hit.p;
+  if (hit && Date.now() - hit.t < (force ? 8000 : 60000)) return hit.p;
   const p = fetch(API + '/api/plan', { headers: { 'X-Telegram-Init-Data': INIT, 'X-Preview-Client': slug }, cache: 'no-store' })
-    .then(r => r.ok ? r.json() : Promise.reject()).catch(() => { delete _planC[slug]; return null; });
+    .then(r => r.ok ? r.json() : Promise.reject()).then(b => { pvSave(slug, b); return b; }).catch(() => { delete _planC[slug]; return null; });
   _planC[slug] = { t: Date.now(), p };
   return p;
+}
+let _warm = false;
+async function warmPlans() {   // після входу в кабінет: плани всіх активних клієнтів у фоні, по 2 одночасно
+  if (_warm || !CD) return; _warm = true;
+  let s0 = null; try { s0 = localStorage.getItem('sn-coach-sel'); } catch (e) {}
+  const q = CD.clients.filter(c => !c.archived && c.plan).sort((a, b) => (b.slug === s0) - (a.slug === s0) || (b.last || '').localeCompare(a.last || '')).map(c => c.slug);
+  const worker = async () => { while (q.length) { const sl = q.shift(); if (!_planC[sl] || Date.now() - _planC[sl].t > 60000) await prefetchClient(sl, true); } };
+  await Promise.all([worker(), worker()]);
+}
+function useClientBody(slug, body) {
+  const keep = PREVIEW === slug ? [_calSel, _calMonth, _calView, _ccR] : null;   // оновлення того ж клієнта — день календаря лишається
+  resetClientState(true);
+  DEMO = true; PREVIEW = slug; KVP = 'pv-' + slug + '-'; CUR = slug; ASCLIENT = false;
+  render(body);
+  if (keep) [_calSel, _calMonth, _calView, _ccR] = keep;
+  LANG = 'uk'; document.title = 'Кабінет тренера';
+  $('main').classList.add('hidden'); $('nav').classList.add('hidden');
 }
 async function selectClient(slug, quiet) {   // обраний клієнт: його план вантажиться у фоні, екрани тренера лишаються
   const c = cById(slug);
@@ -4733,17 +4767,23 @@ async function selectClient(slug, quiet) {   // обраний клієнт: й�
   if (!c.plan) { if (!quiet) toast('У клієнта ще немає плану'); return false; }
   if (!quiet) haptic('light');
   if (CUR === slug && PLAN && PREVIEW === slug) return true;
+  try { localStorage.setItem('sn-coach-sel', slug); } catch (e) {}
+  const cached = pvCached(slug);
+  if (cached) {   // миттєво зі збереженого, свіже — у фоні
+    useClientBody(slug, cached);
+    const was = JSON.stringify(cached);
+    Promise.resolve(prefetchClient(slug, true)).then(b => {
+      if (!b || CUR !== slug || ASCLIENT || SELF || !COACH || JSON.stringify(b) === was) return;
+      useClientBody(slug, b); if (CV === 'clients' || PAGES.length) ccRefresh();
+    });
+    return true;
+  }
   const slow = quiet ? 0 : setTimeout(() => toast('Відкриваю…'), 350);
   try {
-    const body = await prefetchClient(slug);
+    const body = await prefetchClient(slug, true);
     clearTimeout(slow);
     if (!body) throw 0;
-    resetClientState(true);
-    DEMO = true; PREVIEW = slug; KVP = 'pv-' + slug + '-'; CUR = slug; ASCLIENT = false;
-    render(body);
-    LANG = 'uk';
-    $('main').classList.add('hidden'); $('nav').classList.add('hidden');
-    try { localStorage.setItem('sn-coach-sel', slug); } catch (e) {}
+    useClientBody(slug, body);
     return true;
   } catch (e) { clearTimeout(slow); if (!quiet) { haptic('error'); toast('Не вдалося відкрити клієнта'); } return false; }
 }
