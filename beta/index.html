@@ -288,10 +288,9 @@
 
   /* Розмиття під меню: від низу екрана до половини панелі; рівне, без градієнта-«розпилення» */
   .nav-fade { position: fixed; left: 0; right: 0; bottom: 0; z-index: 39; pointer-events: none;
-              height: calc(6px + 32px + var(--bottom-inset)); background: rgba(24,24,27,0.25);
-              backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-              -webkit-mask-image: linear-gradient(to top, #000 calc(100% - 8px), transparent);
-                      mask-image: linear-gradient(to top, #000 calc(100% - 8px), transparent); }
+              /* без mask: у WebKit (Telegram на iPhone) mask разом із backdrop-filter вимикає розмиття. Верхній край ховається за панеллю */
+              height: calc(6px + 30px + var(--bottom-inset)); background: rgba(24,24,27,0.14);
+              backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); transform: translateZ(0); }
 
   /* Нижнє меню — плаваюча скляна «таблетка» з лінзою (як Liquid Glass в iOS 26).
      Скло (.nav-glass) і лінза (.nav-lens) — сусіди, а не вкладені: інакше Safari не розмиває під лінзою. */
