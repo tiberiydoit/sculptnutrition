@@ -3275,7 +3275,7 @@ def _track_write(init_data: str, body: dict) -> tuple[int, dict]:
     tg_id = _verify_init_data(init_data)
     if tg_id is None:
         return 401, {"error": "unauthorized"}
-    client = _get_client_by_tg_id(tg_id)
+    client = _client_by_tg(tg_id)
     if not client or not _access_status(client)[0]:
         return 403, {"error": "forbidden"}
     slug, op = client["slug"], body.get("op")
@@ -3594,10 +3594,27 @@ def _safe_library() -> dict:
         logger.error("library: %s", e)
         return {"products": {}, "recipes": []}
 
-def _plan_response(init_data: str, preview: str = "") -> tuple[int, dict]:
+def _self_client() -> dict | None:
+    """Особистий план тренера: клієнт, якого тренер обрав «своїм» у кабінеті (або привʼязаний до його Telegram)."""
+    slug = _settings().get("self_slug")
+    c = _get_client_by_slug(slug) if slug else None
+    return c or _get_client_by_tg_id(OWNER_ID)
+
+def _client_by_tg(tg_id: int) -> dict | None:
+    """Клієнт за Telegram id; для тренера — його особистий план."""
+    return _self_client() if tg_id == OWNER_ID else _get_client_by_tg_id(tg_id)
+
+def _plan_response(init_data: str, preview: str = "", self_mode: bool = False) -> tuple[int, dict]:
     tg_id = _verify_init_data(init_data)
     if tg_id is None:
         return 401, {"error": "unauthorized"}
+    if self_mode and tg_id == OWNER_ID and not preview:
+        client = _self_client()
+        if not client:
+            return 404, {"error": "no_self", "lang": "uk"}
+        if not client.get("meals"):
+            return 404, {"error": "not_ready", "lang": client.get("lang", "uk")}
+        return 200, {**_public_plan(client), "track": _track_for(client), "library": _safe_library(), "can_coach": True}
     if preview and tg_id == OWNER_ID:
         # Тренер дивиться план клієнта «очима клієнта» (навіть якщо доступ закритий)
         client = _get_client_by_slug(preview)
@@ -3607,7 +3624,7 @@ def _plan_response(init_data: str, preview: str = "") -> tuple[int, dict]:
             return 404, {"error": "not_ready", "lang": client.get("lang", "uk")}
         return 200, {**_public_plan(client), "track": _track_for(client, readonly=True), "library": _safe_library()}
     if tg_id == OWNER_ID:
-        return 200, {"coach": True, "lang": "uk"}
+        return 200, {"coach": True, "lang": "uk", "self": bool(_self_client())}
     client = _get_client_by_tg_id(tg_id)
     if not client:
         return 404, {"error": "no_client"}
@@ -3655,7 +3672,7 @@ def _photo_write(init_data: str, body: dict) -> tuple[int, dict]:
     tg_id = _verify_init_data(init_data)
     if tg_id is None:
         return 401, {"error": "unauthorized"}
-    client = _get_client_by_tg_id(tg_id)
+    client = _client_by_tg(tg_id)
     if not client or not _access_status(client)[0]:
         return 403, {"error": "forbidden"}
     day = _valid_day(body.get("day") or _today_local().isoformat())
@@ -3727,7 +3744,7 @@ def _coach_data() -> dict:
         by_w.setdefault(w["client_slug"], []).append(w)
     for l in logs_all:
         by_l.setdefault(l["client_slug"], []).append(l)
-    out = []
+    out, feed = [], []
     for c in sorted(_all_clients(), key=_sort_key):
         ws, logs = by_w.get(c["slug"], []), by_l.get(c["slug"], [])
         st = _client_stats(c, ws, logs, today)
@@ -3737,6 +3754,20 @@ def _coach_data() -> dict:
         last = max(active_days) if active_days else None
         today_log = next((l for l in logs if str(l["day"])[:10] == today.isoformat()), None)
         has_access, status = _access_status(c)
+        meals_n = [m.get("name") or "" for m in (c.get("meals") or [])]
+        for l in logs:
+            d, pk = str(l["day"])[:10], (l.get("picks") or {})
+            if d < (today - timedelta(days=14)).isoformat() or c.get("archived"):
+                continue
+            for k in sorted((pk.get("ph") or {}), key=str):
+                k = str(k)
+                feed.append({"slug": c["slug"], "day": d, "k": k, "t": "m",
+                             "meal": meals_n[int(k)] if k.isdigit() and int(k) < len(meals_n) else ""})
+            for k in BODY_KEYS:
+                if (pk.get("bp") or {}).get(k):
+                    feed.append({"slug": c["slug"], "day": d, "k": k, "t": "b"})
+            if (pk.get("mz") or {}).get("v"):
+                feed.append({"slug": c["slug"], "day": d, "k": "", "t": "z", "n": len(pk["mz"]["v"])})
         out.append({
             "slug": c["slug"], "name": _display(c), "full_name": c.get("name") or "",
             "icon": _status_icon(c), "archived": bool(c.get("archived")), "access": has_access, "status": status,
@@ -3745,11 +3776,19 @@ def _coach_data() -> dict:
             "full7": st["full_days"], "logged7": st["logged_days"], "photos7": photos7,
             "w_last": st["last"], "w_avg": st["avg"], "w_delta": st["delta"], "stall": st["stall"],
             "last": last, "today_done": len((today_log or {}).get("done") or []),
-            "issues": _plan_issues(c)[:3],
+            "issues": _plan_issues(c)[:3], "goal": c.get("goal") or "", "lang": c.get("lang") or "uk",
+            "username": c.get("username") or "", "expires": c.get("expires_at") or "",
+            "full30": sum(1 for l in logs if len(l.get("done") or []) >= max(len(c.get("meals") or []), 1)),
+            "photos30": sum(len(((l.get("picks") or {}).get("ph")) or {}) for l in logs),
+            "mz_last": max((str(l["day"])[:10] for l in logs if ((l.get("picks") or {}).get("mz") or {}).get("v")), default=None),
+            "bp_last": max((str(l["day"])[:10] for l in logs if ((l.get("picks") or {}).get("bp"))), default=None),
             "days": {str(l["day"])[:10]: len(l.get("done") or []) for l in logs if l.get("done")},
             "ph_days": {str(l["day"])[:10]: len(((l.get("picks") or {}).get("ph")) or {}) for l in logs if ((l.get("picks") or {}).get("ph"))},
         })
-    return {"clients": out, "today": today.isoformat(), "photo_channel": bool(_settings().get("photo_chat")), "quick": [q[0] for q in QUICK_NOTES]}
+    feed.sort(key=lambda f: (f["day"], f["t"] != "z"), reverse=True)
+    me = _self_client()
+    return {"clients": out, "today": today.isoformat(), "photo_channel": bool(_settings().get("photo_chat")), "quick": [q[0] for q in QUICK_NOTES],
+            "feed": feed[:160], "self": me["slug"] if me else None}
 
 def _coach_api(init_data: str, body: dict | None) -> tuple[int, dict]:
     if _verify_init_data(init_data) != OWNER_ID:
@@ -3768,6 +3807,11 @@ def _coach_api(init_data: str, body: dict | None) -> tuple[int, dict]:
                 c["archived"] = bool(body.get("on")); n += 1
         _save_db(db)
         return 200, {"ok": True, "n": n}
+    if op == "set_self":                # «Мій кабінет»: який план — особистий план тренера
+        if slug and not _get_client_by_slug(slug):
+            return 404, {"error": "no_client"}
+        _set_setting("self_slug", slug or None)
+        return 200, {"ok": True}
     client = _get_client_by_slug(slug)
     if not client:
         return 404, {"error": "no_client"}
@@ -3804,7 +3848,7 @@ def _photo_read(init_data: str, preview: str, day: str, key: str) -> tuple[int, 
     if preview and tg_id == OWNER_ID:
         client = _get_client_by_slug(preview)
     else:
-        client = _get_client_by_tg_id(tg_id)
+        client = _client_by_tg(tg_id)
     if not client:
         return 404, {"error": "no_client"}
     try:
@@ -3834,13 +3878,47 @@ def _photo_read(init_data: str, preview: str, day: str, key: str) -> tuple[int, 
     _PHOTO_BYTES[fid] = f.content
     return 200, f.content
 
+# Аватарки клієнтів для кабінету тренера: фото профілю Telegram (якщо клієнт його не приховав)
+_AVA: dict = {}
+AVA_TTL = 6 * 3600
+
+def _avatar_read(init_data: str, slug: str) -> tuple[int, bytes | dict]:
+    if _verify_init_data(init_data) != OWNER_ID:
+        return 403, {"error": "forbidden"}
+    hit = _AVA.get(slug)
+    if hit and hit[0] > _time.time():
+        return (200, hit[1]) if hit[1] else (404, {"error": "no_photo"})
+    c = _get_client_by_slug(slug)
+    if not c or not c.get("telegram_id"):
+        return 404, {"error": "no_client"}
+    data = None
+    try:
+        r = _requests.get(f"https://api.telegram.org/bot{BOT_TOKEN}/getUserProfilePhotos",
+                          params={"user_id": c["telegram_id"], "limit": 1}, timeout=15)
+        photos = (r.json().get("result") or {}).get("photos") or [] if r.status_code == 200 else []
+        if photos:
+            sizes = sorted(photos[0], key=lambda s: s.get("width", 0))
+            pick = next((s for s in sizes if s.get("width", 0) >= 160), sizes[-1])
+            g = _requests.get(f"https://api.telegram.org/bot{BOT_TOKEN}/getFile", params={"file_id": pick["file_id"]}, timeout=15)
+            if g.status_code == 200:
+                f = _requests.get(f"https://api.telegram.org/file/bot{BOT_TOKEN}/{g.json()['result']['file_path']}", timeout=20)
+                if f.status_code == 200 and f.content:
+                    data = f.content
+    except Exception as e:
+        logger.warning("avatar %s: %s", slug, e)
+        return 502, {"error": "telegram"}
+    if len(_AVA) > 400:
+        _AVA.clear()
+    _AVA[slug] = (_time.time() + AVA_TTL, data)
+    return (200, data) if data else (404, {"error": "no_photo"})
+
 def _start_dummy_server():
     import threading
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     class Handler(BaseHTTPRequestHandler):
         def _cors(self):
             self.send_header("Access-Control-Allow-Origin", ALLOWED_ORIGIN)
-            self.send_header("Access-Control-Allow-Headers", "X-Telegram-Init-Data, X-Preview-Client, Content-Type")
+            self.send_header("Access-Control-Allow-Headers", "X-Telegram-Init-Data, X-Preview-Client, X-Self, Content-Type")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
             self.send_header("Vary", "Origin")
         def do_OPTIONS(self):
@@ -3867,6 +3945,22 @@ def _start_dummy_server():
                 self.end_headers()
                 self.wfile.write(payload)
                 return
+            if u.path == "/api/avatar":
+                from urllib.parse import parse_qs
+                try:
+                    status, payload = _avatar_read(self.headers.get("X-Telegram-Init-Data", ""), (parse_qs(u.query).get("slug") or [""])[0])
+                except Exception as e:
+                    logger.error("api/avatar: %s", e)
+                    status, payload = 500, {"error": "server"}
+                if isinstance(payload, dict):
+                    return self._json(status, payload)
+                self.send_response(200)
+                self._cors()
+                self.send_header("Content-Type", "image/jpeg")
+                self.send_header("Cache-Control", "private, max-age=21600")
+                self.end_headers()
+                self.wfile.write(payload)
+                return
             if u.path == "/api/coach":
                 try:
                     status, payload = _coach_api(self.headers.get("X-Telegram-Init-Data", ""), None)
@@ -3877,7 +3971,8 @@ def _start_dummy_server():
             if u.path == "/api/plan":
                 try:
                     status, payload = _plan_response(self.headers.get("X-Telegram-Init-Data", ""),
-                                                     self.headers.get("X-Preview-Client", ""))
+                                                     self.headers.get("X-Preview-Client", ""),
+                                                     self.headers.get("X-Self", "") == "1")
                 except Exception as e:
                     logger.error("api/plan: %s", e)
                     status, payload = 500, {"error": "server"}
