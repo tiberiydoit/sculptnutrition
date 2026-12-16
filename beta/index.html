@@ -826,7 +826,7 @@
   #tab-plan .progress-text .muted { font-weight: 400; color: var(--ink2); }
   #tab-plan .hd-next { font-size: 15px; line-height: 1.3; margin-top: 12px; color: var(--ink); }
   #tab-plan .hd-next .muted { color: var(--ink2); }
-  #tab-plan .hd-next b { font-weight: 600; }
+  #tab-plan .hd-next b { display: block; font-weight: 500; }
   #tab-plan .row-btn { font-size: 15px; }
   #tab-plan .card.how { padding: 0; }
 
@@ -871,6 +871,52 @@
   @keyframes byIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   @keyframes pillShine { 0% { background-position: 130% 0; } 60%, 100% { background-position: -30% 0; } }
   @media (prefers-reduced-motion: reduce) { .pill, .intro-by, .ph u { animation: none; } .ph { transition: none; } }
+
+  /* ── Перегляд фото ── */
+  .pv { position: fixed; inset: 0; z-index: 400; display: flex; flex-direction: column; background: rgba(0,0,0,var(--pv-a, 1));
+        opacity: 0; transition: opacity .25s ease; }
+  .pv.show { opacity: 1; }
+  .pv-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding-top: calc(var(--top-inset) + 56px); touch-action: none; }
+  .pv-stage img { max-width: 100%; max-height: 100%; object-fit: contain; opacity: 0; transition: opacity .25s ease, transform .2s ease; }
+  .pv-stage img.in { opacity: 1; }
+  .pv.loading .pv-stage::after { content: ''; width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.18); border-top-color: #fff; animation: spin .8s linear infinite; position: absolute; }
+  .pv-x { position: absolute; top: calc(var(--top-inset) + 10px); right: 14px; width: 44px; height: 44px; border-radius: 50%; border: 0;
+          background: rgba(60,60,64,.72); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); color: #fff; display: grid; place-items: center; }
+  .pv-x svg { width: 20px; height: 20px; }
+  .pv-bar { padding: 14px 18px calc(14px + var(--bottom-inset)); display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .pv-cap { min-width: 0; color: #fff; } .pv-cap b { display: block; font-size: 17px; font-weight: 600; }
+  .pv-cap span { display: block; font-size: 14px; color: rgba(235,235,245,.6); margin-top: 2px; }
+  .pv-acts { display: flex; gap: 8px; flex: none; }
+  .pv-acts button { height: 40px; border: 0; border-radius: 20px; padding: 0 14px; display: flex; align-items: center; gap: 6px;
+                    background: rgba(60,60,64,.72); color: #fff; font: inherit; font-size: 15px; font-weight: 500; }
+  .pv-acts button svg { width: 18px; height: 18px; }
+  .pv-acts button.del { color: #ff6b61; }
+  /* ── Фото в прийомах: своє фото замість картинки рецепта, маленька позначка ── */
+  .thumb.own { cursor: pointer; }
+  .ph-badge { right: -3px; bottom: -3px; width: 20px; height: 20px; padding: 0; border-radius: 50%; background: var(--accent); color: #fff;
+              display: grid; place-items: center; box-shadow: 0 0 0 2.5px var(--card); }
+  .ph-badge svg { width: 12px; height: 12px; stroke-width: 2.2; }
+  .meal-cam { color: var(--text); } .meal-cam svg { width: 18px; height: 18px; }
+  /* ── Ритм: спокійно, без жирного речення ── */
+  .rh-card { display: block; width: 100%; text-align: left; font: inherit; color: inherit; border: 0; }
+  #tab-plan .rh-card .wdots { margin-top: 2px; }
+  #tab-plan .rh-last { font-size: 13px; color: var(--ink2); margin-top: 12px; }
+  #tab-plan .wdot { font-size: 12px; }
+  /* ── Календар: дні видно одразу ── */
+  #tab-cal .hello { margin-bottom: 14px; }
+  .cd { height: 50px; gap: 2px; }
+  .cd span { width: 38px; height: 38px; font-size: 17px; font-weight: 400; }
+  .cd.full span { background: rgba(76,195,138,.22); color: #7be0ad; font-weight: 600; }
+  .cd.part span { box-shadow: inset 0 0 0 1.6px rgba(232,185,74,.9); }
+  .cd.today span { color: var(--accent); font-weight: 700; }
+  .cd.today:not(.full):not(.part) span { box-shadow: inset 0 0 0 1.6px var(--accent); }
+  .cd.sel span { background: var(--accent); color: #fff; box-shadow: none; font-weight: 600; }
+  .cd .cdot.ph { background: var(--accent); width: 4px; height: 4px; }
+  .cdots { height: 4px; }
+  .cal-legend .cdot { width: 11px; height: 11px; }
+  .cal-legend .cdot.full { background: rgba(76,195,138,.45); }
+  .cal-legend .cdot.part { background: none; box-shadow: inset 0 0 0 1.5px #e8b94a; }
+  .cal-legend .cdot.ph { width: 5px; height: 5px; }
 </style>
 </head>
 <body>
@@ -946,7 +992,7 @@
       </div>
 
       <div class="section">
-        <div class="card"><div class="hp-head"><b id="tRhythm"></b></div><div id="rhythm"></div></div>
+        <button class="card rh-card" onclick="showTab('cal')"><div class="hp-head"><b id="tRhythm"></b><span class="hp-all" id="rhS"></span></div><div id="rhythm"></div></button>
       </div>
 
 
@@ -1015,6 +1061,12 @@
       <div id="profHead"></div>
     </section>
 
+    <!-- ── Календар / статистика ── -->
+    <section id="tab-cal" class="hidden">
+      <h1 class="hello" id="tCal"></h1>
+      <div id="progBody"></div>
+    </section>
+
     <!-- ── Покупки ── -->
     <section id="tab-shop" class="hidden">
       <h1 class="hello" id="tShop"></h1>
@@ -1044,15 +1096,21 @@
 </nav>
 <nav class="nav hidden" id="nav">
   <div class="nav-glass"></div>
-  <div class="nav-inner four">
+  <div class="nav-inner">
     <i class="nav-lens"></i>
     <button class="active" data-tab="plan" onclick="showTab('plan')" id="nPlan"></button>
     <button data-tab="diet" onclick="showTab('diet')" id="nDiet"></button>
+    <button data-tab="cal" onclick="showTab('cal')" id="nCal"></button>
     <button data-tab="shop" onclick="showTab('shop')" id="nShop"></button>
     <button data-tab="prog" onclick="showTab('prog')" id="nProg"></button>
   </div>
 </nav>
 
+<div id="pv" class="pv hidden">
+  <div class="pv-stage" onclick="if (event.target === this) closeViewer()"><img id="pvImg" alt=""></div>
+  <button class="pv-x" onclick="closeViewer()" aria-label="×"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <div class="pv-bar"><div class="pv-cap" id="pvCap"></div><div class="pv-acts" id="pvActs"></div></div>
+</div>
 <div class="overlay overlay2" id="overlay2" onclick="closeSheet2()"></div>
 <div class="sheet sheet2" id="sheet2">
   <div class="sheet-handle"></div>
@@ -1345,6 +1403,7 @@ const Y = {
     wTitle: 'Вага', r30: '30 днів', r90: '90 днів', rAll: 'Усе', wNeed: 'Записуй вагу хоча б раз на кілька днів — тут з\'явиться графік.',
     wSince: (a, b) => `${a} → ${b} кг`, weeksTitle: 'Тиждень за тижнем', thisWeek: 'Цей тиждень',
     weeksHint: 'Ліворуч — скільки днів тижня закрито по плану, праворуч — середня вага і зміна. Видно, як дисципліна перетворюється на результат.',
+    pvRetake: 'Перезняти', pvDel: 'Видалити', pvSure: 'Точно видалити?', streakS: n => `${n} ${plural(n, 'день', 'дні', 'днів')} поспіль`, calTitle: 'Календар',
     photoDone: 'Фото', addPhoto: 'Фото', snackPhoto: 'Сфотографуй тарілку — збережу в щоденник 📸', snackBtn: 'Додати', photoRetake: '📸 Переробити фото',
     mac_ok: '🟢 Б/Ж/В по плану', mac_mid: '🟡 Трохи відхиляєшся від плану', mac_bad: '🔴 Сильне відхилення від плану',
     weekHow: 'Який тиждень плануємо?', weekThis: 'Цей тиждень', weekNext: 'Наступний', dayForms: ['день', 'дні', 'днів'],
@@ -1409,6 +1468,7 @@ const Y = {
     wTitle: 'Вес', r30: '30 дней', r90: '90 дней', rAll: 'Всё', wNeed: 'Записывай вес хотя бы раз в несколько дней — здесь появится график.',
     wSince: (a, b) => `${a} → ${b} кг`, weeksTitle: 'Неделя за неделей', thisWeek: 'Эта неделя',
     weeksHint: 'Слева — сколько дней недели закрыто по плану, справа — средний вес и изменение. Видно, как дисциплина превращается в результат.',
+    pvRetake: 'Переснять', pvDel: 'Удалить', pvSure: 'Точно удалить?', streakS: n => `${n} ${plural(n, 'день', 'дня', 'дней')} подряд`, calTitle: 'Календарь',
     photoDone: 'Фото', addPhoto: 'Фото', snackPhoto: 'Сфотографируй тарелку — сохраню в дневник 📸', snackBtn: 'Добавить', photoRetake: '📸 Переснять фото',
     mac_ok: '🟢 Б/Ж/У по плану', mac_mid: '🟡 Немного отклоняешься от плана', mac_bad: '🔴 Сильное отклонение от плана',
     weekHow: 'Какую неделю планируем?', weekThis: 'Эта неделя', weekNext: 'Следующая', dayForms: ['день', 'дня', 'дней'],
@@ -2067,7 +2127,7 @@ function renderStatic() {
   $('tFaqTitle').textContent = L.faqTitle; $('tFaqSub').textContent = L.faqSub;
   $('faqList').innerHTML = '';
   $('nProg').innerHTML = ICON.user; $('nProg').setAttribute('aria-label', PF[LANG].title);
-  $('nPlan').innerHTML = ICON.home; $('nDiet').innerHTML = ICON.plan; $('nDiet').setAttribute('aria-label', y().dietTitle); $('nShop').innerHTML = ICON.cal; $('nShop').setAttribute('aria-label', y().week);
+  $('nPlan').innerHTML = ICON.home; $('nDiet').innerHTML = ICON.plan; $('nDiet').setAttribute('aria-label', y().dietTitle); $('nShop').innerHTML = ICON.cart; $('nShop').setAttribute('aria-label', y().week); $('nCal').innerHTML = ICON.cal; $('nCal').setAttribute('aria-label', y().calTitle); $('tCal').textContent = pf().tStats;
   $('tRhythm').textContent = y().rhythm; $('cookClose').innerHTML = ICON.close;
   $('nPlan').setAttribute('aria-label', L.nPlan);
   $('sClose').innerHTML = ICON.close;
@@ -2204,7 +2264,8 @@ function showTab(name) {
   if (name === 'shop') renderShop();
   if (name === 'plan' || name === 'diet') renderMeals();
   if (name === 'prog') renderProfile();
-  ['plan', 'diet', 'shop', 'prog', 'rules', 'faq'].forEach(n => $('tab-' + n).classList.toggle('hidden', n !== name));
+  if (name === 'cal') renderProgress();
+  ['plan', 'diet', 'cal', 'shop', 'prog', 'rules', 'faq'].forEach(n => $('tab-' + n).classList.toggle('hidden', n !== name));
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   window.scrollTo(0, 0);
 }
@@ -2593,8 +2654,8 @@ function renderRhythm() {
   const lm = dayShift(mon, -7);
   let last = 0, any = false;
   for (let k = 0; k < 7; k++) { const d = dayShift(lm, k); if (TRACK.days[d]) any = true; if (dayFull(d)) last++; }
-  $('rhythm').innerHTML = `<div class="rh-top"><b>${s ? L.streak(s) : L.streak0}</b></div><div class="wdots">${dots}</div>`
-    + (any ? `<div class="muted rh-last">${L.lastWeek(last)}</div>` : '');
+  $('rhS').innerHTML = (s ? L.streakS(s) : '') + ICON.chev;
+  $('rhythm').innerHTML = `<div class="wdots">${dots}</div>` + (any ? `<div class="rh-last">${L.lastWeek(last)}</div>` : '');
 }
 
 // ── Коментар тренера ────────────────────────────────────────────────────────
@@ -2673,11 +2734,52 @@ function hydratePhotos(root) {
     });
   });
 }
-function openPhoto(day, k, title) {
-  openSheet2(title || '📸', `<div class="ph-full"><img data-ph="${day}|${k}" alt=""></div>
-    ${canPhoto() && /^\d+$/.test(String(k)) && Math.abs((new Date(day) - new Date(localDay())) / 864e5) <= 2 ? `<button class="text-btn" onclick="closeSheet2(); photoPick(${k}, '${day}')">${y().photoRetake}</button>` : ''}`);
-  hydratePhotos($('s2Body'));
+function openPhoto(day, k, title) { openViewer(day, String(k), title || y().photoDone, 'meal'); }
+// Повноекранний перегляд фото (як у «Фото» на iPhone): чорний фон, хрестик, підпис і дії внизу; свайп униз — закрити
+let PV = null;
+function openViewer(day, k, cap, kind) {
+  const el = $('pv'), img = $('pvImg'), Yl = y(), ed = canPhoto() && dayEditable(day);
+  PV = { day, k, kind };
+  img.classList.remove('in'); img.removeAttribute('src'); img.style.transform = ''; el.style.removeProperty('--pv-a');
+  el.classList.add('loading');
+  $('pvCap').innerHTML = `<b>${esc(cap)}</b><span>${fmtDay(day, day.slice(0, 4) === localDay().slice(0, 4) ? { weekday: 'long', day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' })}</span>`;
+  const retake = ed && (kind === 'body' ? day === localDay() : /^\d+$/.test(k));
+  $('pvActs').innerHTML = (retake ? `<button onclick="pvRetake()">${ICON2.camera}<span>${Yl.pvRetake}</span></button>` : '')
+    + (ed ? `<button class="del" onclick="pvDelete(this)">${ICON2.trash}<span>${Yl.pvDel}</span></button>` : '');
+  el.classList.remove('hidden'); requestAnimationFrame(() => el.classList.add('show'));
+  photoSrc(day, k).then(u => {
+    if (!PV || PV.day !== day || PV.k !== k) return;
+    if (!u) { el.classList.remove('loading'); return; }
+    img.onload = () => { img.classList.add('in'); el.classList.remove('loading'); };
+    img.src = u;
+  });
 }
+function closeViewer() {
+  const el = $('pv'); if (!PV) return; PV = null;
+  el.classList.remove('show'); setTimeout(() => { if (!PV) el.classList.add('hidden'); }, 260);
+}
+function pvRetake() { const v = PV; closeViewer(); if (!v) return; if (v.kind === 'body') bodyPick(v.k); else photoPick(+v.k, v.day); }
+async function pvDelete(btn) {
+  if (!PV) return;
+  if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.querySelector('span').textContent = y().pvSure; haptic('warning'); return; }
+  const { day, k, kind } = PV;
+  const ok = await post(kind === 'body' ? { op: 'unbody', day, k } : { op: 'unphoto', day, k });
+  if (!ok) return;
+  phForget(day + '|' + k); closeViewer(); haptic('success'); toast(pf().phDeleted);
+  renderMeals(); if (!$('tab-cal').classList.contains('hidden')) renderProgress(); profRefresh();
+}
+(function pvSwipe() {
+  let y0 = null, dy = 0;
+  document.addEventListener('touchstart', e => { if (PV && e.target.closest('.pv-stage')) { y0 = e.touches[0].clientY; dy = 0; } }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0);
+    $('pvImg').style.transform = `translateY(${dy}px) scale(${1 - Math.min(dy, 400) / 2000})`; $('pv').style.setProperty('--pv-a', Math.max(0.3, 1 - dy / 400));
+  }, { passive: true });
+  document.addEventListener('touchend', () => {
+    if (y0 == null) return; y0 = null;
+    if (dy > 110) closeViewer(); else { $('pvImg').style.transform = ''; $('pv').style.removeProperty('--pv-a'); }
+  });
+})();
 function snack(text, btn, fn) {
   const el = $('snack'); if (!el) return;
   el.innerHTML = `<span>${text}</span><button>${btn}</button>`;
@@ -2995,7 +3097,7 @@ function renderCalendar() {
     if (k >= 35 && d.slice(0, 7) !== _calMonth) break;
     const I = dayInfo(d), np = Object.keys(I.photos).length;
     const cls = [d.slice(0, 7) !== _calMonth ? 'out' : '', d === td ? 'today' : '', d === _calSel ? 'sel' : '', d > td ? 'future' : '', I.full ? 'full' : I.part ? 'part' : ''].join(' ');
-    cells += `<button class="cd ${cls}" onclick="calPick('${d}')"><span>${+d.slice(8)}</span><em class="cdots"><i class="cdot"></i>${np ? '<i class="cdot ph"></i>' : ''}</em></button>`;
+    cells += `<button class="cd ${cls}" onclick="calPick('${d}')"><span>${+d.slice(8)}</span><em class="cdots">${np ? '<i class="cdot ph"></i>' : ''}</em></button>`;
   }
   const canBack = monthAdd(_calMonth, -1) >= firstDataMonth(), canFwd = _calMonth < td.slice(0, 7);
   return `<div class="card cal">
@@ -3016,7 +3118,7 @@ function renderCalDay() {
     if (isDone) kcal += (v ? v.kcal : m.kcal) || 0;
     const ph = I.photos[String(i)];
     const media = ph ? `<button class="ph-tile" onclick="openPhoto('${day}', '${i}', '${esc(mealLabel(m.name)).replace(/'/g, '')}')"><img data-ph="${day}|${i}" alt=""></button>`
-      : editable && isDone ? `<button class="ph-tile add" onclick="photoPick(${i}, '${day}')">📸<small>${L.addPhoto}</small></button>` : '';
+      : '';
     return `<div class="cdm ${isDone ? 'done' : ''}"><span class="cdm-st">${isDone ? ICON.check : ''}</span>
       <div class="cdm-t"><div class="muted">${esc(mealLabel(m.name))}</div><div>${v ? esc(vname(v)) : isDone ? T.mark : '—'}</div></div>${media}</div>`;
   }).join('');
@@ -3301,6 +3403,7 @@ const ICON2 = {
   back: SV('<path d="M19.5 12H5M11 5.5 4.5 12l6.5 6.5"/>', 2.2),
   x: SV('<path d="M6 6l12 12M18 6 6 18"/>', 2.2),
   ok: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2.4),
+  trash: SV('<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>'),
   bulb: SV('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>'),
 };
 let _bpAngle = 'pf', _photoBody = null, _mView = 'body', NM = null;
@@ -3409,12 +3512,7 @@ function renderProfile() {
 }
 
 // ── Статистика (колишній «Прогрес») ──────────────────────────────────────
-function openStatsPage() {
-  openPage('stats', box => {
-    box.innerHTML = pageTop() + `<div class="pg-title">${pf().tStats}</div><div id="progBody"></div>`;
-    renderProgress();
-  });
-}
+function openStatsPage() { showTab('cal'); }
 
 // ── Вага: лише графік ─────────────────────────────────────────────────────
 let _wpR = 7;
@@ -3784,13 +3882,7 @@ function bodyPick(k) {
   _photoBody = k; _photoMeal = null; _photoDay = localDay();
   const el = $('photoIn'); el.value = ''; el.click();
 }
-function openBodyPhoto(day, k) {
-  const P = pf(), ed = canPhoto() && dayEditable(day);
-  openSheet2(`${P.poses[k][0]} · ${shortDate(day)}`, `<div class="ph-full"><img data-ph="${day}|${k}" alt=""></div>
-    ${ed && day === localDay() ? `<button class="main-btn" style="margin-top:14px" onclick="closeSheet2(); bodyPick('${k}')">${P.retake}</button>` : ''}
-    ${ed ? `<button class="text-btn" onclick="deleteBodyPhoto('${day}', '${k}')">${P.phDel}</button>` : ''}`);
-  hydratePhotos($('s2Body'));
-}
+function openBodyPhoto(day, k) { openViewer(day, k, `${pf().poses[k][0]}`, 'body'); }
 async function deleteBodyPhoto(day, k) {
   const ok = await post({ op: 'unbody', day, k });
   if (ok) { phForget(day + '|' + k); closeSheet2(); toast(pf().phDeleted); profRefresh(); }
@@ -3810,7 +3902,7 @@ async function bodyPhotoChosen(f, k) {
 }
 
 // ── Рендер: «Твій день» ─────────────────────────────────────────────────────
-function ownThumb(day, k) { return `<span class="thumb own"><img data-ph="${day}|${k}" alt=""><i class="ph-badge">📸</i></span>`; }
+function ownThumb(day, k, title) { return `<span class="thumb own" onclick="event.stopPropagation(); openPhoto('${day}', '${k}', '${esc(title || '').replace(/'/g, '')}')"><img data-ph="${day}|${k}" alt=""><i class="ph-badge">${ICON2.camera}</i></span>`; }
 function thumbHTML(v, m) {
   const ph = v && !v.out && photoFor(v);
   if (ph) return `<span class="thumb">${phImg(ph, 't', 'noimg', true)}</span>`;
@@ -3824,16 +3916,17 @@ function renderMeals() {
     if (isDone) eaten += (v ? v.kcal : m.kcal) || 0;
     const sugg = p.state !== 'picked' && p.state !== 'none';
     if (sugg && !isDone) pending++;
-    const head = `${esc(mealLabel(m.name))}${m.time ? ` · ${esc(m.time)}` : ''}`;
+    const head = `${esc(mealLabel(m.name))}${m.time ? ` · ${esc(m.time)}` : ''}`, hasPh = !!dayPhotos(localDay())[String(i)];
     const body = v
-      ? `<div class="meal-dish">${esc(vname(v))}</div><div class="meal-sub">${sugg && !isDone ? `<span class="sugg">${stateLabel(p.state)}</span> · ` : ''}${v.kcal} ${L.kcal}${dayPhotos(localDay())[String(i)] ? ` <span class="ph-chip ok">✓ ${Yl.photoDone}</span>` : isDone && canPhoto() ? ` <button class="ph-chip" onclick="event.stopPropagation(); photoPick(${i})">📸 ${Yl.addPhoto}</button>` : ''}</div>`
+      ? `<div class="meal-dish">${esc(vname(v))}</div><div class="meal-sub">${sugg && !isDone ? `<span class="sugg">${stateLabel(p.state)}</span> · ` : ''}${v.kcal} ${L.kcal}</div>`
       : `<div class="meal-sub">${m.kcal} ${L.kcal} · ${L.noVariants}</div>`;
     const canSwap = canEdit() && v && !v.out && !isDone && optsFor(i).length > 1;
     return `
       <div class="card meal ${isDone ? 'done' : ''} ${sugg && !isDone ? 'is-sugg' : ''}" onclick="openSheet(${i})">
-        ${thumbHTML(v, m)}
+        ${hasPh ? ownThumb(localDay(), i, mealLabel(m.name)) : thumbHTML(v, m)}
         <div class="meal-info"><div class="meal-name">${head}</div>${body}</div>
         ${canSwap ? `<button class="meal-swap" aria-label="${Yl.another}" onclick="reroll(${i}, event)">${ICON.shuffle}</button>` : ''}
+        ${isDone && !hasPh && canPhoto() ? `<button class="meal-swap meal-cam" aria-label="${Yl.photoBtn}" onclick="event.stopPropagation(); photoPick(${i})">${ICON2.camera}</button>` : ''}
         ${canEdit() ? `<button class="meal-check" aria-label="${L.mark}" onclick="toggleDone(${i}, event)">${ICON.check}</button>` : ''}
       </div>`;
   }).join('');
