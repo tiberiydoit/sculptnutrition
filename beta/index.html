@@ -778,44 +778,56 @@
   .sos-card .t { flex: 1; font-size: 16px; font-weight: 600; }
   .sos-card .t small { display: block; color: var(--muted); font-size: 13.5px; font-weight: 400; margin-top: 2px; }
   .sos-card .chev { color: var(--muted); display: flex; } .sos-card .chev svg { width: 18px; height: 18px; }
-  /* Головна — як у Sculpt Diary (iPhone 393pt): поля 20, картки 353×~228, радіус 26.
-     Шрифт SF Pro; ієрархія лише вагою й кольором: заголовок 18/600, число 31/700, підпис 16/400 сірий, кнопка 16/600. */
+
+  /* Фото: поки вантажиться — мʼякий «шимер», потім плавна поява (замість значка битого зображення) */
+  img.ph-img { opacity: 0; transition: opacity .28s ease; }
+  img.ph-img.ph-in { opacity: 1; }
+  .ph-loading { position: relative; overflow: hidden; background-color: var(--card2) !important; }
+  .ph-loading::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.07) 50%, transparent 80%);
+    background-size: 200% 100%; animation: phShim 1.2s linear infinite; }
+  .ph-full.ph-loading { min-height: 340px; border-radius: 18px; }
+  @keyframes phShim { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+  /* Головна — 1:1 з Sculpt Diary (заміряно по скріншотах 1179px @3x, у pt):
+     картка: поля 15, заголовок 17.5/600 (капітель на 20 від верху), підпис 13, число 28/700, кнопки 40 з проміжком 8.
+     У ключових елементах line-height 1 — так вертикальні відступи збігаються з еталоном. */
   #tab-plan { margin-left: 4px; margin-right: 4px; --ink: #f5f5f7; --ink2: #8e8e93; color: var(--ink); }
   #tab-plan .date { font-size: 17px; color: var(--ink2); font-weight: 400; }
   #tab-plan .hello { font-size: 34px; font-weight: 700; letter-spacing: -0.6px; line-height: 1.12; margin-top: 4px; }
-  #tab-plan .section { margin-top: 20px; }
-  #tab-plan .card { border-radius: 26px; padding: 18px 17px 17px; }
-  #tab-plan .hp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-  #tab-plan .hp-head b { font-size: 18px; font-weight: 600; letter-spacing: -0.2px; color: var(--ink); }
-  #tab-plan .hp-all { display: flex; align-items: center; gap: 3px; font-size: 17px; font-weight: 400; color: var(--ink2); }
-  #tab-plan .hp-all svg { width: 15px; height: 15px; stroke-width: 2.2; }
-  /* норма */
-  #tab-plan .target-top { gap: 6px; }
-  #tab-plan .target-kcal { font-size: 31px; font-weight: 700; letter-spacing: -0.6px; }
-  #tab-plan .target-unit { font-size: 16px; color: var(--ink2); }
-  #tab-plan .macros { margin-top: 14px; padding-top: 12px; }
-  #tab-plan .macro-lbl { font-size: 15px; color: var(--ink2); }
-  #tab-plan .macro-val { font-size: 19px; font-weight: 600; letter-spacing: -0.2px; margin-top: 2px; }
-  #tab-plan .target-hint { font-size: 14px; line-height: 1.35; color: var(--ink2); }
+  #tab-plan .section { margin-top: 16px; }
+  #tab-plan .card { border-radius: 26px; padding: 17.5px 15px 15.5px; }
+  #tab-plan .hp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; line-height: 1; }
+  #tab-plan .hp-head b { font-size: 17.5px; line-height: 1; font-weight: 600; letter-spacing: -0.2px; color: var(--ink); }
+  #tab-plan .hp-all { display: flex; align-items: center; gap: 2px; font-size: 15.5px; line-height: 1; font-weight: 400; color: var(--ink2); padding: 0; }
+  #tab-plan .hp-all svg { width: 14px; height: 14px; stroke-width: 2.2; }
   /* прогрес */
-  #tab-plan .hp-l { font-size: 16px; color: var(--ink2); }
-  #tab-plan .hp-v { font-size: 31px; font-weight: 700; letter-spacing: -0.6px; margin-top: 3px; }
-  #tab-plan .hp-v small { font-size: 17px; font-weight: 400; color: var(--ink2); margin-left: 6px; }
-  #tab-plan .hp-s { font-size: 16px; margin-top: 3px; color: var(--ink2); }
+  #tab-plan .hp-card { padding: 17.5px 15px 15.5px; }
+  #tab-plan .hp-l { font-size: 13px; line-height: 1; color: var(--ink2); }
+  #tab-plan .hp-v { font-size: 28px; line-height: 1; font-weight: 700; letter-spacing: -0.5px; margin-top: 5.7px; }
+  #tab-plan .hp-v small { font-size: 15px; font-weight: 400; color: var(--ink2); margin-left: 5px; letter-spacing: 0; }
+  #tab-plan .hp-s { font-size: 13px; line-height: 1.05; margin-top: 7px; color: var(--ink2); }
   #tab-plan .hp-s.bad { color: #d9675e; }
-  #tab-plan .hp-col { padding-right: 16px; }
-  #tab-plan .hp-col + .hp-col { padding-left: 16px; }
-  #tab-plan .hp-col .spark, #tab-plan .hp-col .hp-empty { height: 28px; margin-top: 12px; }
-  #tab-plan .hp-btns { gap: 10px; margin-top: 16px; }
-  #tab-plan .hp-btns button { height: 40px; border-radius: 20px; font-size: 16px; font-weight: 600; letter-spacing: -0.1px; gap: 8px; background: #2c2c31; color: var(--ink); }
-  #tab-plan .hp-btns svg { width: 18px; height: 18px; stroke-width: 2.2; }
+  #tab-plan .hp-col { padding-right: 14px; }
+  #tab-plan .hp-col + .hp-col { padding-left: 14.5px; }
+  #tab-plan .hp-col .spark, #tab-plan .hp-col .hp-empty { height: 27.6px; margin-top: 13px; }
+  #tab-plan .hp-btns { gap: 8px; margin-top: 15.4px; }
+  #tab-plan .hp-btns button { height: 40px; border-radius: 20px; font-size: 15px; font-weight: 600; letter-spacing: -0.1px; gap: 7px; background: #303034; color: var(--ink); }
+  #tab-plan .hp-btns svg { width: 17px; height: 17px; stroke-width: 2.3; }
+  /* норма */
+  #tab-plan .target-top { gap: 5px; }
+  #tab-plan .target-kcal { font-size: 28px; line-height: 1; font-weight: 700; letter-spacing: -0.5px; }
+  #tab-plan .target-unit { font-size: 15px; color: var(--ink2); }
+  #tab-plan .macros { margin-top: 13px; padding-top: 12px; }
+  #tab-plan .macro-lbl { font-size: 13px; line-height: 1; color: var(--ink2); }
+  #tab-plan .macro-val { font-size: 17px; line-height: 1; font-weight: 600; letter-spacing: -0.2px; margin-top: 6px; }
+  #tab-plan .target-hint { font-size: 13px; line-height: 1.3; color: var(--ink2); margin-top: 12px; }
   /* день */
-  #tab-plan .progress-text { font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
+  #tab-plan .progress-text { font-size: 15px; font-weight: 600; letter-spacing: -0.2px; }
   #tab-plan .progress-text .muted { font-weight: 400; color: var(--ink2); }
-  #tab-plan .hd-next { font-size: 16px; margin-top: 14px; color: var(--ink); }
+  #tab-plan .hd-next { font-size: 15px; line-height: 1.3; margin-top: 12px; color: var(--ink); }
   #tab-plan .hd-next .muted { color: var(--ink2); }
   #tab-plan .hd-next b { font-weight: 600; }
-  #tab-plan .row-btn { font-size: 16px; }
+  #tab-plan .row-btn { font-size: 15px; }
   #tab-plan .card.how { padding: 0; }
 </style>
 </head>
@@ -2559,12 +2571,24 @@ function photoPick(i, day) {
 }
 function dayPhotos(day) { return ((TRACK.days || {})[day] || {}).photos || {}; }
 const _phCache = {};
+// Фото з сервера: памʼять → Cache Storage телефона (наступні відкриття — миттєво) → мережа
+const PH_CACHE = 'sn-photos-v1';
+const phKey = id => `https://sn.cache/${encodeURIComponent((DEMO && PREVIEW) || 'me')}/${encodeURIComponent(id)}`;
+function phForget(id) {
+  delete _phCache[id];
+  try { window.caches && caches.open(PH_CACHE).then(c => c.delete(phKey(id))); } catch (e) {}
+}
 function photoSrc(day, k) {
   const id = day + '|' + k;
   if (!_phCache[id]) {
-    const h = { 'X-Telegram-Init-Data': INIT }; if (DEMO && PREVIEW) h['X-Preview-Client'] = PREVIEW;
-    _phCache[id] = fetch(API + '/api/photo?day=' + encodeURIComponent(day) + '&k=' + encodeURIComponent(k), { headers: h })
-      .then(r => r.ok ? r.blob() : null).then(b => b ? URL.createObjectURL(b) : null).catch(() => null);
+    const net = () => {
+      const h = { 'X-Telegram-Init-Data': INIT }; if (DEMO && PREVIEW) h['X-Preview-Client'] = PREVIEW;
+      return fetch(API + '/api/photo?day=' + encodeURIComponent(day) + '&k=' + encodeURIComponent(k), { headers: h })
+        .then(r => r.ok ? r.blob() : null)
+        .then(b => { if (b && window.caches) caches.open(PH_CACHE).then(c => c.put(phKey(id), new Response(b, { headers: { 'Content-Type': b.type || 'image/jpeg' } }))).catch(() => {}); return b; });
+    };
+    const cached = window.caches ? caches.open(PH_CACHE).then(c => c.match(phKey(id))).then(r => r ? r.blob() : null).catch(() => null) : Promise.resolve(null);
+    _phCache[id] = cached.then(b => b || net()).then(b => b ? URL.createObjectURL(b) : null).catch(() => null);
     _phCache[id].then(u => { if (!u) delete _phCache[id]; });
   }
   return _phCache[id];
@@ -2572,8 +2596,15 @@ function photoSrc(day, k) {
 function hydratePhotos(root) {
   (root || document).querySelectorAll('img[data-ph]:not([src])').forEach(img => {
     const [d, k] = img.dataset.ph.split('|');
-    img.setAttribute('src', 'data:image/gif;base64,R0lGODlhAQABAAAAACw=');
-    photoSrc(d, k).then(u => { if (u) img.src = u; else img.closest('.thumb, .ph-tile')?.classList.add('ph-missing'); });
+    const box = img.closest('.thumb, .ph-tile, .bp-tile, .ph-full, .bp-shot') || img.parentNode;
+    box && box.classList.add('ph-loading');
+    img.classList.add('ph-img');
+    img.setAttribute('src', 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7');
+    img.onload = () => { if (!img.src.startsWith('data:')) { img.classList.add('ph-in'); box && box.classList.remove('ph-loading'); } };
+    photoSrc(d, k).then(u => {
+      if (u) img.src = u;
+      else { box && box.classList.remove('ph-loading'); img.closest('.thumb, .ph-tile')?.classList.add('ph-missing'); }
+    });
   });
 }
 function openPhoto(day, k, title) {
@@ -2613,7 +2644,7 @@ async function photoChosen(input) {
     toast(r.ok ? L.photoSent : r.status === 429 ? L.photoLimit : L.photoErr);
     if (!r.ok) haptic('error');
     if (r.ok) {
-      haptic('success'); delete _phCache[day + '|' + i];
+      haptic('success'); phForget(day + '|' + i);
       if (body.track) applyTrack(body.track);
       renderMeals(); profRefresh();
     }
@@ -3696,7 +3727,7 @@ function openBodyPhoto(day, k) {
 }
 async function deleteBodyPhoto(day, k) {
   const ok = await post({ op: 'unbody', day, k });
-  if (ok) { delete _phCache[day + '|' + k]; closeSheet2(); toast(pf().phDeleted); profRefresh(); }
+  if (ok) { phForget(day + '|' + k); closeSheet2(); toast(pf().phDeleted); profRefresh(); }
 }
 async function bodyPhotoChosen(f, k) {
   const L = y(), day = localDay(); toast(L.photoSending);
@@ -3707,7 +3738,7 @@ async function bodyPhotoChosen(f, k) {
     const body = await r.json().catch(() => ({}));
     toast(r.ok ? L.photoSent : r.status === 429 ? L.photoLimit : `${L.photoErr} · ${r.status}${body.error ? ' ' + body.error : ''}`);
     if (!r.ok) { haptic('error'); return; }
-    haptic('success'); delete _phCache[day + '|' + k];
+    haptic('success'); phForget(day + '|' + k);
     try { if (body.track) applyTrack(body.track); profRefresh(); } catch (e) { console.error(e); }
   } catch (e) { toast(L.photoErr + ' · ' + (e && e.message || 'img')); }
 }
