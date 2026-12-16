@@ -286,13 +286,7 @@
   .faq-accent { color: var(--accent); font-weight: 600; }
   .footer { text-align: center; color: var(--muted); font-size: 11px; margin-top: 30px; line-height: 1.6; }
 
-  /* Розмита смуга навколо меню: контент біля низу екрана м'яко розпливається */
-  .nav-fade { position: fixed; left: 0; right: 0; bottom: 0; z-index: 39; pointer-events: none;
-              height: calc(var(--nav-h) + 56px + var(--bottom-inset));
-              background: linear-gradient(to top, rgba(23,23,25,0.85) 0%, rgba(23,23,25,0.45) 55%, rgba(23,23,25,0) 100%);
-              backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-              -webkit-mask-image: linear-gradient(to top, #000 55%, transparent 100%);
-                      mask-image: linear-gradient(to top, #000 55%, transparent 100%); }
+  .nav-fade { display: none !important; }   /* без «розпилення» навколо меню — лише розмите скло самої панелі */
 
   /* Нижнє меню — плаваюча скляна «таблетка» з лінзою (як Liquid Glass в iOS 26).
      Скло (.nav-glass) і лінза (.nav-lens) — сусіди, а не вкладені: інакше Safari не розмиває під лінзою. */
@@ -300,9 +294,9 @@
          padding: 6px; border-radius: 36px; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
   .nav-glass { position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
                background: linear-gradient(180deg, rgba(70,70,78,0.50), rgba(44,44,50,0.58));
-               backdrop-filter: blur(18px) saturate(180%); -webkit-backdrop-filter: blur(18px) saturate(180%);
+               backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
                box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), inset 0 -1px 0 rgba(255,255,255,0.05),
-                           inset 0 0 0 1px rgba(255,255,255,0.07), 0 12px 34px rgba(0,0,0,0.38); }
+                           inset 0 0 0 1px rgba(255,255,255,0.07); }
   .nav-inner { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); }
   .nav-inner.four { grid-template-columns: repeat(4, 1fr); }
   .nav button { position: relative; z-index: 2; height: 52px; background: none; border: 0; border-radius: 26px; color: rgba(235,235,245,0.62);
