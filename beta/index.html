@@ -45,12 +45,14 @@
   .tg-head b { color: var(--accent); font-weight: 600; margin-left: 7px; }
   body.fullscreen .tg-head { display: block; }
   body.fullscreen .brand { display: none; }
-  .brand { font-size: 12px; font-weight: 600; letter-spacing: 3px; margin-bottom: 16px; }
+  .brand { font-size: 12px; font-weight: 600; letter-spacing: 3px; margin-bottom: 12px; }
   .brand b { color: var(--accent); font-weight: 600; margin-left: 6px; }
 
   /* Привітання */
-  .date { color: var(--muted); font-size: 14px; }
+  .date { color: var(--muted); font-size: 15px; }
   .hello { font-size: 27px; font-weight: 700; line-height: 1.15; letter-spacing: -0.4px; margin: 2px 0 0; }
+  #tab-plan { margin-top: -6px; }
+  #tab-plan .hello { font-size: 36px; font-weight: 800; letter-spacing: -0.9px; line-height: 1.08; margin-top: 4px; }
   .hello .name { color: var(--accent); }
   .sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
   .preview-banner { background: var(--accent-dim); color: var(--accent); border-radius: 14px; padding: 10px 14px;
@@ -566,13 +568,13 @@
   .cab-gear svg { width: 23px; height: 23px; }
   .cab-lbl { color: #77777b; font-size: 13px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; margin: 26px 6px 10px; }
   .cab-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .tile { position: relative; background: var(--card); border: 0; border-radius: 22px; padding: 16px 16px 15px; text-align: left; color: var(--text); font: inherit; cursor: pointer;
+  .tile { position: relative; background: var(--card); border: 0; border-radius: 22px; padding: 16px 14px 15px; text-align: left; color: var(--text); font: inherit; cursor: pointer;
           display: flex; flex-direction: column; min-height: 148px; overflow: hidden; transition: transform .18s ease; }
   .tile:active { transform: scale(.97); }
   .tile-h { display: flex; align-items: center; gap: 10px; }
   .ibox { flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--card2); display: grid; place-items: center; color: var(--text); }
   .ibox svg { width: 19px; height: 19px; }
-  .tile-t { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile-t { font-size: 15px; font-weight: 600; letter-spacing: -.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tile-v { margin-top: auto; padding-top: 18px; font-size: 34px; font-weight: 800; letter-spacing: -1px; line-height: 1; }
   .tile-v small { font-size: 16px; font-weight: 500; color: var(--muted); letter-spacing: 0; margin-left: 5px; }
   .tile-s { color: var(--muted); font-size: 13.5px; line-height: 1.3; margin-top: 7px; }
@@ -714,6 +716,39 @@
   .pf-ol b { display: block; color: var(--text); font-weight: 600; font-size: 14.5px; }
   .pf-ol span { color: var(--muted); font-size: 13.5px; }
   .pf-acc .acc-b { padding-left: 16px; }
+
+  /* Головна: картка «Прогрес» (вага + талія, кнопки) */
+  .hp-card { padding: 18px 18px 16px; }
+  .hp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .hp-head b { font-size: 19px; font-weight: 700; letter-spacing: -.2px; }
+  .hp-all { display: flex; align-items: center; gap: 2px; color: var(--muted); font-size: 15px; background: none; border: 0; padding: 4px 0; font-family: inherit; }
+  .hp-all svg { width: 16px; height: 16px; }
+  .hp-cols { display: grid; grid-template-columns: 1fr 1fr; }
+  .hp-col { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; background: none; border: 0; color: inherit; font-family: inherit; text-align: left; padding: 0 14px 0 0; }
+  .hp-col + .hp-col { border-left: 1px solid var(--line); padding: 0 0 0 16px; }
+  .hp-l { color: var(--muted); font-size: 14.5px; }
+  .hp-v { font-size: 32px; font-weight: 700; letter-spacing: -.8px; margin-top: 4px; line-height: 1.1; white-space: nowrap; }
+  .hp-v small { font-size: 15px; font-weight: 500; color: var(--muted); margin-left: 5px; letter-spacing: 0; }
+  .hp-s { color: var(--muted); font-size: 13.5px; margin-top: 5px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hp-s.bad { color: #e0736a; }
+  .hp-col .spark { height: 40px; margin-top: 10px; }
+  .hp-col .hp-empty { height: 40px; margin-top: 10px; width: 100%; border-bottom: 2px dashed var(--card2); }
+  .hp-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .hp-btns button { display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border-radius: 24px; border: 0;
+                    background: var(--card2); color: var(--text); font: 600 15.5px/1 inherit; font-family: inherit; }
+  .hp-btns svg { width: 19px; height: 19px; }
+  .hp-btns button:active { transform: scale(.97); }
+  /* Сторінка ваги */
+  .wp-now { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; }
+  .wp-now b { font-size: 52px; font-weight: 800; letter-spacing: -1.6px; line-height: 1; }
+  .wp-now small { color: var(--muted); font-size: 18px; font-weight: 500; }
+  .segs.four { grid-template-columns: repeat(4, 1fr); }
+  .pg-sub b.down { color: #4cc38a; } .pg-sub b.up { color: #e8b94a; }
+  .wp-card { margin-top: 14px; padding: 16px 12px 10px; }
+  .wp-card .wchart { margin-top: 0; }
+  .rl-more { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 12px; height: 44px; border-radius: 14px; border: 0;
+             background: var(--card2); color: var(--text); font-family: inherit; font-size: 15px; font-weight: 600; }
+  .rl-more svg { width: 18px; height: 18px; }
 </style>
 </head>
 <body>
@@ -756,6 +791,10 @@
         </div>
       </div>
 
+      <div class="section" id="weightSection">
+        <div class="card hp-card" id="weightCard"></div>
+      </div>
+
 
       <div class="section">
         <div class="section-title"><span id="tMeals"></span></div>
@@ -773,10 +812,6 @@
         <div class="card" id="rhythm"></div>
       </div>
 
-      <div class="section" id="weightSection">
-        <div class="section-title"><span id="tWeight"></span></div>
-        <div class="card" id="weightCard"></div>
-      </div>
 
       <div class="section">
         <div class="card how" id="how">
@@ -851,12 +886,11 @@
 </nav>
 <nav class="nav hidden" id="nav">
   <div class="nav-glass"></div>
-  <div class="nav-inner">
+  <div class="nav-inner four">
     <i class="nav-lens"></i>
     <button class="active" data-tab="plan" onclick="showTab('plan')" id="nPlan"></button>
     <button data-tab="shop" onclick="showTab('shop')" id="nShop"></button>
     <button data-tab="rules" onclick="showTab('rules')" id="nRules"></button>
-    <button data-tab="faq" onclick="showTab('faq')" id="nFaq"></button>
     <button data-tab="prog" onclick="showTab('prog')" id="nProg"></button>
   </div>
 </nav>
@@ -1699,23 +1733,25 @@ function sparkline(points) {
   return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="${last[0]}" cy="${last[1]}" r="3.5" fill="var(--accent)"/></svg>`;
 }
 function renderWeight() {
-  const L = y(), ws = TRACK.weights || [];
-  $('weightSection').classList.toggle('hidden', !ws.length && !canEdit());
-  $('tWeight').textContent = L.weight;
-  const btn = !canEdit() ? '' : `<button class="pill-btn" onclick="openWeight()">${ws.length && ws[ws.length - 1].day === localDay() ? L.editWeight : '+ ' + L.addWeight}</button>`;
-  if (!ws.length) {
-    $('weightCard').innerHTML = `<div class="w-empty">${L.wEmpty}</div>${btn}`;
-    return;
-  }
-  const last = ws[ws.length - 1], a0 = weekAvg(0), a1 = weekAvg(1);
-  const delta = (a0 != null && a1 != null) ? a0 - a1 : null;
-  const dstr = delta == null ? '' : `<span class="${delta <= 0 ? 'good' : ''}">${delta > 0 ? '+' : ''}${fmtKg(delta)} ${L.kg}</span> ${L.wPrev}`;
-  const recent = ws.filter(w => (Date.now() - new Date(w.day).getTime()) < 45 * 864e5);
-  const lastDate = new Date(last.day + 'T00:00:00').toLocaleDateString(x().locale, { day: 'numeric', month: 'long' });
+  const L = y(), P = pf(), ws = TRACK.weights || [], ed = canEdit() && !DEMO, ms = measLogs();
+  $('weightSection').classList.toggle('hidden', !ws.length && !ms.length && !canEdit());
+  const last = ws[ws.length - 1], recent = ws.filter(w => daysAgoN(w.day) < 45);
+  const wp = ms.filter(m => m.mz.v.waist != null).map(m => ({ day: m.day, kg: m.mz.v.waist })), wl = wp[wp.length - 1];
+  const ago = d => daysAgoN(d) === 0 ? P.today : P.ago(daysAgoN(d));
+  const wOld = last && daysAgoN(last.day) > 3, mDue = !ms.length || nextMeasureDay() <= localDay();
   $('weightCard').innerHTML = `
-    <div class="w-top"><div><div class="w-val">${fmtKg(last.kg)}<small> ${L.kg}</small></div><div class="muted w-date">${lastDate}</div></div>${btn}</div>
-    ${sparkline(recent)}
-    <div class="w-avg">${a0 != null ? `${L.wAvg}: <b>${fmtKg(a0)} ${L.kg}</b>` : ''}${dstr ? `<div class="muted">${dstr}</div>` : ''}</div>`;
+    <div class="hp-head"><b>${P.progress}</b><button class="hp-all" onclick="showTab('prog')">${P.all}${ICON.chev}</button></div>
+    <div class="hp-cols">
+      <button class="hp-col" onclick="openWeightPage()"><span class="hp-l">${L.weight}</span>
+        <span class="hp-v">${last ? fmtKg(last.kg) : '—'}<small>${L.kg}</small></span>
+        <span class="hp-s ${wOld ? 'bad' : ''}">${last ? (wOld ? P.lastRec(ago(last.day)) : ago(last.day)) : P.noData}</span>
+        ${recent.length >= 2 ? sparkline(recent) : '<i class="hp-empty"></i>'}</button>
+      <button class="hp-col" onclick="openMeasPage()"><span class="hp-l">${P.waistT}</span>
+        <span class="hp-v">${wl ? fmtCm(wl.kg) : '—'}<small>${P.cm}</small></span>
+        <span class="hp-s ${wl && mDue ? 'bad' : ''}">${wl ? (mDue ? P.measDue : ago(wl.day)) : P.noData}</span>
+        ${wp.length >= 2 ? sparkline(wp.slice(-12)) : '<i class="hp-empty"></i>'}</button>
+    </div>
+    ${ed ? `<div class="hp-btns"><button onclick="openWeight()">${ICON2.plus}${L.addWeight}</button><button onclick="openMeasPage()">${ICON2.ruler}${P.measBtn}</button></div>` : ''}`;
 }
 function openWeight() {
   const L = y(), ws = TRACK.weights || [], todayW = ws.find(w => w.day === localDay());
@@ -1735,7 +1771,7 @@ async function saveWeight(del) {
     if (!(kg >= 25 && kg <= 350)) { toast(L.wBad); return; }
   }
   const ok = await post({ op: 'weight', day: localDay(), kg });
-  if (ok) { closeSheet2(); renderWeight(); toast(L.saved); }
+  if (ok) { closeSheet2(); renderWeight(); profRefresh(); toast(L.saved); }
 }
 
 // ── Нагадування ───────────────────────────────────────────────────────────
@@ -1790,7 +1826,7 @@ function openSheet2(title, html) {
 function closeSheet2() {
   window._dish = null;
   $('overlay2').classList.remove('open'); $('sheet2').classList.remove('open');
-  if (RL) { RL = null; if (NM) { NM.sel = null; refreshPages(); } }
+  if (RL) { const dr = RL.direct; RL = null; if (dr) { _mqSel = null; refreshPages(); } else if (NM) { NM.sel = null; refreshPages(); } }
   if (openIdx == null && !PAGES.length && window.Telegram?.WebApp?.BackButton) Telegram.WebApp.BackButton.hide();
 }
 
@@ -1866,15 +1902,11 @@ function renderStatic() {
   $('ruleText').innerHTML = L.ruleBody.map(p => `<p style="margin-bottom:10px">${p}</p>`).join('');
   $('ruleTags').innerHTML = L.tags80.map(s => `<span class="tag">${s}</span>`).join('') + L.tags20.map(s => `<span class="tag o">${s}</span>`).join('');
   $('tFaqTitle').textContent = L.faqTitle; $('tFaqSub').textContent = L.faqSub;
-  $('faqList').innerHTML = L.faq.map(([, q, a], i) => `
-    <div class="card faq" id="faq${i}">
-      <button class="row-btn" onclick="toggleFaq(${i})"><span>${q}</span><span class="chev">${ICON.chev}</span></button>
-      <div class="faq-a">${a}</div>
-    </div>`).join('');
+  $('faqList').innerHTML = '';
   $('nProg').innerHTML = ICON.user; $('nProg').setAttribute('aria-label', PF[LANG].title);
   $('nPlan').innerHTML = ICON.plan; $('nShop').innerHTML = ICON.cal; $('nShop').setAttribute('aria-label', y().week);
-  $('tRhythm').textContent = y().rhythm; $('cookClose').innerHTML = ICON.close; $('nRules').innerHTML = ICON.rules; $('nFaq').innerHTML = ICON.faq;
-  $('nPlan').setAttribute('aria-label', L.nPlan); $('nRules').setAttribute('aria-label', L.nRules); $('nFaq').setAttribute('aria-label', L.nFaq);
+  $('tRhythm').textContent = y().rhythm; $('cookClose').innerHTML = ICON.close; $('nRules').innerHTML = ICON.rules;
+  $('nPlan').setAttribute('aria-label', L.nPlan); $('nRules').setAttribute('aria-label', L.nRules);
   $('sClose').innerHTML = ICON.close;
   $('previewBanner').textContent = L.preview;
 }
@@ -1984,6 +2016,18 @@ function closeSheet() {
   if (window.Telegram?.WebApp?.BackButton) Telegram.WebApp.BackButton.hide();
 }
 function toggleRecipe(id, btn) { $(id).classList.toggle('open'); btn.classList.toggle('open'); }
+function faqHTML() {
+  const L = t();
+  return L.faq.map(([, q, a], i) => `
+    <div class="card faq" id="faq${i}">
+      <button class="row-btn" onclick="toggleFaq(${i})"><span>${q}</span><span class="chev">${ICON.chev}</span></button>
+      <div class="faq-a">${a}</div>
+    </div>`).join('');
+}
+function openFaqPage() {
+  const L = t();
+  openPage('faq', box => { box.innerHTML = pageTop() + `<div class="pg-title">${L.faqTitle}</div><div class="pg-sub">${L.faqSub}</div><div class="section">${faqHTML()}</div>`; });
+}
 function toggleFaq(i) {
   const el = $('faq' + i), was = el.classList.contains('open');
   document.querySelectorAll('.faq.open').forEach(x => x.classList.remove('open'));
@@ -2871,12 +2915,7 @@ function renderProgress() {
       <div class="card stat"><b>${S.best}</b><span>${L.statBest}</span></div>
       <div class="card stat"><b>${S.photos}</b><span>${L.statPhotos}</span></div>
     </div>
-    <div class="section-title" style="margin-top:18px"><span>${L.wTitle}</span></div>
-    <div class="card">
-      <div class="segs small">${[[30, L.r30], [90, L.r90], [0, L.rAll]].map(([n, s]) => `<button class="seg ${_wRange === n ? 'on' : ''}" onclick="setWRange(${n})">${s}</button>`).join('')}</div>
-      ${pts.length >= 2 ? `<div class="w-delta">${dW <= 0 ? '↓' : '↑'} <b class="${dW <= 0 ? 'down' : 'up'}">${dW > 0 ? '+' : ''}${fmtKg(dW)} ${L.kg}</b> <span class="muted">${L.wSince(fmtKg(pts[0].kg), fmtKg(pts[pts.length - 1].kg))}</span></div>${weightChart(pts)}`
-        : `<div class="muted" style="padding:14px 2px">${L.wNeed}</div>`}
-    </div>` + weeksTable();
+` + weeksTable();
   $('progBody').innerHTML = html;
   hydratePhotos($('progBody'));
 }
@@ -2907,7 +2946,7 @@ const MZ_GROUPS = [['up', ['neck', 'shoulders', 'chest']], ['arms', ['bicep', 'f
 const BODY_K = ['pf', 'ps', 'pb'];
 const PF = {
   uk: {
-    cab: 'Кабінет', progress: 'Прогрес', settings: 'Налаштування',
+    cab: 'Кабінет', progress: 'Прогрес', settings: 'Налаштування', all: 'Усе', lastRec: a => `Останній запис ${a}`, noData: 'Ще немає даних', waistT: 'Талія', measDue: 'Час заміряти', measBtn: 'Заміряти', rW: 'Тиждень', forR: n => n === 7 ? 'за тиждень' : n ? `за ${n} днів` : 'за весь час', help: 'Допомога', faqRow: 'Часті питання', faqRowS: 'Відповіді на те, що питають найчастіше', tapHint: 'Торкнись зони, щоб записати замір. Там же — як правильно міряти.', histBtn: 'Графік та історія',
     tStats: 'Статистика', tWeight: 'Вага', tMeas: 'Заміри', tPhoto: 'Фото прогресу', tPhotoS: 'Фото',
     daysWord: n => plural(n, 'день', 'дні', 'днів'), byPlan: 'за планом цього місяця',
     today: 'сьогодні', ago: n => n === 1 ? 'вчора' : `${n} ${plural(n, 'день', 'дні', 'днів')} тому`, never: 'ще не було', waistU: 'см · талія', of3: 'цього тижня', waistS: 'талія',
@@ -2916,12 +2955,12 @@ const PF = {
       neck: ['Шия', 'Найвужча частина шиї, трохи нижче кадика.', 'Голова пряма, дивишся вперед. Стрічка горизонтально, щільно, але не тисне.', 'Не опускай підборіддя — цифра зменшиться.'],
       shoulders: ['Плечі', 'Найширша точка плечей, через дельти.', 'Руки опущені й розслаблені. Стрічка йде по найвиступаючих точках плечей спереду і ззаду.', 'Зручніше міряти з помічником.'],
       chest: ['Груди', 'Чоловіки — по сосках. Дівчата — по найвиступаючій точці грудей.', 'Руки опущені. Спокійний видих, груди не роздувай. Ззаду стрічка йде рівно під лопатками.', 'Ззаду стрічка сповзає вниз — перевір у дзеркалі.'],
-      bicep: ['Біцепс', 'Найширша частина плеча, посередині між ліктем і плечем.', 'Рука опущена й розслаблена, не напружуй. Стрічка горизонтально.', 'Напружений біцепс + «пампінг» = +1–2 см, яких немає.'],
-      forearm: ['Передпліччя', 'Найширша частина передпліччя, трохи нижче ліктя.', 'Рука опущена, кисть розслаблена. Стрічка горизонтально.', 'Не стискай кулак — мʼязи напружаться, і цифра виросте.'],
+      bicep: ['Біцепс', 'Найвища точка біцепса в напрузі, посередині між ліктем і плечем.', 'Підніми руку до плеча, зігни в лікті під 90° і максимально напруж біцепс. Стрічка через пік мʼяза, перпендикулярно руці.', 'Міряй до тренування: після нього «пампінг» дає +1–2 см, яких немає. Щоразу однакове напруження.'],
+      forearm: ['Передпліччя', 'Найширша частина передпліччя, трохи нижче ліктя.', 'Витягни руку вперед, сильно стисни кулак і напруж передпліччя. Стрічка перпендикулярно руці.', 'Щоразу однаково стискай кулак і міряй ту саму точку.'],
       waist: ['Талія', 'Найвужче місце тулуба, зазвичай на 2–3 см вище пупка.', 'Стоїш рівно, спокійний видих, живіт не втягуєш. Стрічка паралельно підлозі.', 'Головний замір при схудненні. Міряй його особливо уважно.'],
       belly: ['Живіт', 'Рівно по пупку.', 'Живіт розслаблений, на видиху. Стрічка горизонтально по колу через пупок.', 'Якщо талію знайти складно — міряй тільки по пупку, але завжди однаково.'],
       hips: ['Сідниці', 'Найвиступаюча точка сідниць.', 'Ноги разом, сідниці розслаблені. Подивись збоку в дзеркало, щоб стрічка не йшла вниз.', 'Стиснеш сідниці — цифра зміниться.'],
-      thigh: ['Стегно', 'Найширша частина стегна, одразу під сідничною складкою.', 'Стоїш на двох ногах, вага на обох, мʼязи розслаблені.', 'Не переноси вагу на ногу, яку міряєш.'],
+      thigh: ['Стегно', 'Найширша частина стегна, одразу під сідничною складкою.', 'Стоїш рівно, ногу трохи вперед, і напружуєш квадрицепс (як випрямити коліно до кінця). Стрічка горизонтально.', 'Міряй до тренування і щоразу з однаковим напруженням.'],
       calf: ['Литка', 'Найширша частина гомілки.', 'Стоїш на двох ногах, литка розслаблена. Стрічка горизонтально.', 'Посунь стрічку вгору-вниз і знайди максимум.'],
     },
     groups: { up: 'Верх', arms: 'Руки · ліва / права', core: 'Корпус', legs: 'Ноги · ліва / права' },
@@ -2977,7 +3016,7 @@ const PF = {
     dayLbl: ['Сьогодні', 'Вчора', 'Позавчора'],
   },
   ru: {
-    cab: 'Кабинет', progress: 'Прогресс', settings: 'Настройки',
+    cab: 'Кабинет', progress: 'Прогресс', settings: 'Настройки', all: 'Все', lastRec: a => `Последняя запись ${a}`, noData: 'Пока нет данных', waistT: 'Талия', measDue: 'Пора замерить', measBtn: 'Замерить', rW: 'Неделя', forR: n => n === 7 ? 'за неделю' : n ? `за ${n} дней` : 'за всё время', help: 'Помощь', faqRow: 'Частые вопросы', faqRowS: 'Ответы на то, что спрашивают чаще всего', tapHint: 'Коснись зоны, чтобы записать замер. Там же — как правильно мерить.', histBtn: 'График и история',
     tStats: 'Статистика', tWeight: 'Вес', tMeas: 'Замеры', tPhoto: 'Фото прогресса', tPhotoS: 'Фото',
     daysWord: n => plural(n, 'день', 'дня', 'дней'), byPlan: 'по плану в этом месяце',
     today: 'сегодня', ago: n => n === 1 ? 'вчера' : `${n} ${plural(n, 'день', 'дня', 'дней')} назад`, never: 'ещё не было', waistU: 'см · талия', of3: 'на этой неделе', waistS: 'талия',
@@ -2986,12 +3025,12 @@ const PF = {
       neck: ['Шея', 'Самая узкая часть шеи, чуть ниже кадыка.', 'Голова прямо, смотришь вперёд. Лента горизонтально, плотно, но не давит.', 'Не опускай подбородок — цифра уменьшится.'],
       shoulders: ['Плечи', 'Самая широкая точка плеч, через дельты.', 'Руки опущены и расслаблены. Лента идёт по выступающим точкам плеч спереди и сзади.', 'Удобнее мерить с помощником.'],
       chest: ['Грудь', 'Мужчины — по соскам. Девушки — по самой выступающей точке груди.', 'Руки опущены. Спокойный выдох, грудь не раздувай. Сзади лента проходит ровно под лопатками.', 'Сзади лента сползает вниз — проверь в зеркале.'],
-      bicep: ['Бицепс', 'Самая широкая часть плеча, посередине между локтем и плечом.', 'Рука опущена и расслаблена, не напрягай. Лента горизонтально.', 'Напряжённый бицепс + «пампа» = +1–2 см, которых нет.'],
-      forearm: ['Предплечье', 'Самая широкая часть предплечья, чуть ниже локтя.', 'Рука опущена, кисть расслаблена. Лента горизонтально.', 'Не сжимай кулак — мышцы напрягутся, и цифра вырастет.'],
+      bicep: ['Бицепс', 'Самая высокая точка бицепса в напряжении, посередине между локтем и плечом.', 'Подними руку до уровня плеча, согни в локте под 90° и максимально напряги бицепс. Лента через пик мышцы, перпендикулярно руке.', 'Меряй до тренировки: после неё «пампа» даёт +1–2 см, которых нет. Каждый раз одинаковое напряжение.'],
+      forearm: ['Предплечье', 'Самая широкая часть предплечья, чуть ниже локтя.', 'Вытяни руку вперёд, сильно сожми кулак и напряги предплечье. Лента перпендикулярно руке.', 'Каждый раз одинаково сжимай кулак и меряй ту же точку.'],
       waist: ['Талия', 'Самое узкое место торса, обычно на 2–3 см выше пупка.', 'Стоишь прямо, спокойный выдох, живот не втягиваешь. Лента параллельно полу.', 'Главный замер при похудении. Мерь его особенно внимательно.'],
       belly: ['Живот', 'Ровно по пупку.', 'Живот расслаблен, на выдохе. Лента горизонтально по кругу через пупок.', 'Если талию найти сложно — мерь только по пупку, но всегда одинаково.'],
       hips: ['Ягодицы', 'Самая выступающая точка ягодиц.', 'Ноги вместе, ягодицы расслаблены. Посмотри сбоку в зеркало, чтобы лента не уходила вниз.', 'Сожмёшь ягодицы — цифра поменяется.'],
-      thigh: ['Бедро', 'Самая широкая часть бедра, сразу под ягодичной складкой.', 'Стоишь на двух ногах, вес на обеих, мышцы расслаблены.', 'Не переноси вес на ногу, которую меряешь.'],
+      thigh: ['Бедро', 'Самая широкая часть бедра, сразу под ягодичной складкой.', 'Стоишь ровно, ногу чуть вперёд, и напрягаешь квадрицепс (как будто до конца выпрямляешь колено). Лента горизонтально.', 'Меряй до тренировки и каждый раз с одинаковым напряжением.'],
       calf: ['Икра', 'Самая широкая часть голени.', 'Стоишь на двух ногах, икра расслаблена. Лента горизонтально.', 'Подвигай ленту вверх-вниз и найди максимум.'],
     },
     groups: { up: 'Верх', arms: 'Руки · левая / правая', core: 'Корпус', legs: 'Ноги · левая / правая' },
@@ -3112,6 +3151,7 @@ function openPage(id, render) {
 }
 function closePage() {
   const p = PAGES.pop(); if (!p) return;
+  if (p.id === 'meas') mzFlush();
   p.el.classList.remove('open'); setTimeout(() => p.el.remove(), 360);
   if (!PAGES.length && openIdx == null && !$('sheet2').classList.contains('open') && window.Telegram?.WebApp?.BackButton) Telegram.WebApp.BackButton.hide();
   if (!PAGES.length) renderProfile();
@@ -3145,21 +3185,37 @@ function renderProfile() {
     <div class="cab-lbl">${P.progress}</div>
     <div class="cab-grid">
       ${tile("openStatsPage()", ICON2.stats, P.tStats, S, P.daysWord(S), `<div class="tile-s">${P.byPlan}</div>`)}
-      ${tile("openStatsPage('weight')", ICON2.scale, P.tWeight, lastW ? fmtKg(lastW.kg) : '—', lastW ? y().kg : '', `<div class="tile-s ${lastW && daysAgoN(lastW.day) > 3 ? 'warn' : ''}">${ago(lastW && lastW.day)}</div>`)}
+      ${tile("openWeightPage()", ICON2.scale, P.tWeight, lastW ? fmtKg(lastW.kg) : '—', lastW ? y().kg : '', `<div class="tile-s ${lastW && daysAgoN(lastW.day) > 3 ? 'warn' : ''}">${ago(lastW && lastW.day)}</div>`)}
       ${tile('openMeasPage()', ICON2.ruler, P.tMeas, wv ? fmtCm(wv.mz.v.waist) : '—', wv ? P.cm : '', `<div class="tile-s ${due ? 'warn' : ''}">${wv ? P.waistS + ' · ' : ''}${ago(lastM && lastM.day)}</div>`)}
       ${tile('openPhotosPage()', ICON2.camera, P.tPhotoS, nPh, '/ 3', `<div class="tile-s">${P.of3}</div>`, `<div class="tile-bar"><i style="width:${(nPh / 3 * 100).toFixed(0)}%"></i></div>`)}
     </div>
     ${canEdit() && !DEMO ? `<div class="cab-lbl">${P.settings}</div>
-    <div class="rows"><button class="rowi" onclick="openReminders()"><span class="ibox">${ICON.bell}</span><span class="t">${P.remRow}<small>${P.remHint}</small></span><span class="r">${nRem ? y().remOn(nRem) : y().remOff}</span><span class="chev">${ICON.chev}</span></button></div>` : ''}`;
+    <div class="rows"><button class="rowi" onclick="openReminders()"><span class="ibox">${ICON.bell}</span><span class="t">${P.remRow}<small>${P.remHint}</small></span><span class="r">${nRem ? y().remOn(nRem) : y().remOff}</span><span class="chev">${ICON.chev}</span></button></div>` : ''}
+    <div class="cab-lbl">${P.help}</div>
+    <div class="rows"><button class="rowi" onclick="openFaqPage()"><span class="ibox">${ICON.faq}</span><span class="t">${P.faqRow}<small>${P.faqRowS}</small></span><span class="chev">${ICON.chev}</span></button></div>`;
 }
 
 // ── Статистика (колишній «Прогрес») ──────────────────────────────────────
-function openStatsPage(focus) {
+function openStatsPage() {
   openPage('stats', box => {
-    box.innerHTML = pageTop(canEdit() ? `<button class="pg-round" onclick="openWeight()" aria-label="+">${ICON2.plus}</button>` : '') + `<div class="pg-title">${pf().tStats}</div><div id="progBody"></div>`;
+    box.innerHTML = pageTop() + `<div class="pg-title">${pf().tStats}</div><div id="progBody"></div>`;
     renderProgress();
   });
-  if (focus === 'weight') setTimeout(() => { const el = document.querySelector('#pg-stats .wchart, #pg-stats .w-delta'); el && el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 420);
+}
+
+// ── Вага: лише графік ─────────────────────────────────────────────────────
+let _wpR = 7;
+function openWeightPage() { openPage('weight', renderWeightPage); }
+function renderWeightPage(box) {
+  const L = y(), P = pf(), ws = TRACK.weights || [], td = localDay(), last = ws[ws.length - 1];
+  const pts = ws.filter(w => w.day >= (_wpR ? dayShift(td, -_wpR) : '0000'));
+  const dW = pts.length >= 2 ? pts[pts.length - 1].kg - pts[0].kg : null;
+  box.innerHTML = pageTop(canEdit() && !DEMO ? `<button class="pg-round" onclick="openWeight()" aria-label="+">${ICON2.plus}</button>` : '')
+    + `<div class="pg-title">${P.tWeight}</div>
+    <div class="wp-now"><b>${last ? fmtKg(last.kg) : '—'}</b><small>${L.kg}</small></div>
+    <div class="pg-sub">${last ? shortDate(last.day) : P.noData}${dW != null ? ` · <b class="${dW <= 0 ? 'down' : 'up'}">${dW > 0 ? '+' : ''}${fmtKg(dW)} ${L.kg}</b> ${P.forR(_wpR)}` : ''}</div>
+    <div class="segs four">${[[7, P.rW], [30, L.r30], [90, L.r90], [0, L.rAll]].map(([n, t]) => `<button class="seg ${_wpR === n ? 'on' : ''}" onclick="_wpR=${n}; haptic('sel'); refreshPages()">${t}</button>`).join('')}</div>
+    <div class="card wp-card">${pts.length >= 2 ? weightChart(pts) : `<div class="muted" style="padding:14px 4px">${L.wNeed}</div>`}</div>`;
 }
 
 // ── Заміри: тіло / список ─────────────────────────────────────────────────
@@ -3168,21 +3224,24 @@ function renderMeasPage(box) {
   const P = pf(), ms = measLogs(), last = ms[ms.length - 1], td = localDay();
   const nd = nextMeasureDay(), due = !last || nd <= td;
   const lastV = {}; MZP.forEach(p => { const l = lastVal(p.id); if (l) lastV[p.id] = l.v; });
-  const canNew = canEdit() && !DEMO;
-  let h = pageTop(canNew ? `<button class="pg-round" onclick="openNewMeasure()" aria-label="+">${ICON2.plus}</button>` : '');
+  const canNew = canEdit() && !DEMO, tap = canNew ? 'mzQuick' : 'openZone', tm = todayMz();
+  let h = pageTop();
   h += `<div class="pg-title">${P.mTitle}</div>`;
   h += `<div class="pg-sub">${!last ? (DEMO ? P.coachNone : P.noneLine) : due && last.day !== td ? `<span class="warn">${P.dueLine}</span>` : P.lastLine(shortDate(last.day), shortDate(nd))}</div>`;
   h += `<div class="segs two">${[['body', P.body], ['list', P.list]].map(([k, s]) => `<button class="seg ${_mView === k ? 'on' : ''}" onclick="_mView='${k}'; haptic('sel'); refreshPages()">${s}</button>`).join('')}</div>`;
   if (_mView === 'body') {
-    h += bodyMap({ vals: lastV, onTap: 'openZone', mode: 'view' }) + `<div class="bm-hint">${P.viewHint}</div>`;
+    h += canNew ? bodyMap({ vals: lastV, draft: tm ? tm.v : {}, onTap: tap, mode: 'new', sel: _mqSel }) + `<div class="bm-hint">${P.tapHint}</div>`
+      : bodyMap({ vals: lastV, onTap: 'openZone', mode: 'view' }) + `<div class="bm-hint">${P.viewHint}</div>`;
   } else {
     h += MZ_GROUPS.map(([g, bases]) => `<div class="grp-lbl">${P.groups[g]}</div><div class="rows">${bases.map(b => {
       const ps = MZP.filter(p => p.b === b);
       if (ps.length === 1) {
         const p = ps[0], l = lastVal(p.id), pv = l ? lastVal(p.id, l.day) : null;
-        return `<button class="mrow" onclick="openZone('${p.id}')"><span class="t">${P.pts[b][0]}</span>${l && pv ? deltaHTML(b, l.v - pv.v) : ''}<span class="v ${l ? '' : 'none'}">${l ? fmtCm(l.v) + ' ' + P.cm : '—'}</span><span class="chev">${ICON.chev}</span></button>`;
+        return `<button class="mrow" onclick="${tap}('${p.id}')"><span class="t">${P.pts[b][0]}</span>${l && pv ? deltaHTML(b, l.v - pv.v) : ''}<span class="v ${l ? '' : 'none'}">${l ? fmtCm(l.v) + ' ' + P.cm : '—'}</span><span class="chev">${ICON.chev}</span></button>`;
       }
       const L = lastVal(b + '_l'), R = lastVal(b + '_r');
+      if (canNew) return ps.map(p => { const l = lastVal(p.id), pv = l ? lastVal(p.id, l.day) : null;
+        return `<button class="mrow" onclick="mzQuick('${p.id}')"><span class="t">${zoneName(p)}</span>${l && pv ? deltaHTML(b, l.v - pv.v) : ''}<span class="v ${l ? '' : 'none'}">${l ? fmtCm(l.v) + ' ' + P.cm : '—'}</span><span class="chev">${ICON.chev}</span></button>`; }).join('');
       return `<button class="mrow" onclick="openZone('${b}_r')"><span class="t">${P.pts[b][0]}<small>${P.L} ${L ? fmtCm(L.v) : '—'} · ${P.P} ${R ? fmtCm(R.v) : '—'}</small></span>${L || R ? '' : '<span class="v none">—</span>'}<span class="chev">${ICON.chev}</span></button>`;
     }).join('')}</div>`).join('');
   }
@@ -3366,18 +3425,38 @@ async function saveNewMeasure() {
 const RL_MIN = 10, RL_MAX = 250, RL_STEP = 8;
 let RL = null;
 function nmZone(id) {
-  const P = pf(), p = MZP.find(z => z.id === id); if (!p || !NM) return;
+  const p = MZP.find(z => z.id === id); if (!p || !NM) return;
   NM.sel = id; refreshPages();
-  const cur = parseCm(NM.v[id]), prev = lastVal(id, NM.day);
+  rulerSheet(p, parseCm(NM.v[id]), lastVal(id, NM.day), false);
+}
+// Заміри одразу зі сторінки «Заміри»: тап по зоні → лінійка → ✓ записує в сьогоднішній замір
+let _mqSel = null, _mqDirty = false;
+const todayMz = () => (measLogs().find(m => m.day === localDay()) || {}).mz || null;
+function mzQuick(id) {
+  if (!canEdit() || DEMO) return openZone(id);
+  const p = MZP.find(z => z.id === id); if (!p) return;
+  const tm = todayMz(), td = localDay();
+  _mqSel = id; refreshPages();
+  rulerSheet(p, tm && tm.v[id] != null ? tm.v[id] : null, lastVal(id, td), true);
+}
+async function mzFlush() {          // тренеру — одне повідомлення з усіма сьогоднішніми замірами
+  if (!_mqDirty) return; _mqDirty = false;
+  const tm = todayMz(); if (!tm) return;
+  await post({ op: 'measure', day: localDay(), v: tm.v, eve: tm.eve || 0, cyc: tm.cyc ?? null, note: tm.note || '' });
+}
+function rulerSheet(p, cur, prev, direct) {
+  const P = pf(), id = p.id;
   const v0 = cur ?? prev?.v ?? p.d;
-  RL = { id, v: Math.round(v0 * 10) / 10, touched: cur != null };
+  RL = { id, v: Math.round(v0 * 10) / 10, touched: cur != null, direct };
+  const hasHist = direct && measLogs().some(m => MZP.filter(z => z.b === p.b).some(z => m.mz.v[z.id] != null));
   openSheet2('', `<div class="rl-head"><button class="rl-x" onclick="closeSheet2()">${ICON2.x}</button><b>${zoneName(p)}</b><button class="rl-x ok ${RL.touched ? 'on' : ''}" id="rlOk" onclick="rlCommit()">${ICON2.ok}</button></div>
     <div class="rl-val" id="rlVal" onclick="rlType()"><b id="rlNum">${fmtCm(RL.v)}</b><small>${P.cm}</small></div>
     <div class="rl-prev">${prev ? P.prevVal(fmtCm(prev.v), shortDate(prev.day)) : ''}</div>
     <div class="rl-wrap"><div class="rl" id="rl"><div class="rl-track"><i class="rl-pad" id="rlPadL"></i><div class="rl-ticks" style="width:${(RL_MAX - RL_MIN) * 10 * RL_STEP + 2}px">${Array.from({ length: RL_MAX - RL_MIN + 1 }, (_, k) => `<span style="left:${k * 10 * RL_STEP}px">${RL_MIN + k}</span>`).join('')}</div><i class="rl-pad" id="rlPadR"></i></div></div><i class="rl-needle"></i></div>
     <div class="rl-steps">${[-1, -0.5, 0.5, 1].map(d => `<button onclick="rlBump(${d})">${d > 0 ? '+' : '−'}${String(Math.abs(d)).replace('.', ',')}</button>`).join('')}</div>
     <div class="rl-tip">${P.rulerTip}</div>
-    ${hintCard(p.b)}`);
+    ${hintCard(p.b)}
+    ${hasHist ? `<button class="rl-more" onclick="closeSheet2(); setTimeout(() => openZone('${id}'), 280)">${ICON2.stats}${P.histBtn}</button>` : ''}`);
   $('sheet2').classList.add('ruler-mode');
   requestAnimationFrame(rlInit);
 }
@@ -3414,7 +3493,18 @@ function rlType() {
   const done = () => { const v = parseCm(i.value); box.innerHTML = `<b id="rlNum">${fmtCm(RL.v)}</b><small>${pf().cm}</small>`; if (v != null) { if (v < RL_MIN || v > RL_MAX) toast(pf().bad); else rlSet(v); } };
   i.onblur = done; i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); i.blur(); } };
 }
-function rlCommit() {
+async function rlCommit() {
+  if (RL && RL.direct) {
+    const id = RL.id, tm = todayMz() || { v: {} }, nv = { ...tm.v, [id]: RL.v };
+    RL = null; closeSheet2();
+    const ok = await post({ op: 'measure', day: localDay(), v: nv, eve: tm.eve || 0, cyc: tm.cyc ?? null, note: tm.note || '', part: true });
+    _mqSel = null;
+    if (!ok) { refreshPages(); return; }
+    haptic('success'); _mqDirty = true; profRefresh(); renderWeight();
+    const i = MZP.findIndex(z => z.id === id), next = MZP.slice(i + 1).find(z => nv[z.id] == null);
+    if (next) setTimeout(() => mzQuick(next.id), 330);
+    return;
+  }
   if (!RL || !NM) return;
   NM.v[RL.id] = fmtCm(RL.v); nmSave(); haptic('success');
   const i = MZP.findIndex(z => z.id === RL.id);
@@ -3494,12 +3584,11 @@ async function bodyPhotoChosen(f, k) {
     const r = await fetch(API + '/api/photo', { method: 'POST', headers: { 'X-Telegram-Init-Data': INIT, 'Content-Type': 'application/json' },
       body: JSON.stringify({ img, k, day }) });
     const body = await r.json().catch(() => ({}));
-    toast(r.ok ? L.photoSent : r.status === 429 ? L.photoLimit : L.photoErr);
+    toast(r.ok ? L.photoSent : r.status === 429 ? L.photoLimit : `${L.photoErr} · ${r.status}${body.error ? ' ' + body.error : ''}`);
     if (!r.ok) { haptic('error'); return; }
     haptic('success'); delete _phCache[day + '|' + k];
-    if (body.track) applyTrack(body.track);
-    profRefresh();
-  } catch (e) { toast(L.photoErr); }
+    try { if (body.track) applyTrack(body.track); profRefresh(); } catch (e) { console.error(e); }
+  } catch (e) { toast(L.photoErr + ' · ' + (e && e.message || 'img')); }
 }
 
 // ── Рендер: «Твій день» ─────────────────────────────────────────────────────

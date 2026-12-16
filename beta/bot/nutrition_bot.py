@@ -3337,7 +3337,8 @@ def _track_write(init_data: str, body: dict) -> tuple[int, dict]:
                 if note:
                     mz["note"] = note
                 STORE.set_measures(slug, day, mz)
-                _notify_measures(client, day, mz, prev)
+                if not body.get("part"):      # частковий запис (по одній зоні) — тренеру повідомимо одним разом
+                    _notify_measures(client, day, mz, prev)
         elif op == "unbody":
             day = _valid_day(body.get("day"))
             key = str(body.get("k") or "")
@@ -3654,6 +3655,13 @@ def _photo_write(init_data: str, body: dict) -> tuple[int, dict]:
         data["caption"] = PHOTO_SAVED[lang] + (f" · {html.escape(BODY_NAMES[lang][bkey] if bkey else meal)}" if (bkey or meal) else "")
     r = _requests.post(f"https://api.telegram.org/bot{BOT_TOKEN}/sendPhoto", data=data,
                        files={"photo": ("plate.jpg", raw, "image/jpeg")}, timeout=30)
+    if r.status_code != 200 and home != client["telegram_id"]:
+        # Канал тренера недоступний (бот не адмін / інший бот) — кладемо фото в чат клієнта з ботом
+        logger.warning("photo store (channel %s): %s %s", home, r.status_code, r.text[:200])
+        data["chat_id"] = client["telegram_id"]
+        data["caption"] = PHOTO_SAVED[lang] + (f" · {html.escape(BODY_NAMES[lang][bkey] if bkey else meal)}" if (bkey or meal) else "")
+        r = _requests.post(f"https://api.telegram.org/bot{BOT_TOKEN}/sendPhoto", data=data,
+                           files={"photo": ("plate.jpg", raw, "image/jpeg")}, timeout=30)
     if r.status_code != 200:
         logger.warning("photo store: %s %s", r.status_code, r.text[:200])
         return 502, {"error": "telegram"}
